@@ -1,0 +1,60 @@
+<section class="slide" id="slide-09" data-sid="09-practice:1">
+  <header class="slide__head" data-sid="09-practice:2">
+    <h2 data-sid="09-practice:3">Four practice sets on PrairieLearn are open for the final</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="09-practice:4">Four cards in a two-by-two grid, each with the name of a PrairieLearn practice set in maroon and what it covers. Press one: Test #1 Practice, the practice test for the first part of the semester, and Test #2 Practice, the practice test for the middle part. Press two: Week 13: Semester Review &mdash; Coding Practice, coding problems from across the semester, and Week 14: Binary Search &amp; BSTs &mdash; Coding Practice, binary search and binary search trees. A signpost under the cards reads PrairieLearn, Assessments, and a line under it says that the peer-instruction questions stay open in Runestone.</p>
+
+  <!-- The four PrairieLearn sources as cards (titles from the PL
+       infoAssessment.json files, verbatim), the name to find in the heading
+       maroon over one plain sentence about what it covers. The signpost
+       grammar of W2D2 10 ("PrairieLearn › Assessments") under the cards, and
+       the Runestone line. That the Week 14 set stays open after its due date
+       is from the brief (PLAN.md, unverified).
+       step 1: the two practice tests.  step 2: the two coding-practice sets,
+       the signpost and the Runestone line. -->
+  <div class="slide__body pr" data-sid="09-practice:5">
+    <div class="pr__card frag" data-step="1" style="grid-column: 1; grid-row: 1" data-sid="09-practice:6">
+      <p class="pr__k" data-sid="09-practice:7">Test #1 Practice</p>
+      <p class="pr__v" data-sid="09-practice:8">The practice test for Test 1&rsquo;s topics</p>
+    </div>
+    <div class="pr__card frag" data-step="1" style="grid-column: 2; grid-row: 1" data-sid="09-practice:9">
+      <p class="pr__k" data-sid="09-practice:10">Test #2 Practice</p>
+      <p class="pr__v" data-sid="09-practice:11">The practice test for Test 2&rsquo;s topics</p>
+    </div>
+    <div class="pr__card frag" data-step="2" style="grid-column: 1; grid-row: 2" data-sid="09-practice:12">
+      <p class="pr__k" data-sid="09-practice:13">Week 13: Semester Review &mdash; Coding Practice</p>
+      <p class="pr__v" data-sid="09-practice:14">Coding problems from across the semester</p>
+    </div>
+    <div class="pr__card frag" data-step="2" style="grid-column: 2; grid-row: 2" data-sid="09-practice:15">
+      <p class="pr__k" data-sid="09-practice:16">Week 14: Binary Search &amp; BSTs &mdash; Coding Practice</p>
+      <p class="pr__v" data-sid="09-practice:17">Binary search and binary search trees, optional</p>
+    </div>
+    <div class="pr__foot frag" data-step="2" style="grid-column: 1 / -1; grid-row: 3" data-sid="09-practice:18">
+      <p class="pr__sign" data-sid="09-practice:19">PrairieLearn &rsaquo; Assessments</p>
+      <p class="pr__rs" data-sid="09-practice:20">The peer-instruction questions stay open in Runestone.</p>
+    </div>
+  </div>
+  <div class="slide__number" data-sid="09-practice:21"></div>
+  <aside class="notes" data-sid="09-practice:22">Step 1: the two practice tests on PrairieLearn, Test #1 Practice and Test #2 Practice. They have the shape of the two tests, and the final covers their topics again. Step 2: the two coding-practice sets, Week 13: Semester Review &mdash; Coding Practice, and Week 14: Binary Search &amp; BSTs &mdash; Coding Practice, which is now optional practice. All four are under Assessments on PrairieLearn. Every peer-instruction question from the semester stays open in Runestone, including today&rsquo;s two. [UNVERIFIED: that the Week 14 set stays open after its Dec 4 due date.] Next are the surveys.</aside>
+
+  <style data-sid="09-practice:23">
+    /* Slide-local: four cards in a 2 x 2 grid with explicit cells, the PL
+       title in heading maroon at --t-small (the names to find), one sentence
+       under it in ink at --t-small; the signpost in mono in the PL blue and
+       the Runestone line in muted body type under the cards. Cards
+       GrowFromCenter; the foot fades in with the second pair. Used by this
+       slide only, all values from tokens. */
+    #slide-09 .pr { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto; gap: var(--s-4); align-content: start; }
+    #slide-09 .pr__card { display: grid; align-content: center; row-gap: var(--s-2); padding: var(--s-3) var(--s-4); background: var(--bg-1); border: 3px solid var(--stone); border-radius: var(--r-3); transform-origin: 50% 50%; transition: opacity .25s ease, transform .5s var(--ease-smooth); }
+    #slide-09 .frag.pr__card.is-pending { opacity: 0; transform: scale(0.4); }
+    #slide-09 .slide__body p.pr__k { margin: 0; font-family: var(--font-display); font-size: var(--t-small); font-weight: 700; line-height: 1.3; color: var(--accent-1); }
+    #slide-09 .slide__body p.pr__v { margin: 0; font-size: var(--t-small); line-height: 1.35; color: var(--fg-0); }
+    #slide-09 .pr__foot { display: grid; row-gap: var(--s-2); transition: opacity .3s ease; }
+    #slide-09 .frag.pr__foot.is-current, #slide-09 .frag.pr__foot.is-past { transition-delay: .5s; }
+    #slide-09 .slide__body p.pr__sign { margin: 0; font-family: var(--font-mono); font-size: var(--t-small); color: var(--accent-2); }
+    #slide-09 .slide__body p.pr__rs { margin: 0; font-size: var(--t-small); line-height: 1.35; color: var(--fg-1); }
+    @media (prefers-reduced-motion: reduce) {
+      #slide-09 .pr__card, #slide-09 .pr__foot { transition-duration: 0s !important; transition-delay: 0s !important; }
+    }
+  </style>
+</section>

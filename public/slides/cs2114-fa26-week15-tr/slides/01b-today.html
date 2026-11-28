@@ -1,0 +1,82 @@
+<section class="slide" id="slide-01b" data-sid="01b-today:1">
+  <header class="slide__head" data-sid="01b-today:2">
+    <h2 data-sid="01b-today:3">Today</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="01b-today:4">Three parts, each appearing in turn as a numbered column with a drawing of what the part is about. One, the final exam: a calendar page reading DEC 14, with the date in maroon. Two, four review questions: two question cards labelled Q1 and Q2, each with a maroon disc. Three, the surveys: a practice card with three lines on it beside a clock face.</p>
+
+  <!-- The agenda has one picture per part (W14D1 01b's grammar): a calendar
+       page for the final exam's date (Part 1); two question cards with the
+       vote's maroon disc and no content, so nothing hints at either answer
+       (Part 2); a practice card and the clock face for the ten-minute survey
+       slot (Part 3). Each column's caption is the 01b tab title, which is
+       also the title of the part's divider where there is one.
+       step 1: the calendar.  step 2: the cards.  step 3: the card and clock. -->
+  <div class="slide__body" data-sid="01b-today:5">
+    <ol class="grid ag" data-sid="01b-today:6">
+      <li class="ag__ch frag" data-step="1" data-sid="01b-today:7">
+        <svg viewBox="0 0 360 240" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A calendar page reading DEC 14, with the date in maroon" data-sid="01b-today:8">
+          <g class="card" data-sid="01b-today:9"><rect x="110" y="40" width="140" height="160" rx="12" data-sid="01b-today:10"/></g>
+          <g class="band" data-sid="01b-today:11"><rect x="110" y="40" width="140" height="44" rx="12" data-sid="01b-today:12"/><rect x="110" y="66" width="140" height="18" data-sid="01b-today:13"/></g>
+          <text class="mon" x="180" y="72" data-sid="01b-today:14">DEC</text>
+          <text class="day" x="180" y="168" data-sid="01b-today:15">14</text>
+          <g class="stone" data-sid="01b-today:16"><path d="M20 232h320" data-sid="01b-today:17"/></g>
+        </svg>
+        <p class="ag__n" data-sid="01b-today:18">01</p>
+        <h3 data-sid="01b-today:19">The final exam</h3>
+      </li>
+      <li class="ag__ch frag" data-step="2" data-sid="01b-today:20">
+        <svg viewBox="0 0 360 240" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Two question cards labelled Q1 and Q2, each with a maroon disc" data-sid="01b-today:21">
+          <g class="card" data-sid="01b-today:22"><rect x="36" y="60" width="132" height="140" rx="12" data-sid="01b-today:23"/><rect x="192" y="60" width="132" height="140" rx="12" data-sid="01b-today:24"/></g>
+          <g class="disc" data-sid="01b-today:25"><circle cx="102" cy="104" r="22" data-sid="01b-today:26"/><circle cx="258" cy="104" r="22" data-sid="01b-today:27"/></g>
+          <text class="str" x="102" y="172" data-sid="01b-today:28">Q1</text>
+          <text class="str" x="258" y="172" data-sid="01b-today:29">Q2</text>
+          <g class="stone" data-sid="01b-today:30"><path d="M20 232h320" data-sid="01b-today:31"/></g>
+        </svg>
+        <p class="ag__n" data-sid="01b-today:32">02</p>
+        <h3 data-sid="01b-today:33">Four review questions</h3>
+      </li>
+      <li class="ag__ch frag" data-step="3" data-sid="01b-today:34">
+        <svg viewBox="0 0 360 240" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A practice card with three lines on it beside a clock face" data-sid="01b-today:35">
+          <g class="card" data-sid="01b-today:36"><rect x="30" y="70" width="170" height="110" rx="12" data-sid="01b-today:37"/></g>
+          <g class="ink" data-sid="01b-today:38"><path d="M56 102h118" data-sid="01b-today:39"/><path d="M56 126h118" data-sid="01b-today:40"/><path d="M56 150h80" data-sid="01b-today:41"/></g>
+          <g class="ink" data-sid="01b-today:42"><circle cx="276" cy="125" r="52" data-sid="01b-today:43"/><path d="M276 125 V91" data-sid="01b-today:44"/><path d="M276 125 L300 140" data-sid="01b-today:45"/></g>
+          <g class="stone" data-sid="01b-today:46"><path d="M20 232h320" data-sid="01b-today:47"/></g>
+        </svg>
+        <p class="ag__n" data-sid="01b-today:48">03</p>
+        <h3 data-sid="01b-today:49">The surveys</h3>
+      </li>
+    </ol>
+  </div>
+  <div class="slide__number" data-sid="01b-today:50"></div>
+  <aside class="notes" data-sid="01b-today:51">There are three parts. Step 1: Part 1 is the final exam on Monday December 14, with its place, its format and the topics it covers. Step 2: Part 2 is four review questions from the first half of the semester, with the peer-instruction routine as usual. Step 3: Part 3 is where to practise before the final, and then the two end-of-semester surveys in the last ten minutes. Next is the calendar.</aside>
+
+  <style data-sid="01b-today:52">
+    /* Slide-local: the agenda as three columns, W14D1 01b's grammar (a rule
+       across the top, a display numeral in the tabs' orange, the caption as the
+       title) with the drawing above the rule. Every viewBox is 360 x 240 in the
+       fixed 360 px box, bottom-anchored, so all three render at one scale (about
+       1.45): the card labels at --t-micro render at about 40 px. Pen inks:
+       neutral for the cards and the clock, maroon for the date and the vote
+       discs, stone ground lines. Columns grow from centre. Used by this slide
+       only, all values from tokens. */
+    #slide-01b .ag { grid-template-columns: repeat(3, 1fr); list-style: none; padding: 0; margin: 0; }
+    #slide-01b .ag__ch { display: flex; flex-direction: column; margin: 0; }
+    #slide-01b .ag__ch svg { display: block; flex: 0 0 auto; width: 100%; height: 360px; margin-bottom: var(--s-3); }
+    #slide-01b .ag__n { margin: 0 0 var(--s-1); padding-top: var(--s-3); border-top: 4px solid var(--accent-1); font-family: var(--font-display); font-size: var(--t-h3); line-height: 1; color: var(--accent-3); }
+    #slide-01b .ag__ch h3 { flex: 0 0 auto; font-size: var(--t-body); line-height: 1.15; margin-bottom: 0; }
+    #slide-01b .ag .ink, #slide-01b .ag .stone { fill: none; stroke-width: 4; stroke-linecap: round; }
+    #slide-01b .ag .ink { stroke: var(--fg-1); }
+    #slide-01b .ag .stone { stroke: var(--stone); stroke-width: 5; }
+    #slide-01b .ag .card rect { fill: var(--bg-1); stroke: var(--stone); stroke-width: 3; }
+    #slide-01b .ag .band rect { fill: var(--accent-1); }
+    #slide-01b .ag .disc circle { fill: var(--accent-1); }
+    #slide-01b .ag .mon { font-family: var(--font-mono); font-size: var(--t-tag); fill: var(--paper); text-anchor: middle; }
+    #slide-01b .ag .day { font-family: var(--font-display); font-size: var(--t-h3); fill: var(--accent-1); text-anchor: middle; }
+    #slide-01b .ag .str { font-family: var(--font-mono); font-size: var(--t-micro); fill: var(--fg-0); text-anchor: middle; }
+    #slide-01b .ag__ch { transform-origin: 50% 50%; transition: opacity .25s ease, transform .5s var(--ease-smooth); }
+    #slide-01b .frag.ag__ch.is-pending { opacity: 0; transform: scale(0.4); }
+    @media (prefers-reduced-motion: reduce) {
+      #slide-01b .ag__ch { transition-duration: 0s !important; transition-delay: 0s !important; }
+    }
+  </style>
+</section>

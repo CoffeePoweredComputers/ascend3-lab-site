@@ -1,0 +1,66 @@
+<section class="slide slide--warmup" id="slide-02c" data-sid="02c-bridge-semester:1">
+  <header class="slide__head" data-sid="02c-bridge-semester:2">
+    <p class="slide__kicker" data-sid="02c-bridge-semester:3">FROM THE SEMESTER</p>
+    <h2 data-sid="02c-bridge-semester:4">The course stored eight structures on arrays and on linked nodes</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="02c-bridge-semester:5">A table of the semester&rsquo;s eight structures with two columns: what each is stored on in this course, and the weeks it was covered. Two rows grow in per press. Press one: bag, on an array and on a linked chain, Weeks 3 and 4; stack, on an array and on a linked chain, Week 5. Press two: queue, on a circular array and on a linked chain, Week 8; deque, on a doubly linked chain, Week 8. Press three: list, on an array and on a linked chain, Week 9; sorted list, on an array and on a linked chain, Weeks 11 and 12. Press four: tree, on linked nodes with a left and a right link, Week 13; binary search tree, on the same linked nodes, Week 14. A caption under the table says that a chain node links to one next node, and a tree node links to two children.</p>
+
+  <!-- The bridge for a review deck is the whole semester: W8D2 16's table
+       grammar (names in display maroon at --t-body, cells at --t-small) with
+       the semester's eight structures, two rows per press, and the column
+       "stored on" naming the structural link between them: every one sits on
+       an array, on linked nodes, or both. The weeks are from the deck
+       folders (PLAN.md). The last row group's caption names the change from
+       chain to tree: one link per node becomes two. Nothing here counts
+       slots or calls (no-giveaway for both votes).
+       step 1: bag, stack.  step 2: queue, deque.  step 3: list, sorted list.
+       step 4: tree, BST, and the caption. -->
+  <div class="slide__body sm" data-sid="02c-bridge-semester:6">
+    <table class="sm__t" data-sid="02c-bridge-semester:7">
+      <thead data-sid="02c-bridge-semester:8"><tr data-sid="02c-bridge-semester:9"><th data-sid="02c-bridge-semester:10"></th><th data-sid="02c-bridge-semester:11">stored on</th><th data-sid="02c-bridge-semester:12">weeks</th></tr></thead>
+      <tbody class="sm__g frag" data-step="1" data-sid="02c-bridge-semester:13">
+        <tr data-sid="02c-bridge-semester:14"><td class="sm__n" data-sid="02c-bridge-semester:15">bag</td><td data-sid="02c-bridge-semester:16">an array and a linked chain</td><td data-sid="02c-bridge-semester:17">Weeks 3 and 4</td></tr>
+        <tr data-sid="02c-bridge-semester:18"><td class="sm__n" data-sid="02c-bridge-semester:19">stack</td><td data-sid="02c-bridge-semester:20">an array and a linked chain</td><td data-sid="02c-bridge-semester:21">Week 5</td></tr>
+      </tbody>
+      <tbody class="sm__g frag" data-step="2" data-sid="02c-bridge-semester:22">
+        <tr data-sid="02c-bridge-semester:23"><td class="sm__n" data-sid="02c-bridge-semester:24">queue</td><td data-sid="02c-bridge-semester:25">a circular array and a linked chain</td><td data-sid="02c-bridge-semester:26">Week 8</td></tr>
+        <tr data-sid="02c-bridge-semester:27"><td class="sm__n" data-sid="02c-bridge-semester:28">deque</td><td data-sid="02c-bridge-semester:29">a doubly linked chain</td><td data-sid="02c-bridge-semester:30">Week 8</td></tr>
+      </tbody>
+      <tbody class="sm__g frag" data-step="3" data-sid="02c-bridge-semester:31">
+        <tr data-sid="02c-bridge-semester:32"><td class="sm__n" data-sid="02c-bridge-semester:33">list</td><td data-sid="02c-bridge-semester:34">an array and a linked chain</td><td data-sid="02c-bridge-semester:35">Week 9</td></tr>
+        <tr data-sid="02c-bridge-semester:36"><td class="sm__n" data-sid="02c-bridge-semester:37">sorted list</td><td data-sid="02c-bridge-semester:38">an array and a linked chain</td><td data-sid="02c-bridge-semester:39">Weeks 11 and 12</td></tr>
+      </tbody>
+      <tbody class="sm__g frag" data-step="4" data-sid="02c-bridge-semester:40">
+        <tr data-sid="02c-bridge-semester:41"><td class="sm__n" data-sid="02c-bridge-semester:42">tree</td><td data-sid="02c-bridge-semester:43">linked nodes with a left and a right link</td><td data-sid="02c-bridge-semester:44">Week 13</td></tr>
+        <tr data-sid="02c-bridge-semester:45"><td class="sm__n" data-sid="02c-bridge-semester:46">binary search tree</td><td data-sid="02c-bridge-semester:47">the same linked nodes</td><td data-sid="02c-bridge-semester:48">Week 14</td></tr>
+      </tbody>
+    </table>
+    <p class="sm__cap frag" data-step="4" data-sid="02c-bridge-semester:49">A chain node links to one next node. A tree node links to two children.</p>
+  </div>
+  <div class="slide__number" data-sid="02c-bridge-semester:50"></div>
+  <aside class="notes" data-sid="02c-bridge-semester:51">The final covers every structure of the semester, so this table lists all eight. Step 1: the bag and the stack, each written on an array and on a linked chain. Step 2: the queue, on a circular array and on a linked chain, and the deque, on a doubly linked chain, both in Week 8. Step 3: the list and the sorted list, again on an array and on a chain. Step 4: the tree and the binary search tree, on linked nodes. A chain node has one link, to the next node, and a tree node has two, to its left and right children. Vote 2 today is about the queue on a circular array. Next is Part 1, the final exam.</aside>
+
+  <style data-sid="02c-bridge-semester:52">
+    /* Slide-local: one eight-row table (W8D2 16's grammar, with the names in
+       bold display maroon at --t-small instead of --t-body so that eight rows
+       fit; --t-small cells, hairline rows), one tbody per row
+       group so that two rows GrowFromCenter per press, and a caption under the
+       table that fades in with the last group. Row padding 10 px so eight
+       rows and the caption fit the warmup body. Used by this slide only, all
+       values from tokens. */
+    #slide-02c .sm { display: grid; row-gap: var(--s-4); align-content: start; }
+    #slide-02c .sm__t { width: 100%; border-collapse: collapse; font-size: var(--t-small); line-height: 1.25; }
+    #slide-02c .sm__t th { font-weight: 400; color: var(--fg-1); text-align: left; padding: 0 var(--s-3) var(--s-1) var(--s-3); border-bottom: 3px solid var(--fg-1); }
+    #slide-02c .sm__t td { padding: 10px var(--s-3); border-bottom: 2px solid var(--bg-1); color: var(--fg-0); }
+    #slide-02c .sm__t th:first-child, #slide-02c .sm__t td:first-child { width: 480px; }
+    #slide-02c .sm__t th:last-child, #slide-02c .sm__t td:last-child { width: 360px; }
+    #slide-02c .sm__t td.sm__n { font-family: var(--font-display); font-size: var(--t-small); font-weight: 700; color: var(--accent-1); }
+    #slide-02c .sm__g { transform-origin: 50% 50%; transition: opacity .25s ease, transform .5s var(--ease-smooth); }
+    #slide-02c .frag.sm__g.is-pending { opacity: 0; transform: scale(0.4); }
+    #slide-02c .slide__body p.sm__cap { margin: 0; font-size: var(--t-small); line-height: 1.35; color: var(--fg-1); transition: opacity .3s ease; }
+    #slide-02c .frag.sm__cap.is-current, #slide-02c .frag.sm__cap.is-past { transition-delay: .5s; }
+    @media (prefers-reduced-motion: reduce) {
+      #slide-02c .sm__g, #slide-02c .sm__cap { transition-duration: 0s !important; transition-delay: 0s !important; }
+    }
+  </style>
+</section>

@@ -1,0 +1,69 @@
+<section class="slide slide--warmup" id="slide-06" data-sid="06-vote-fib:1">
+  <header class="slide__head" data-sid="06-vote-fib:2">
+    <p class="slide__kicker" data-sid="06-vote-fib:3">PEER INSTRUCTION &middot; VOTE 1</p>
+    <h2 data-sid="06-vote-fib:4">How many calls to F(2) does F(6) make?</h2>
+  </header>
+  <div class="timer timer--vote frag" data-step="1" data-timer="90" data-state="idle" role="timer" aria-label="Ninety-second vote timer; it starts on the first press" data-sid="06-vote-fib:5"><svg class="timer__arc" viewBox="0 0 150 150" aria-hidden="true" data-sid="06-vote-fib:6"><circle class="timer__track" cx="75" cy="75" r="62" data-sid="06-vote-fib:7"/><g class="timer__ticks" data-sid="06-vote-fib:8"><line class="timer__tick" x1="75.0" y1="25.0" x2="75.0" y2="19.0" data-sid="06-vote-fib:9"/><line class="timer__tick" x1="122.6" y1="59.5" x2="128.3" y2="57.7" data-sid="06-vote-fib:10"/><line class="timer__tick" x1="104.4" y1="115.5" x2="107.9" y2="120.3" data-sid="06-vote-fib:11"/><line class="timer__tick" x1="45.6" y1="115.5" x2="42.1" y2="120.3" data-sid="06-vote-fib:12"/><line class="timer__tick" x1="27.4" y1="59.5" x2="21.7" y2="57.7" data-sid="06-vote-fib:13"/></g><circle class="timer__ring" cx="75" cy="75" r="62" transform="rotate(-90 75 75)" data-sid="06-vote-fib:14"/><g class="timer__hand" data-sid="06-vote-fib:15"><circle class="timer__dot" cx="75" cy="13" r="7" data-sid="06-vote-fib:16"/></g><text class="timer__time" x="75" y="88" data-sid="06-vote-fib:17">1:30</text></svg></div>
+  <p class="tlabel tlabel--vote" data-sid="06-vote-fib:18">vote</p>
+  <div class="timer timer--discuss frag" data-step="2" data-timer="150" data-state="idle" role="timer" aria-label="Two-and-a-half-minute discussion timer; it starts on the second press and ends the vote timer" data-sid="06-vote-fib:19"><svg class="timer__arc" viewBox="0 0 150 150" aria-hidden="true" data-sid="06-vote-fib:20"><circle class="timer__track" cx="75" cy="75" r="62" data-sid="06-vote-fib:21"/><g class="timer__ticks" data-sid="06-vote-fib:22"><line class="timer__tick" x1="75.0" y1="25.0" x2="75.0" y2="19.0" data-sid="06-vote-fib:23"/><line class="timer__tick" x1="122.6" y1="59.5" x2="128.3" y2="57.7" data-sid="06-vote-fib:24"/><line class="timer__tick" x1="104.4" y1="115.5" x2="107.9" y2="120.3" data-sid="06-vote-fib:25"/><line class="timer__tick" x1="45.6" y1="115.5" x2="42.1" y2="120.3" data-sid="06-vote-fib:26"/><line class="timer__tick" x1="27.4" y1="59.5" x2="21.7" y2="57.7" data-sid="06-vote-fib:27"/></g><circle class="timer__ring" cx="75" cy="75" r="62" transform="rotate(-90 75 75)" data-sid="06-vote-fib:28"/><g class="timer__hand" data-sid="06-vote-fib:29"><circle class="timer__dot" cx="75" cy="13" r="7" data-sid="06-vote-fib:30"/></g><text class="timer__time" x="75" y="88" data-sid="06-vote-fib:31">2:30</text></svg></div>
+  <p class="tlabel tlabel--discuss" data-sid="06-vote-fib:32">discuss</p>
+  <p class="sr-only slide__desc" data-sid="06-vote-fib:33">A peer-instruction question. Under the title, the stem: consider the following recursive function. Left, an editor with five numbered lines: public static long F of int n, open brace; if n equals 0, return 0; if n equals 1, return 1; return F of n minus 1 plus F of n minus 2; close brace. Right, the question: suppose a programmer calls F of 6; in total, how many recursive calls to F of 2 will be made? Under it the five options as rows, each led by a maroon disc with its letter: A, 4; B, 5; C, 6; D, 7; E, 8. Two clocks sit in the top right corner: a ninety-second vote timer and a two-and-a-half-minute discussion timer. The first press starts the vote timer; the second starts the discussion timer and ends the vote timer. Nothing else builds.</p>
+
+  <!-- A code question (W14D1 06's editor-left grammar) that fits one slide:
+       the five Runestone lines in an .editor at --t-code (the gutter numbers
+       them 1 to 5, as Runestone does), the question sentence and the five
+       options on the right at --t-small with 56 px discs. No drawing: a
+       call tree here would answer the question. Quoted verbatim from the
+       Runestone paste of 2026-11-27 (peer-instruction-w14-w15.md); the
+       indentation is the paste's, restored by hand there. Static: only the
+       clocks build. Runestone: Peer Instruction W15 Review 1, question 1 of 2
+       (vtcs2_recursion_tracing_4_202507). -->
+  <div class="slide__body code-mid vf" data-sid="06-vote-fib:34">
+    <p class="vote__stem vf__stem" data-sid="06-vote-fib:35">Consider the following recursive function:</p>
+    <div class="editor vf__editor" data-sid="06-vote-fib:36">
+      <p class="editor__bar" data-sid="06-vote-fib:37">F: the recursive function</p>
+      <ol class="editor__code" data-sid="06-vote-fib:38">
+        <li data-sid="06-vote-fib:39"><span class="tok-key" data-sid="06-vote-fib:40">public static long</span> F(<span class="tok-key" data-sid="06-vote-fib:41">int</span> n) {</li>
+        <li data-sid="06-vote-fib:42">    <span class="tok-key" data-sid="06-vote-fib:43">if</span> (n == <span class="tok-num" data-sid="06-vote-fib:44">0</span>) <span class="tok-key" data-sid="06-vote-fib:45">return</span> <span class="tok-num" data-sid="06-vote-fib:46">0</span>;</li>
+        <li data-sid="06-vote-fib:47">    <span class="tok-key" data-sid="06-vote-fib:48">if</span> (n == <span class="tok-num" data-sid="06-vote-fib:49">1</span>) <span class="tok-key" data-sid="06-vote-fib:50">return</span> <span class="tok-num" data-sid="06-vote-fib:51">1</span>;</li>
+        <li data-sid="06-vote-fib:52">    <span class="tok-key" data-sid="06-vote-fib:53">return</span> F(n-<span class="tok-num" data-sid="06-vote-fib:54">1</span>) + F(n-<span class="tok-num" data-sid="06-vote-fib:55">2</span>);</li>
+        <li data-sid="06-vote-fib:56">}</li>
+      </ol>
+    </div>
+    <div class="vf__right" data-sid="06-vote-fib:57">
+      <p class="vf__q" data-sid="06-vote-fib:58">Suppose a programmer calls F(6). In total, how many recursive calls to F(2) will be made?</p>
+      <ol class="vote__opts vf__opts" data-sid="06-vote-fib:59">
+        <li class="vote__opt" data-sid="06-vote-fib:60"><span class="vote__key" data-sid="06-vote-fib:61">A</span><p class="vote__text" data-sid="06-vote-fib:62">4</p></li>
+        <li class="vote__opt" data-sid="06-vote-fib:63"><span class="vote__key" data-sid="06-vote-fib:64">B</span><p class="vote__text" data-sid="06-vote-fib:65">5</p></li>
+        <li class="vote__opt" data-sid="06-vote-fib:66"><span class="vote__key" data-sid="06-vote-fib:67">C</span><p class="vote__text" data-sid="06-vote-fib:68">6</p></li>
+        <li class="vote__opt" data-sid="06-vote-fib:69"><span class="vote__key" data-sid="06-vote-fib:70">D</span><p class="vote__text" data-sid="06-vote-fib:71">7</p></li>
+        <li class="vote__opt" data-sid="06-vote-fib:72"><span class="vote__key" data-sid="06-vote-fib:73">E</span><p class="vote__text" data-sid="06-vote-fib:74">8</p></li>
+      </ol>
+    </div>
+  </div>
+  <div class="slide__number" data-sid="06-vote-fib:75"></div>
+  <aside class="notes" data-sid="06-vote-fib:76">Answer: B &mdash; 5 [derived from the code: F(2) is called once by each of the two F(4) calls and once by each of the three F(3) calls; confirm in Runestone&rsquo;s results view]. The first press starts the 1:30 vote clock; students answer on their own first. The second press starts the 2:30 discussion clock, and the third moves on. If a group does not know where to start, ask them to write down the two calls that F(6) makes, then the calls that each of those makes, one row at a time. Runestone: Peer Instruction W15 Review 1, question 1 of 2, activity vtcs2_recursion_tracing_4_202507.</aside>
+
+  <style data-sid="06-vote-fib:77">
+    /* two clocks at the top right, copied from W14D1 09. */
+    #slide-06 .timer { top: var(--s-6); }
+    #slide-06 .timer--vote { right: calc(var(--s-8) + 190px); }
+    #slide-06 .frag.timer.is-past { opacity: .55; }
+    #slide-06 .tlabel { position: absolute; top: calc(var(--s-6) + 154px); width: 150px; margin: 0; font-family: var(--font-mono); font-size: var(--t-tag); color: var(--fg-1); text-align: center; }
+    #slide-06 .tlabel--vote { right: calc(var(--s-8) + 190px); }
+    #slide-06 .tlabel--discuss { right: var(--s-8); }
+    /* Slide-local: the stem across the top as the lede; under it the editor
+       at --t-code, 760 px wide (the longest line is 29 characters: 557 + 2%
+       + 70 of chrome = 638), and beside it the question sentence and the
+       five options in one column at --t-small with 56 px discs and 8 px rows
+       (W14D1 09). Used by this slide only, all values from tokens. */
+    #slide-06 .vf { display: grid; grid-template-columns: 760px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: var(--s-6); align-content: start; align-items: start; }
+    #slide-06 .vf__stem { grid-column: 1 / -1; grid-row: 1; max-width: none; }
+    #slide-06 .vf__editor { grid-column: 1; grid-row: 2; width: 760px; }
+    #slide-06 .vf__right { grid-column: 2; grid-row: 2; display: grid; row-gap: var(--s-3); align-content: start; }
+    #slide-06 .slide__body p.vf__q { margin: 0; font-size: var(--t-small); line-height: 1.45; color: var(--fg-0); }
+    #slide-06 .vf__opts .vote__opt { padding: var(--s-1) 0; }
+    #slide-06 .vote__key { width: 56px; height: 56px; font-size: var(--t-small); }
+    #slide-06 .slide__body .vf__opts .vote__text { font-size: var(--t-small); line-height: 1.3; }
+  </style>
+</section>

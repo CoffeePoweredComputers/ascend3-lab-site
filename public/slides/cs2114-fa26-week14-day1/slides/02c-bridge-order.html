@@ -1,0 +1,90 @@
+<section class="slide slide--warmup" id="slide-02c" data-sid="02c-bridge-order:1">
+  <header class="slide__head" data-sid="02c-bridge-order:2">
+    <p class="slide__kicker" data-sid="02c-bridge-order:3">FROM WEEK 13</p>
+    <h2 data-sid="02c-bridge-order:4">The middle value of the sorted array is the root of the tree</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="02c-bridge-order:5">Two drawings side by side. Left, a sorted array of five cells holding 3, 7, 10, 12 and 20. Right, the five-value tree from Week 13: 10 at the root, 3 and 12 as its children, 7 as the right child of 3 and 20 as the right child of 12. Step one: the middle cell, 10, and the root, 10, take a maroon edge, labelled middle cell and root. Step two: the cells 3 and 7 and the tree&rsquo;s left subtree, 3 and 7, are washed and labelled smaller than 10; the cells 12 and 20 and the right subtree, 12 and 20, are washed and labelled larger than 10. Step three: a question under both drawings, how many values does a search have to read?</p>
+
+  <!-- The bridge from Week 13 (W13D2 16's drawing, here at full size): the
+       five values as a sorted strip beside the Week 13 tree that holds them.
+       The middle cell and the root share the maroon edge; then each side of
+       the middle and each subtree of the root wash the same pale blue, with
+       the words written on the washed parts (no term list). The question
+       sets up Part 1's compares counter. Nothing is searched on this slide.
+       One SVG at 1:1 in canvas px (body width 1664).
+       step 1: middle and root.  step 2: smaller and larger.  step 3: the question. -->
+  <div class="slide__body br" data-sid="02c-bridge-order:6">
+    <svg class="br__fig" viewBox="0 0 1664 600" role="img" aria-label="A sorted array 3, 7, 10, 12, 20 beside a tree with 10 at the root, 3 and 12 as its children, 7 under 3 on the right and 20 under 12 on the right; the middle cell and the root are edged in maroon, and the values on each side are washed and labelled smaller than 10 and larger than 10" data-sid="02c-bridge-order:7">
+      <!-- washes, drawn first so the cells and nodes sit on them -->
+      <rect class="wash br__l" x="24" y="176" width="248" height="144" rx="18" data-sid="02c-bridge-order:8"/>
+      <rect class="wash br__r" x="384" y="176" width="248" height="144" rx="18" data-sid="02c-bridge-order:9"/>
+      <path class="wash br__l" d="M940 228 C 940 176, 1060 176, 1066 228 L 1166 380 C 1180 450, 1040 470, 1030 420 Z" data-sid="02c-bridge-order:10"/>
+      <path class="wash br__r" d="M1340 228 C 1340 176, 1460 176, 1466 228 L 1566 380 C 1580 450, 1440 470, 1430 420 Z" data-sid="02c-bridge-order:11"/>
+
+      <!-- the sorted strip: five cells of 112 on a 120 pitch -->
+      <g class="cell" data-sid="02c-bridge-order:12"><rect x="32" y="192" width="112" height="112" rx="10" data-sid="02c-bridge-order:13"/><rect x="152" y="192" width="112" height="112" rx="10" data-sid="02c-bridge-order:14"/><rect x="272" y="192" width="112" height="112" rx="10" data-sid="02c-bridge-order:15"/><rect x="392" y="192" width="112" height="112" rx="10" data-sid="02c-bridge-order:16"/><rect x="512" y="192" width="112" height="112" rx="10" data-sid="02c-bridge-order:17"/></g>
+      <rect class="mid" x="272" y="192" width="112" height="112" rx="10" data-sid="02c-bridge-order:18"/>
+      <g class="val" data-sid="02c-bridge-order:19"><text x="88" y="261" data-sid="02c-bridge-order:20">3</text><text x="208" y="261" data-sid="02c-bridge-order:21">7</text><text x="328" y="261" data-sid="02c-bridge-order:22">10</text><text x="448" y="261" data-sid="02c-bridge-order:23">12</text><text x="568" y="261" data-sid="02c-bridge-order:24">20</text></g>
+
+      <!-- the Week 13 tree: 10; 3, 12; 7 right of 3; 20 right of 12 -->
+      <g class="ink" data-sid="02c-bridge-order:25"><path d="M1170 104 L1030 216" data-sid="02c-bridge-order:26"/><path d="M1230 104 L1370 216" data-sid="02c-bridge-order:27"/><path d="M1024 278 L1086 386" data-sid="02c-bridge-order:28"/><path d="M1424 278 L1486 386" data-sid="02c-bridge-order:29"/></g>
+      <g class="node" data-sid="02c-bridge-order:30"><circle cx="1000" cy="240" r="42" data-sid="02c-bridge-order:31"/><circle cx="1400" cy="240" r="42" data-sid="02c-bridge-order:32"/><circle cx="1100" cy="410" r="42" data-sid="02c-bridge-order:33"/><circle cx="1500" cy="410" r="42" data-sid="02c-bridge-order:34"/></g>
+      <circle class="node root" cx="1200" cy="80" r="42" data-sid="02c-bridge-order:35"/>
+      <g class="val" data-sid="02c-bridge-order:36"><text x="1200" y="93" data-sid="02c-bridge-order:37">10</text><text x="1000" y="253" data-sid="02c-bridge-order:38">3</text><text x="1400" y="253" data-sid="02c-bridge-order:39">12</text><text x="1100" y="423" data-sid="02c-bridge-order:40">7</text><text x="1500" y="423" data-sid="02c-bridge-order:41">20</text></g>
+
+      <!-- labels written on the parts they name -->
+      <text class="lab lab--m br__m" x="328" y="350" data-sid="02c-bridge-order:42">middle cell</text>
+      <text class="lab lab--m lab--s br__m" x="1256" y="60" data-sid="02c-bridge-order:43">root</text>
+      <text class="lab br__l" x="148" y="164" data-sid="02c-bridge-order:44">smaller than 10</text>
+      <text class="lab br__r" x="508" y="164" data-sid="02c-bridge-order:45">larger than 10</text>
+      <text class="lab br__l" x="1020" y="500" data-sid="02c-bridge-order:46">smaller than 10</text>
+      <text class="lab br__r" x="1520" y="500" data-sid="02c-bridge-order:47">larger than 10</text>
+
+      <!-- the question the deck answers -->
+      <text class="q" x="832" y="570" data-sid="02c-bridge-order:48">How many values does a search have to read?</text>
+
+      <!-- step carriers (invisible): the drawing's states key off these -->
+      <g class="frag k k--1" data-step="1" data-sid="02c-bridge-order:49"></g>
+      <g class="frag k k--2" data-step="2" data-sid="02c-bridge-order:50"></g>
+      <g class="frag k k--3" data-step="3" data-sid="02c-bridge-order:51"></g>
+    </svg>
+  </div>
+  <div class="slide__number" data-sid="02c-bridge-order:52"></div>
+  <aside class="notes" data-sid="02c-bridge-order:53">This is the drawing from the last slide of Week 13, the five values from Week 13 Day 1 as a sorted array and as a tree. Step 1: the middle cell of the array holds 10, and 10 is also the root of the tree. Step 2: everything left of the middle cell is smaller than 10, and so is everything in the root&rsquo;s left subtree. Everything right of it is larger, and so is everything in the right subtree. The array and the tree store the same order. Step 3: ask the room how many of the five values a search for 20 has to read. Reading one cell at a time from the left, it reads all five. Today we count that number for an array, then for a tree. Next is Part 1.</aside>
+
+  <style data-sid="02c-bridge-order:54">
+    /* Slide-local: one SVG at 1:1 (1664 x 600) with the strip on the left
+       and the tree on the right, both at the Week 13 sizes (cells 112, nodes
+       r 42, values at --t-small, labels at --t-micro written on the drawing).
+       The maroon edge marks the middle and the root (W13D2 16); the washes
+       are pale blue so they read as a measure, not as anyone's work. Motion:
+       the edges and labels fade in, the washes fade in, the question fades
+       in, all keyed by :has() on the invisible step carriers so a back-step
+       reverses them. Used by this slide only, all values from tokens. */
+    #slide-02c .br__fig { display: block; width: 1664px; height: 600px; overflow: visible; }
+    #slide-02c .cell rect { fill: var(--bg-1); stroke: var(--fg-1); stroke-width: 4; }
+    #slide-02c .node circle, #slide-02c circle.node { fill: var(--bg-1); stroke: var(--fg-1); stroke-width: 4; }
+    #slide-02c .ink path { fill: none; stroke: var(--fg-1); stroke-width: 4; stroke-linecap: round; }
+    #slide-02c .val text { font-family: var(--font-mono); font-size: var(--t-small); fill: var(--fg-0); text-anchor: middle; }
+    #slide-02c .mid { fill: none; stroke: var(--accent-1); stroke-width: 7; opacity: 0; transition: opacity .3s ease; }
+    #slide-02c .wash { fill: color-mix(in srgb, var(--accent-2) 16%, var(--bg-0)); stroke: none; opacity: 0; transition: opacity .4s ease; }
+    #slide-02c .lab { font-family: var(--font-mono); font-size: var(--t-micro); fill: var(--accent-2); text-anchor: middle; opacity: 0; transition: opacity .3s ease; }
+    #slide-02c .lab--m { fill: var(--accent-1); }
+    #slide-02c .lab--s { text-anchor: start; }
+    #slide-02c .root { transition: stroke .3s ease; }
+    #slide-02c .q { font-family: var(--font-display); font-size: var(--t-body); fill: var(--accent-1); text-anchor: middle; opacity: 0; transition: opacity .3s ease; }
+    #slide-02c .k { opacity: 0; }
+
+    /* ---- states, in step order ---- */
+    #slide-02c .br:has(.k--1:not(.is-pending)) .mid,
+    #slide-02c .br:has(.k--1:not(.is-pending)) .br__m { opacity: 1; }
+    #slide-02c .br:has(.k--1:not(.is-pending)) .root { stroke: var(--accent-1); stroke-width: 7; }
+    #slide-02c .br:has(.k--2:not(.is-pending)) .br__l,
+    #slide-02c .br:has(.k--2:not(.is-pending)) .br__r { opacity: 1; }
+    #slide-02c .br:has(.k--3:not(.is-pending)) .q { opacity: 1; }
+
+    @media (prefers-reduced-motion: reduce) {
+      #slide-02c .mid, #slide-02c .root, #slide-02c .wash, #slide-02c .lab, #slide-02c .q { transition-duration: 0s !important; }
+    }
+  </style>
+</section>

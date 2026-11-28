@@ -1,0 +1,102 @@
+<section class="slide slide--warmup" id="slide-08" data-sid="08-walk-rule:1">
+  <header class="slide__head" data-sid="08-walk-rule:2">
+    <h2 data-sid="08-walk-rule:3">In a binary search tree, smaller values are on the left at every node</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="08-walk-rule:4">A binary search tree drawn one level per press, with the rule written on it. Step one: the root, 50, and its two edges; the left edge is labelled smaller than 50 and the right edge larger than 50. Step two: 30 and 70 grow in under the root, with their edges; 30&rsquo;s edges are labelled smaller than 30 and larger than 30, and 70&rsquo;s smaller than 70 and larger than 70. Step three: 20 and 40 grow in under 30, and 60 and 80 under 70. Step four: the three nodes under the root on the left are outlined and labelled left subtree of 50, and the three on the right right subtree of 50. Step five: beside 40, larger than 30 and smaller than 50; beside 60, larger than 50 and smaller than 70. Step six: orange numbers 1 to 7 appear beside 20, 30, 40, 50, 60, 70 and 80, and a plate under the tree reads inorder, 20 30 40 50 60 70 80.</p>
+
+  <!-- Part 2's first slide: the rule of a binary search tree (14.4
+       IntroBinarySearchTrees24 slide 6: "contains data less than k" on the
+       left, "greater than k" on the right) written on the parts of a
+       seven-node tree it names (the instructor's labels-on-the-drawing rule):
+       each edge carries "smaller than" or "larger than" its parent, the two
+       subtrees of the root are outlined and named, and two nodes show that
+       the rule holds against every ancestor. The tree is DRAWN one level per
+       press, not inserted (no insert is walked before Vote 2), and no value
+       goes in in sorted order. The last press numbers the nodes in inorder
+       (W13D2's traversal) and prints the listing, which is sorted. Circle
+       tree: r 44, 4 px edges that draw on, level pitch 180. One SVG at 1:1
+       in canvas px (1664 x 700).
+       1: 50 · 2: 30, 70 · 3: 20, 40, 60, 80 · 4: subtrees · 5: every node · 6: inorder -->
+  <div class="slide__body br" data-sid="08-walk-rule:5">
+    <svg class="br__fig" viewBox="0 0 1664 700" role="img" aria-label="A binary search tree: 50 at the root, 30 and 70 under it, 20 and 40 under 30, 60 and 80 under 70. Each edge is labelled smaller than or larger than its parent; the two subtrees of the root are outlined and labelled; beside 40 and 60, the two ancestors each is compared with; and the inorder listing 20 30 40 50 60 70 80 on a plate under the tree" data-sid="08-walk-rule:6">
+      <!-- step 4: the two subtrees of the root, outlined first so they sit under the tree -->
+      <rect class="hull frag" data-step="4" data-anim="fade" x="168" y="196" width="528" height="296" rx="48" data-sid="08-walk-rule:7"/>
+      <rect class="hull frag" data-step="4" data-anim="fade" x="968" y="196" width="528" height="296" rx="48" data-sid="08-walk-rule:8"/>
+      <text class="lab lab--h frag" data-step="4" data-anim="fade" x="168" y="530" data-sid="08-walk-rule:9">left subtree of 50</text>
+      <text class="lab lab--h lab--e frag" data-step="4" data-anim="fade" x="1496" y="530" data-sid="08-walk-rule:10">right subtree of 50</text>
+
+      <!-- edges, drawn on with their level -->
+      <path class="ed frag" data-step="1" pathLength="100" d="M791.9 88.1 L472.1 231.9" data-sid="08-walk-rule:11"/>
+      <path class="ed frag" data-step="1" pathLength="100" d="M872.1 88.1 L1191.9 231.9" data-sid="08-walk-rule:12"/>
+      <path class="ed frag" data-step="2" pathLength="100" d="M399.3 279.4 L264.7 400.6" data-sid="08-walk-rule:13"/>
+      <path class="ed frag" data-step="2" pathLength="100" d="M464.7 279.4 L599.3 400.6" data-sid="08-walk-rule:14"/>
+      <path class="ed frag" data-step="2" pathLength="100" d="M1199.3 279.4 L1064.7 400.6" data-sid="08-walk-rule:15"/>
+      <path class="ed frag" data-step="2" pathLength="100" d="M1264.7 279.4 L1399.3 400.6" data-sid="08-walk-rule:16"/>
+
+      <!-- nodes -->
+      <g class="nd frag" data-step="1" data-sid="08-walk-rule:17"><circle cx="832" cy="70" r="44" data-sid="08-walk-rule:18"/><text x="832" y="83" data-sid="08-walk-rule:19">50</text></g>
+      <g class="nd frag" data-step="2" data-sid="08-walk-rule:20"><circle cx="432" cy="250" r="44" data-sid="08-walk-rule:21"/><text x="432" y="263" data-sid="08-walk-rule:22">30</text></g>
+      <g class="nd frag" data-step="2" data-sid="08-walk-rule:23"><circle cx="1232" cy="250" r="44" data-sid="08-walk-rule:24"/><text x="1232" y="263" data-sid="08-walk-rule:25">70</text></g>
+      <g class="nd frag" data-step="3" data-sid="08-walk-rule:26"><circle cx="232" cy="430" r="44" data-sid="08-walk-rule:27"/><text x="232" y="443" data-sid="08-walk-rule:28">20</text></g>
+      <g class="nd frag" data-step="3" data-sid="08-walk-rule:29"><circle cx="632" cy="430" r="44" data-sid="08-walk-rule:30"/><text x="632" y="443" data-sid="08-walk-rule:31">40</text></g>
+      <g class="nd frag" data-step="3" data-sid="08-walk-rule:32"><circle cx="1032" cy="430" r="44" data-sid="08-walk-rule:33"/><text x="1032" y="443" data-sid="08-walk-rule:34">60</text></g>
+      <g class="nd frag" data-step="3" data-sid="08-walk-rule:35"><circle cx="1432" cy="430" r="44" data-sid="08-walk-rule:36"/><text x="1432" y="443" data-sid="08-walk-rule:37">80</text></g>
+
+      <!-- the rule, written on the edges it governs -->
+      <text class="lab lab--e lb frag" data-step="1" data-anim="fade" x="618" y="140" data-sid="08-walk-rule:38">smaller than 50</text>
+      <text class="lab lb frag" data-step="1" data-anim="fade" x="1046" y="140" data-sid="08-walk-rule:39">larger than 50</text>
+      <text class="lab lab--e lb frag" data-step="2" data-anim="fade" x="314" y="326" data-sid="08-walk-rule:40">smaller than 30</text>
+      <text class="lab lb frag" data-step="2" data-anim="fade" x="550" y="326" data-sid="08-walk-rule:41">larger than 30</text>
+      <text class="lab lab--e lb frag" data-step="2" data-anim="fade" x="1114" y="326" data-sid="08-walk-rule:42">smaller than 70</text>
+      <text class="lab lb frag" data-step="2" data-anim="fade" x="1350" y="326" data-sid="08-walk-rule:43">larger than 70</text>
+
+      <!-- step 5: the rule holds against every ancestor -->
+      <text class="lab lab--c frag" data-step="5" data-anim="fade" x="632" y="512" data-sid="08-walk-rule:44"><tspan x="632" y="512" data-sid="08-walk-rule:45">larger than 30,</tspan><tspan x="632" y="546" data-sid="08-walk-rule:46">smaller than 50</tspan></text>
+      <text class="lab lab--c frag" data-step="5" data-anim="fade" x="1032" y="512" data-sid="08-walk-rule:47"><tspan x="1032" y="512" data-sid="08-walk-rule:48">larger than 50,</tspan><tspan x="1032" y="546" data-sid="08-walk-rule:49">smaller than 70</tspan></text>
+
+      <!-- step 6: inorder numbers and the listing -->
+      <g class="io frag" data-step="6" data-anim="fade" data-sid="08-walk-rule:50">
+        <text x="294" y="398" data-sid="08-walk-rule:51">1</text><text x="494" y="218" data-sid="08-walk-rule:52">2</text><text x="694" y="398" data-sid="08-walk-rule:53">3</text><text x="894" y="38" data-sid="08-walk-rule:54">4</text><text x="1094" y="398" data-sid="08-walk-rule:55">5</text><text x="1294" y="218" data-sid="08-walk-rule:56">6</text><text x="1494" y="398" data-sid="08-walk-rule:57">7</text>
+      </g>
+      <g class="frag" data-step="6" data-anim="fade" data-sid="08-walk-rule:58">
+        <rect class="plate" x="412" y="600" width="840" height="84" rx="12" data-sid="08-walk-rule:59"/>
+        <text class="plate__lab" x="440" y="652" data-sid="08-walk-rule:60">inorder</text>
+        <text class="plate__t" x="640" y="654" data-sid="08-walk-rule:61">20 30 40 50 60 70 80</text>
+      </g>
+    </svg>
+  </div>
+  <div class="slide__number" data-sid="08-walk-rule:62"></div>
+  <aside class="notes" data-sid="08-walk-rule:63">This is the rule from the 14.4 slides: a binary search tree is a binary tree in which, at every node, the values in the left subtree are smaller than the node and the values in the right subtree are larger. The 14.4 slides put equal values on the right. The tree is drawn one level at a time; how values get into the tree is Vote 2. Step 1: the root, 50. Everything on its left will be smaller than 50, everything on its right larger. Step 2: 30 and 70. 30 is smaller than 50, so it is on the left, and it has its own left and right. Step 3: the bottom level. Step 4: the left subtree of 50 is 30, 20 and 40, all smaller than 50; the right subtree is 70, 60 and 80, all larger. Step 5: the rule holds at every node, not only between a node and its children. 40 is in 30&rsquo;s right subtree and in 50&rsquo;s left subtree, so it has to be larger than 30 and smaller than 50. Step 6: the inorder traversal from Week 13, left subtree, then the node, then the right subtree, visits the values in sorted order. The tree stores the same order as the sorted array in Part 1. Next, a search on this tree.</aside>
+
+  <style data-sid="08-walk-rule:64">
+    /* Slide-local: one SVG at 1:1 (1664 x 700). The circle tree of Week 13
+       at a larger size (r 44, values at --t-small, 4 px edges, level pitch
+       180) so the rule can be written on it; labels at --t-micro in the rule's
+       maroon (deck semantics: maroon = the rule), written beside the edge or
+       node they name. Subtrees: a pale stone wash with a dashed outline.
+       Inorder numbers in the tab orange at --t-small, the listing on a paper
+       plate. Motion: edges draw on (Create), nodes grow from centre, labels
+       and outlines fade in after the thing they label. Used by this slide
+       only, all values from tokens. */
+    #slide-08 .br__fig { display: block; width: 1664px; height: 700px; overflow: visible; }
+    #slide-08 .ed { fill: none; stroke: var(--fg-1); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset .5s var(--ease-smooth); }
+    #slide-08 .frag.ed.is-pending { opacity: 1; stroke-dashoffset: 100; }
+    #slide-08 .nd circle { fill: var(--bg-1); stroke: var(--fg-1); stroke-width: 4; }
+    #slide-08 .nd text { font-family: var(--font-mono); font-size: var(--t-small); fill: var(--fg-0); text-anchor: middle; }
+    #slide-08 .nd { transform-box: fill-box; transform-origin: 50% 50%; transition: opacity .25s ease, transform .5s var(--ease-smooth); }
+    #slide-08 .frag.nd.is-pending { opacity: 0; transform: scale(0.4); }
+    #slide-08 .lab { font-family: var(--font-mono); font-size: var(--t-micro); fill: var(--accent-1); text-anchor: start; }
+    #slide-08 .lab--e { text-anchor: end; }
+    #slide-08 .lab--c { text-anchor: middle; }
+    #slide-08 .lab--h { fill: var(--fg-1); }
+    #slide-08 .frag.lb.is-current, #slide-08 .frag.lb.is-past { transition-delay: .45s; }
+    #slide-08 .hull { fill: color-mix(in srgb, var(--stone) 12%, var(--bg-0)); stroke: var(--stone); stroke-width: 3; stroke-dasharray: 10 10; }
+    #slide-08 .io text { font-family: var(--font-display); font-size: var(--t-small); fill: var(--accent-3); text-anchor: middle; }
+    #slide-08 .plate { fill: var(--paper); stroke: var(--stone); stroke-width: 2; }
+    #slide-08 .plate__lab { font-family: var(--font-mono); font-size: var(--t-micro); fill: var(--fg-1); }
+    #slide-08 .plate__t { font-family: var(--font-mono); font-size: var(--t-small); fill: var(--fg-0); }
+    @media (prefers-reduced-motion: reduce) {
+      #slide-08 .ed, #slide-08 .nd, #slide-08 .lab, #slide-08 .hull { transition-duration: 0s !important; transition-delay: 0s !important; }
+    }
+  </style>
+</section>

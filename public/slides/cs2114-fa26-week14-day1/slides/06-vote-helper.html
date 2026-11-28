@@ -1,0 +1,67 @@
+<section class="slide slide--warmup" id="slide-06" data-sid="06-vote-helper:1">
+  <header class="slide__head" data-sid="06-vote-helper:2">
+    <h2 data-sid="06-vote-helper:3">Vote 1 &middot; Which code fills the four blanks of the helper?</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="06-vote-helper:4">A peer-instruction question, the first of two slides. Left, an editor with the code skeleton of the question: if first is greater than last, return blank; else, int mid equals first plus last, divided by 2; if ray at mid dot equals target, return blank; if ray at mid dot compareTo of target is less than 0, return blank; else, return blank. Right, the stem: given the following code skeleton for a private helper method binarySearchHelper, and the question: select the order of the code to fill in the blanks. The four options and the clocks are on the next slide. Nothing builds.</p>
+
+  <!-- Vote 1 is a code question with four four-line options. The skeleton is
+       18 lines; at --t-code it needs the left 815 px (the longest line is 38
+       characters: 730 + 2% + 70 of chrome) and, at line-height 1.05, 717 px
+       of height. With a kicker the body is about 709 px, so this slide has no
+       kicker and says "Vote 1" in its heading; 06a has the kicker. The four
+       options need the full body (the calls are 45 characters), so the
+       question is two slides, as W12D1 06/06a: this one (the stem sentence,
+       the code and the question sentence) and 06a (the question sentence
+       again, the options and the two clocks). Quoted verbatim from the
+       Runestone paste of 2026-11-27 (peer-instruction-w14-w15.md), without
+       the "Q-1: " label; the indentation is the paste's, restored by hand
+       there. The blanks are 11 and 13 underscores, as Runestone shows them.
+       Static: nothing builds. Runestone: Peer Instruction W14D1, question 1
+       of 2 (vtcs2_binarysearch_tracing). -->
+  <div class="slide__body code-mid vq" data-sid="06-vote-helper:5">
+    <div class="editor vq__editor" data-sid="06-vote-helper:6">
+      <p class="editor__bar" data-sid="06-vote-helper:7">binarySearchHelper: the code skeleton</p>
+      <ol class="editor__code" data-sid="06-vote-helper:8">
+        <li data-sid="06-vote-helper:9"><span class="tok-key" data-sid="06-vote-helper:10">if</span>(first &gt; last)</li>
+        <li data-sid="06-vote-helper:11">{</li>
+        <li data-sid="06-vote-helper:12">    <span class="tok-key" data-sid="06-vote-helper:13">return</span> ___________;</li>
+        <li data-sid="06-vote-helper:14">}</li>
+        <li data-sid="06-vote-helper:15"><span class="tok-key" data-sid="06-vote-helper:16">else</span> {</li>
+        <li data-sid="06-vote-helper:17">    <span class="tok-key" data-sid="06-vote-helper:18">int</span> mid = (first+last)/<span class="tok-num" data-sid="06-vote-helper:19">2</span>;</li>
+        <li data-sid="06-vote-helper:20">    <span class="tok-key" data-sid="06-vote-helper:21">if</span>(ray[mid].equals(target))</li>
+        <li data-sid="06-vote-helper:22">    {</li>
+        <li data-sid="06-vote-helper:23">        <span class="tok-key" data-sid="06-vote-helper:24">return</span> _____________;</li>
+        <li data-sid="06-vote-helper:25">    }</li>
+        <li data-sid="06-vote-helper:26">    <span class="tok-key" data-sid="06-vote-helper:27">if</span>(ray[mid].compareTo(target) &lt; <span class="tok-num" data-sid="06-vote-helper:28">0</span>)</li>
+        <li data-sid="06-vote-helper:29">    {</li>
+        <li data-sid="06-vote-helper:30">        <span class="tok-key" data-sid="06-vote-helper:31">return</span> _____________;</li>
+        <li data-sid="06-vote-helper:32">    }</li>
+        <li data-sid="06-vote-helper:33">    <span class="tok-key" data-sid="06-vote-helper:34">else</span> {</li>
+        <li data-sid="06-vote-helper:35">        <span class="tok-key" data-sid="06-vote-helper:36">return</span> _____________;</li>
+        <li data-sid="06-vote-helper:37">    }</li>
+        <li data-sid="06-vote-helper:38">}</li>
+      </ol>
+    </div>
+    <div class="vq__right" data-sid="06-vote-helper:39">
+      <p class="vote__stem vq__stem" data-sid="06-vote-helper:40">Given the following code skeleton for a private helper method binarySearchHelper:</p>
+      <p class="vq__q" data-sid="06-vote-helper:41">Select the order of the code to fill in the blanks:</p>
+    </div>
+  </div>
+  <div class="slide__number" data-sid="06-vote-helper:42"></div>
+  <aside class="notes" data-sid="06-vote-helper:43">Answer: C &mdash; -1, mid, binarySearchHelper(ray, target, mid+1, last), binarySearchHelper(ray, target, first, mid-1) [derived from the code; confirm in Runestone&rsquo;s results view]. This slide shows the stem and the code; the four options and the two clocks are on the next slide. Give the room a moment to read the code, then move on to the options. The helper is the recursive form of the binary search from Part 1: first and last are the cells that can still hold the target, and ray is the array. The slide leaves out Runestone&rsquo;s &ldquo;Q-1:&rdquo; label. Runestone: Peer Instruction W14D1, question 1 of 2, activity vtcs2_binarysearch_tracing.</aside>
+
+  <style data-sid="06-vote-helper:44">
+    /* Slide-local: the editor at --t-code, 815 px wide (38 x 19.2 = 730,
+       plus 2% for WebKit's whole-pixel mono advances, plus 70 of chrome) at
+       line-height 1.05 so its 18 lines fit the body without a kicker; the stem
+       and the question sentence beside it at --t-small. The reason for the
+       split into two slides is in the comment above. Used by this slide only,
+       all values from tokens. */
+    #slide-06 .vq { display: grid; grid-template-columns: 815px minmax(0, 1fr); column-gap: var(--s-5); align-items: start; }
+    #slide-06 .vq__editor { width: 815px; }
+    #slide-06 .vq__editor .editor__code li { line-height: 1.05; }
+    #slide-06 .vq__right { display: grid; row-gap: var(--s-4); align-content: start; }
+    #slide-06 .slide__body p.vq__stem { margin: 0; max-width: none; }
+    #slide-06 .slide__body p.vq__q { margin: 0; font-size: var(--t-small); line-height: 1.45; color: var(--fg-0); }
+  </style>
+</section>

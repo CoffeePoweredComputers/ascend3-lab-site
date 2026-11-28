@@ -1,0 +1,41 @@
+<section class="slide" id="slide-12" data-sid="12-surveys:1">
+  <header class="slide__head" data-sid="12-surveys:2">
+    <h2 data-sid="12-surveys:3">Two end-of-semester surveys</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="12-surveys:4">On the left, two numbered steps: one, the Course Perceptions Survey; two, the Peer+ PostSurvey; and a line under them saying that both are linked from the Week 15 row of the Canvas home page. On the right, the deck&rsquo;s timer ring at ten minutes; one press starts it.</p>
+
+  <!-- The survey slot: the last ten minutes. The two survey names as the
+       Canvas home page gives them, and where they are linked from (the
+       Week 15 row). W14D1 12's layout: steps on the left, the deck's timer
+       ring at 400 px on the right, ten minutes (data-timer 600, seed 10:00).
+       No links on the slide: they are not known (placeholder in the notes).
+       step 1: the timer starts. -->
+  <div class="slide__body sv" data-sid="12-surveys:5">
+    <div class="stack" data-sid="12-surveys:6">
+      <ol class="steps sv__steps" data-sid="12-surveys:7">
+        <li data-sid="12-surveys:8">The <b data-sid="12-surveys:9">Course Perceptions Survey</b></li>
+        <li data-sid="12-surveys:10">The <b data-sid="12-surveys:11">Peer+ PostSurvey</b></li>
+      </ol>
+      <p class="sv__where" data-sid="12-surveys:12">Both are linked from the Week 15 row of the Canvas home page.</p>
+    </div>
+    <div class="timer frag" data-step="1" data-timer="600" data-state="idle" role="timer" aria-label="Ten-minute survey timer; it starts on the slide's step" data-sid="12-surveys:13"><svg class="timer__arc" viewBox="0 0 150 150" aria-hidden="true" data-sid="12-surveys:14"><circle class="timer__track" cx="75" cy="75" r="62" data-sid="12-surveys:15"/><g class="timer__ticks" data-sid="12-surveys:16"><line class="timer__tick" x1="75.0" y1="25.0" x2="75.0" y2="19.0" data-sid="12-surveys:17"/><line class="timer__tick" x1="122.6" y1="59.5" x2="128.3" y2="57.7" data-sid="12-surveys:18"/><line class="timer__tick" x1="104.4" y1="115.5" x2="107.9" y2="120.3" data-sid="12-surveys:19"/><line class="timer__tick" x1="45.6" y1="115.5" x2="42.1" y2="120.3" data-sid="12-surveys:20"/><line class="timer__tick" x1="27.4" y1="59.5" x2="21.7" y2="57.7" data-sid="12-surveys:21"/></g><circle class="timer__ring" cx="75" cy="75" r="62" transform="rotate(-90 75 75)" data-sid="12-surveys:22"/><g class="timer__hand" data-sid="12-surveys:23"><circle class="timer__dot" cx="75" cy="13" r="7" data-sid="12-surveys:24"/></g><text class="timer__time" x="75" y="88" data-sid="12-surveys:25">10:00</text></svg></div>
+  </div>
+  <div class="slide__number" data-sid="12-surveys:26"></div>
+  <aside class="notes" data-sid="12-surveys:27">Press once to start the ten-minute clock. The next press leaves the slide and resets the clock. These are the last ten minutes of the last class. There are two surveys, the Course Perceptions Survey and the Peer+ PostSurvey. Both are linked from the Week 15 row of the Canvas home page. Students can fill them in now, on their laptops, in either order. [PLACEHOLDER: survey closing dates, not known when the deck was built.] After the clock comes the calendar, and then we are done.</aside>
+
+  <style data-sid="12-surveys:28">
+    /* Slide-local: W14D1 12's layout. The steps on the left (900 px), the
+       deck's timer ring on the right at 400 px, position static instead of
+       the vote-slide corner pin, centred in its cell; the digits scale with
+       the SVG. The survey names take the heading maroon (names to find).
+       Ten minutes: data-timer 600, seed text 10:00 (timer.js rewrites it).
+       Used by this slide only, all values from tokens. */
+    #slide-12 .sv { display: grid; grid-template-columns: 900px minmax(0, 1fr); column-gap: var(--s-6); align-items: center; }
+    #slide-12 .sv__steps { margin: 0; font-size: var(--t-body); line-height: 1.35; }
+    #slide-12 .sv__steps li { margin: 0 0 var(--s-4); }
+    #slide-12 .sv__steps b { color: var(--accent-1); }
+    #slide-12 .slide__body p.sv__where { margin: var(--s-3) 0 0; font-size: var(--t-small); line-height: 1.35; color: var(--fg-1); }
+    #slide-12 .timer { position: static; top: auto; right: auto; justify-self: center; }
+    #slide-12 .timer__arc { width: 400px; height: 400px; }
+  </style>
+</section>

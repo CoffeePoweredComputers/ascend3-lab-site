@@ -1,0 +1,49 @@
+<section class="slide" id="slide-04b" data-sid="04b-exam-topics:1">
+  <header class="slide__head" data-sid="04b-exam-topics:2">
+    <h2 data-sid="04b-exam-topics:3">The final covers every topic of the semester</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="04b-exam-topics:4">The topics of the final exam as names only, in two groups. Press one: the data structures, as eight highlighted names: bags, stacks, queues, deques, lists, sorted lists, trees and binary search trees, with a note that each is on an array, on a linked chain, or on both where the course did both. Press two: the ideas that run through them, as eleven highlighted names: inheritance and polymorphism, exceptions, generics, efficiency, recursion, comparing and sorting, iterators, binary search, JUnit tests, MVC and ethics.</p>
+
+  <!-- The exam as topic names only (the brief's hard rule: no question text,
+       no question counts, no points), in W10D1 04's highlighted-term style
+       (bold display, accent-2 on a 20% blue wash) but as wrapping pills
+       instead of tiles, because nineteen names do not fit as tiles. Two
+       groups, each a label in the heading maroon over its pills.
+       step 1: the data structures.  step 2: the ideas. -->
+  <div class="slide__body et" data-sid="04b-exam-topics:5">
+    <div class="et__g frag" data-step="1" data-sid="04b-exam-topics:6">
+      <p class="et__k" data-sid="04b-exam-topics:7">Data structures</p>
+      <ul class="et__pills" data-sid="04b-exam-topics:8">
+        <li data-sid="04b-exam-topics:9">bags</li><li data-sid="04b-exam-topics:10">stacks</li><li data-sid="04b-exam-topics:11">queues</li><li data-sid="04b-exam-topics:12">deques</li><li data-sid="04b-exam-topics:13">lists</li><li data-sid="04b-exam-topics:14">sorted lists</li><li data-sid="04b-exam-topics:15">trees</li><li data-sid="04b-exam-topics:16">binary search trees</li>
+      </ul>
+      <p class="et__note" data-sid="04b-exam-topics:17">Each on an array, on a linked chain, or both, where the course did both.</p>
+    </div>
+    <div class="et__g frag" data-step="2" data-sid="04b-exam-topics:18">
+      <p class="et__k" data-sid="04b-exam-topics:19">Ideas that run through them</p>
+      <ul class="et__pills" data-sid="04b-exam-topics:20">
+        <li data-sid="04b-exam-topics:21">inheritance and polymorphism</li><li data-sid="04b-exam-topics:22">exceptions</li><li data-sid="04b-exam-topics:23">generics</li><li data-sid="04b-exam-topics:24">efficiency</li><li data-sid="04b-exam-topics:25">recursion</li><li data-sid="04b-exam-topics:26">comparing and sorting</li><li data-sid="04b-exam-topics:27">iterators</li><li data-sid="04b-exam-topics:28">binary search</li><li data-sid="04b-exam-topics:29">JUnit tests</li><li data-sid="04b-exam-topics:30">MVC</li><li data-sid="04b-exam-topics:31">ethics</li>
+      </ul>
+    </div>
+  </div>
+  <div class="slide__number" data-sid="04b-exam-topics:32"></div>
+  <aside class="notes" data-sid="04b-exam-topics:33">The final is comprehensive. These are the topics by name; the slide gives no question counts and no points. Step 1: the data structures, from bags in Week 3 to binary search trees in Week 14. Where the course wrote a structure on an array and on a linked chain, either one can come up. Step 2: the ideas that run through the structures: inheritance and polymorphism, exceptions, generics, efficiency, recursion, comparing and sorting, iterators, binary search, JUnit tests, MVC, and ethics. The two questions today come from the first half of this list, recursion and the queue on a circular array. Next is Part 2.</aside>
+
+  <style data-sid="04b-exam-topics:34">
+    /* Slide-local: two groups stacked, each a maroon display label at
+       --t-small and a flex-wrap list of pills (W10D1 04's test-term style:
+       bold display at --t-small, accent-2 on a 20% blue wash, r-3 corners),
+       the structures' storage note under the first group in muted body type.
+       Groups GrowFromCenter one per press. Used by this slide only, all
+       values from tokens. */
+    #slide-04b .et { display: grid; row-gap: var(--s-6); align-content: start; }
+    #slide-04b .et__g { display: grid; row-gap: var(--s-3); transform-origin: 50% 50%; transition: opacity .25s ease, transform .5s var(--ease-smooth); }
+    #slide-04b .frag.et__g.is-pending { opacity: 0; transform: scale(0.4); }
+    #slide-04b .slide__body p.et__k { margin: 0; font-family: var(--font-display); font-size: var(--t-small); color: var(--accent-1); }
+    #slide-04b .et__pills { display: flex; flex-wrap: wrap; gap: var(--s-2); list-style: none; margin: 0; padding: 0; }
+    #slide-04b .et__pills li { margin: 0; padding: var(--s-1) var(--s-3); border-radius: var(--r-3); font-family: var(--font-display); font-size: var(--t-small); font-weight: 700; line-height: 1.3; color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 20%, var(--bg-0)); }
+    #slide-04b .slide__body p.et__note { margin: 0; font-size: var(--t-small); line-height: 1.35; color: var(--fg-1); }
+    @media (prefers-reduced-motion: reduce) {
+      #slide-04b .et__g { transition-duration: 0s !important; transition-delay: 0s !important; }
+    }
+  </style>
+</section>

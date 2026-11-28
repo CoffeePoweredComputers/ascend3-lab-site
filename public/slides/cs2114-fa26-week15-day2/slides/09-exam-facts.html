@@ -1,0 +1,54 @@
+<section class="slide" id="slide-09" data-sid="09-exam-facts:1">
+  <header class="slide__head" data-sid="09-exam-facts:2">
+    <h2 data-sid="09-exam-facts:3">The final exam covers the whole semester</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="09-exam-facts:4">Four cards in a two-by-two grid, two per press. Step one: when, Monday Dec 14, 7:00 to 9:00 PM; where, the room will be announced on Canvas. Step two: format, two hours, covering the whole semester, taken in LockDown Browser on your own laptop; what to bring, your laptop, its charger and your student ID.</p>
+
+  <!-- The final exam's logistics only (brief: no question text, no question
+       counts, no points). Four cards in a 2 x 2 grid: a mono label in the
+       muted ink, the fact at --t-body (date and time in display maroon, the
+       one thing to write down). The same facts as Review 1's 04, on one
+       slide. "Charger" and "student ID" come from the brief's Review 1 table,
+       not from its list of facts (unverified, in PLAN.md). Cards
+       GrowFromCenter, two per press.
+       step 1: when, where.  step 2: format, bring. -->
+  <div class="slide__body ef" data-sid="09-exam-facts:5">
+    <div class="ef__card frag" data-step="1" style="--i: 0" data-sid="09-exam-facts:6">
+      <p class="ef__lab" data-sid="09-exam-facts:7">when</p>
+      <p class="ef__big" data-sid="09-exam-facts:8">Monday, Dec 14</p>
+      <p class="ef__t" data-sid="09-exam-facts:9">7:00 to 9:00 PM</p>
+    </div>
+    <div class="ef__card frag" data-step="1" style="--i: 1" data-sid="09-exam-facts:10">
+      <p class="ef__lab" data-sid="09-exam-facts:11">where</p>
+      <p class="ef__t" data-sid="09-exam-facts:12">The room will be announced on Canvas.</p>
+    </div>
+    <div class="ef__card frag" data-step="2" style="--i: 0" data-sid="09-exam-facts:13">
+      <p class="ef__lab" data-sid="09-exam-facts:14">format</p>
+      <p class="ef__t" data-sid="09-exam-facts:15">The exam is two hours long, covers the whole semester, and is taken in LockDown Browser on your own laptop.</p>
+    </div>
+    <div class="ef__card frag" data-step="2" style="--i: 1" data-sid="09-exam-facts:16">
+      <p class="ef__lab" data-sid="09-exam-facts:17">bring</p>
+      <p class="ef__t" data-sid="09-exam-facts:18">Your laptop, its charger and your student ID.</p>
+    </div>
+  </div>
+  <div class="slide__number" data-sid="09-exam-facts:19"></div>
+  <aside class="notes" data-sid="09-exam-facts:20">Step 1: the final exam is on Monday, Dec 14, from 7:00 to 9:00 PM. The room will be announced on Canvas. Classes end today, and Thursday Dec 10 is Reading Day. Step 2: the exam is two hours long and comprehensive, so any topic from the whole semester can be on it. It is taken in LockDown Browser on your own laptop, so bring the laptop, its charger and your student ID [charger and student ID: from the Review 1 plan, not confirmed]. For practice, the Test #1 Practice and Test #2 Practice assessments, the Week 13 Semester Review homework and the optional Week 14 Binary Search and BSTs set are on PrairieLearn, and the peer-instruction questions stay open in Runestone. Next are the surveys.</aside>
+
+  <style data-sid="09-exam-facts:21">
+    /* Slide-local: four cards in a 2 x 2 grid, rows 300 px (W4D2 13's
+       card grammar): bg-1 panels, a mono label at --t-micro in the muted ink,
+       the fact at --t-body; the date in display maroon. Motion: cards
+       GrowFromCenter, the second of each pair .12 s after the first. Used by
+       this slide only, all values from tokens. */
+    #slide-09 .ef { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(2, 300px); gap: var(--s-4); align-content: start; }
+    #slide-09 .ef__card { display: flex; flex-direction: column; justify-content: center; row-gap: var(--s-2); padding: var(--s-4) var(--s-5); background: var(--bg-1); border-radius: var(--r-3); transform-origin: 50% 50%; transition: opacity .25s ease, transform .5s var(--ease-smooth); }
+    #slide-09 .frag.ef__card.is-pending { opacity: 0; transform: scale(0.4); }
+    #slide-09 .frag.ef__card.is-current, #slide-09 .frag.ef__card.is-past { transition-delay: calc(var(--i) * .12s); }
+    #slide-09 .slide__body p.ef__lab { margin: 0; font-family: var(--font-mono); font-size: var(--t-micro); line-height: 1.2; color: var(--fg-1); }
+    #slide-09 .slide__body p.ef__big { margin: 0; font-family: var(--font-display); font-size: var(--t-h3); line-height: 1.15; color: var(--accent-1); }
+    #slide-09 .slide__body p.ef__t { margin: 0; font-size: var(--t-body); line-height: 1.3; color: var(--fg-0); }
+    @media (prefers-reduced-motion: reduce) {
+      #slide-09 .ef__card { transition-duration: 0s !important; transition-delay: 0s !important; }
+    }
+  </style>
+</section>

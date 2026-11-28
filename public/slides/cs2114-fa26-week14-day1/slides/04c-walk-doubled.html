@@ -1,0 +1,159 @@
+<section class="slide slide--warmup" id="slide-04c" data-sid="04c-walk-doubled:1">
+  <header class="slide__head" data-sid="04c-walk-doubled:2">
+    <h2 data-sid="04c-walk-doubled:3">Doubling the array to 16 values adds one compare</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="04c-walk-doubled:4">The binary search walkthrough again, with the array doubled. Step one: eight more cells grow in to the right of the same eight, holding 50, 53, 59, 62, 70, 75, 81 and 90 in cells 8 to 15. Step two: first is on cell 0 and last on cell 15. Step three: mid is 7; 38 is compared with 44 and the counter reads 1; 38 is less, so last moves to cell 6 and cells 7 to 15 are washed stone. Step four: mid moves to 3; 38 is compared with 12, the counter reads 2, first moves to 4 and cells 0 to 3 are washed stone. Step five: mid moves to 5; 38 is compared with 31, the counter reads 3, first moves to 6 and cells 4 and 5 are washed stone. Step six: mid moves to 6; contents at 6 is 38, a match, and the counter reads 4. Step seven: the caption says that eight values took three compares, sixteen took four, and doubling the array adds one compare.</p>
+
+  <!-- Part 1, walk 3 of 3 (W5D1's grammar: the structure grows in place and
+       the same lines run again). The strip of 04b keeps its eight cells where
+       they are and eight more grow in to the right, so nothing moves. The
+       same 14.3 pseudocode as 04b, now with the loop body held under the bar
+       for one pass per press. The first compare, at 44, discards the eight new
+       cells; the next three are the compares of 04b (mid 3, 5, 6).
+       step 1: grow · 2: first 0, last 15 · 3: mid 7, last 6 · 4: mid 3, first 4 · 5: mid 5, first 6 · 6: mid 6, match · 7: plant -->
+  <div class="slide__body codewalk code-mid wk" data-sid="04c-walk-doubled:5">
+    <div class="editor wk__editor" data-sid="04c-walk-doubled:6">
+      <p class="editor__bar" data-sid="04c-walk-doubled:7">binary search, the 14.3 pseudocode</p>
+      <div class="editor__pc" data-sid="04c-walk-doubled:8"></div>
+      <ol class="editor__code" data-sid="04c-walk-doubled:9">
+        <li class="walkline frag" data-step="2" data-sid="04c-walk-doubled:10">first = <span class="tok-num" data-sid="04c-walk-doubled:11">0</span>, last = n - <span class="tok-num" data-sid="04c-walk-doubled:12">1</span></li>
+        <li class="walkline frag" data-step="3" data-hold="5" data-also="6" data-sid="04c-walk-doubled:13"><span class="tok-key" data-sid="04c-walk-doubled:14">while</span> (first &lt;= last)</li>
+        <li class="walkline frag" data-step="3" data-hold="5" data-also="6" data-sid="04c-walk-doubled:15">    mid = (first + last) / <span class="tok-num" data-sid="04c-walk-doubled:16">2</span></li>
+        <li class="walkline frag" data-step="3" data-hold="5" data-also="6" data-sid="04c-walk-doubled:17">    <span class="tok-key" data-sid="04c-walk-doubled:18">if</span> (target equals contents[mid])</li>
+        <li class="walkline frag" data-step="6" data-sid="04c-walk-doubled:19">        match!</li>
+        <li class="walkline frag" data-step="3" data-hold="5" data-sid="04c-walk-doubled:20">    <span class="tok-key" data-sid="04c-walk-doubled:21">else if</span> (target &lt; contents[mid])</li>
+        <li class="walkline frag" data-step="3" data-hold="5" data-sid="04c-walk-doubled:22">        last = mid - <span class="tok-num" data-sid="04c-walk-doubled:23">1</span></li>
+        <li class="walkline frag" data-step="3" data-hold="5" data-sid="04c-walk-doubled:24">    <span class="tok-key" data-sid="04c-walk-doubled:25">else</span></li>
+        <li class="walkline frag" data-step="3" data-hold="5" data-sid="04c-walk-doubled:26">        first = mid + <span class="tok-num" data-sid="04c-walk-doubled:27">1</span></li>
+        <li data-sid="04c-walk-doubled:28">not found</li>
+      </ol>
+    </div>
+    <div class="wk__right" data-sid="04c-walk-doubled:29">
+      <p class="wk__call" data-sid="04c-walk-doubled:30">target = 38 &middot; n = 16</p>
+      <div class="moves" data-sid="04c-walk-doubled:31">
+        <p class="moves__label" data-sid="04c-walk-doubled:32">compares</p>
+        <div class="moves__stack" data-sid="04c-walk-doubled:33">
+          <div class="heap-obj__field" data-sid="04c-walk-doubled:34"><p class="heap-val heap-val--old frag" data-step="3" data-sid="04c-walk-doubled:35">0</p><p class="heap-val frag" data-step="3" data-sid="04c-walk-doubled:36">1</p></div>
+          <div class="heap-obj__field" data-sid="04c-walk-doubled:37"><p class="heap-val heap-val--old frag" data-step="4" data-sid="04c-walk-doubled:38">1</p><p class="heap-val frag" data-step="4" data-sid="04c-walk-doubled:39">2</p></div>
+          <div class="heap-obj__field" data-sid="04c-walk-doubled:40"><p class="heap-val heap-val--old frag" data-step="5" data-sid="04c-walk-doubled:41">2</p><p class="heap-val frag" data-step="5" data-sid="04c-walk-doubled:42">3</p></div>
+          <div class="heap-obj__field" data-sid="04c-walk-doubled:43"><p class="heap-val heap-val--old frag" data-step="6" data-sid="04c-walk-doubled:44">3</p><p class="heap-val frag" data-step="6" data-sid="04c-walk-doubled:45">4</p></div>
+        </div>
+      </div>
+      <div class="codewalk__caps wk__caps" data-sid="04c-walk-doubled:46">
+        <p class="walkcap cap--1 frag" data-step="1" data-sid="04c-walk-doubled:47">The array doubles to 16 values, and the first eight are the same as before.</p>
+        <p class="walkcap cap--2 frag" data-step="2" data-sid="04c-walk-doubled:48">first is 0 and last is 15.</p>
+        <p class="walkcap cap--3 frag" data-step="3" data-sid="04c-walk-doubled:49">mid is (0 + 15) / 2 = 7. contents[7] is 44 and 38 is less, so last becomes 6, and that one compare has discarded the eight new cells.</p>
+        <p class="walkcap cap--4 frag" data-step="4" data-sid="04c-walk-doubled:50">mid is (0 + 6) / 2 = 3, and contents[3] is 12, so first becomes 4.</p>
+        <p class="walkcap cap--5 frag" data-step="5" data-sid="04c-walk-doubled:51">mid is (4 + 6) / 2 = 5, and contents[5] is 31, so first becomes 6.</p>
+        <p class="walkcap cap--6 frag" data-step="6" data-sid="04c-walk-doubled:52">mid is (6 + 6) / 2 = 6, and contents[6] is 38, so the search has found its match after 4 compares.</p>
+        <p class="walkcap walkcap--plant cap--7 frag" data-step="7" data-sid="04c-walk-doubled:53">Eight values took three compares and sixteen took four, so doubling the array added one compare.</p>
+      </div>
+    </div>
+    <svg class="wk__fig" viewBox="0 0 1664 252" role="img" aria-label="A sixteen-cell array: 3, 7, 10, 12, 20, 31, 38, 44 in cells 0 to 7 and 50, 53, 59, 62, 70, 75, 81, 90 in cells 8 to 15, with a blue mid pill above and blue first and last pills below; during the walk mid moves to cells 7, 3, 5 and 6, last moves to 6, first moves to 4 and then 6, the compared cells take maroon edges and the discarded cells are washed stone" data-sid="04c-walk-doubled:54">
+      <g class="cells" data-sid="04c-walk-doubled:55">
+        <rect class="c c0" x="8" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:56"/><text class="v v0" x="52" y="104" data-sid="04c-walk-doubled:57">3</text><text class="ix" x="52" y="168" data-sid="04c-walk-doubled:58">0</text>
+        <rect class="c c1" x="108" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:59"/><text class="v v1" x="152" y="104" data-sid="04c-walk-doubled:60">7</text><text class="ix" x="152" y="168" data-sid="04c-walk-doubled:61">1</text>
+        <rect class="c c2" x="208" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:62"/><text class="v v2" x="252" y="104" data-sid="04c-walk-doubled:63">10</text><text class="ix" x="252" y="168" data-sid="04c-walk-doubled:64">2</text>
+        <rect class="c c3" x="308" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:65"/><text class="v v3" x="352" y="104" data-sid="04c-walk-doubled:66">12</text><text class="ix" x="352" y="168" data-sid="04c-walk-doubled:67">3</text>
+        <rect class="c c4" x="408" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:68"/><text class="v v4" x="452" y="104" data-sid="04c-walk-doubled:69">20</text><text class="ix" x="452" y="168" data-sid="04c-walk-doubled:70">4</text>
+        <rect class="c c5" x="508" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:71"/><text class="v v5" x="552" y="104" data-sid="04c-walk-doubled:72">31</text><text class="ix" x="552" y="168" data-sid="04c-walk-doubled:73">5</text>
+        <rect class="c c6" x="608" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:74"/><text class="v v6" x="652" y="104" data-sid="04c-walk-doubled:75">38</text><text class="ix" x="652" y="168" data-sid="04c-walk-doubled:76">6</text>
+        <rect class="c c7" x="708" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:77"/><text class="v v7" x="752" y="104" data-sid="04c-walk-doubled:78">44</text><text class="ix" x="752" y="168" data-sid="04c-walk-doubled:79">7</text>
+        <g class="nw" style="--i: 0" data-sid="04c-walk-doubled:80"><rect class="c c8" x="808" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:81"/><text class="v v8" x="852" y="104" data-sid="04c-walk-doubled:82">50</text><text class="ix" x="852" y="168" data-sid="04c-walk-doubled:83">8</text></g>
+        <g class="nw" style="--i: 1" data-sid="04c-walk-doubled:84"><rect class="c c9" x="908" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:85"/><text class="v v9" x="952" y="104" data-sid="04c-walk-doubled:86">53</text><text class="ix" x="952" y="168" data-sid="04c-walk-doubled:87">9</text></g>
+        <g class="nw" style="--i: 2" data-sid="04c-walk-doubled:88"><rect class="c c10" x="1008" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:89"/><text class="v v10" x="1052" y="104" data-sid="04c-walk-doubled:90">59</text><text class="ix" x="1052" y="168" data-sid="04c-walk-doubled:91">10</text></g>
+        <g class="nw" style="--i: 3" data-sid="04c-walk-doubled:92"><rect class="c c11" x="1108" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:93"/><text class="v v11" x="1152" y="104" data-sid="04c-walk-doubled:94">62</text><text class="ix" x="1152" y="168" data-sid="04c-walk-doubled:95">11</text></g>
+        <g class="nw" style="--i: 4" data-sid="04c-walk-doubled:96"><rect class="c c12" x="1208" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:97"/><text class="v v12" x="1252" y="104" data-sid="04c-walk-doubled:98">70</text><text class="ix" x="1252" y="168" data-sid="04c-walk-doubled:99">12</text></g>
+        <g class="nw" style="--i: 5" data-sid="04c-walk-doubled:100"><rect class="c c13" x="1308" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:101"/><text class="v v13" x="1352" y="104" data-sid="04c-walk-doubled:102">75</text><text class="ix" x="1352" y="168" data-sid="04c-walk-doubled:103">13</text></g>
+        <g class="nw" style="--i: 6" data-sid="04c-walk-doubled:104"><rect class="c c14" x="1408" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:105"/><text class="v v14" x="1452" y="104" data-sid="04c-walk-doubled:106">81</text><text class="ix" x="1452" y="168" data-sid="04c-walk-doubled:107">14</text></g>
+        <g class="nw" style="--i: 7" data-sid="04c-walk-doubled:108"><rect class="c c15" x="1508" y="48" width="88" height="88" rx="10" data-sid="04c-walk-doubled:109"/><text class="v v15" x="1552" y="104" data-sid="04c-walk-doubled:110">90</text><text class="ix" x="1552" y="168" data-sid="04c-walk-doubled:111">15</text></g>
+      </g>
+      <g class="pill pm" data-sid="04c-walk-doubled:112"><rect x="4" y="0" width="96" height="36" rx="18" data-sid="04c-walk-doubled:113"/><text x="52" y="27" data-sid="04c-walk-doubled:114">mid</text><path d="M44 36 L60 36 L52 44 Z" data-sid="04c-walk-doubled:115"/></g>
+      <g class="pill pf" data-sid="04c-walk-doubled:116"><rect x="4" y="176" width="96" height="36" rx="18" data-sid="04c-walk-doubled:117"/><text x="52" y="203" data-sid="04c-walk-doubled:118">first</text><path d="M44 176 L60 176 L52 168 Z" data-sid="04c-walk-doubled:119"/></g>
+      <g class="pill pl" data-sid="04c-walk-doubled:120"><rect x="4" y="216" width="96" height="36" rx="18" data-sid="04c-walk-doubled:121"/><text x="52" y="243" data-sid="04c-walk-doubled:122">last</text><path d="M44 216 L60 216 L52 208 Z" data-sid="04c-walk-doubled:123"/></g>
+    </svg>
+  </div>
+  <div class="slide__number" data-sid="04c-walk-doubled:124"></div>
+  <aside class="notes" data-sid="04c-walk-doubled:125">The same search, same code, on an array twice as long. Step 1: eight larger values grow in after the eight we had; the first eight have not moved. Step 2: first is 0 and last is 15. Step 3: mid is 7, which holds 44. 38 is less than 44, so last becomes 6. That one compare discarded all eight new cells and 44 itself. Step 4: from here the search is the one on the last slide. mid is 3, which holds 12, so first becomes 4. Step 5: mid is 5, which holds 31, so first becomes 6. Step 6: mid is 6, which holds 38. Four compares. Step 7: the sequential search on sixteen values would take seven compares for 38 and sixteen in the worst case; binary search takes one more compare each time the array doubles. For a million values that is about 20 compares. The 14.3 slides write this as O(log n), against O(n) for the sequential search. Next is Vote 1.</aside>
+
+  <style data-sid="04c-walk-doubled:126">
+    /* Slide-local: the editor at --t-code, 820 px (the longest line is 38
+       characters: 38 x 19.2 = 730, plus 2% for WebKit's whole-pixel mono
+       advances, plus 70 of chrome) at line-height 1.05, beside the target line,
+       the compares counter and the captions; the strip under both in one SVG
+       at 1:1 (W12D1 04's grammar on a 100 px pitch: cells 88 px, --bg-1 with a
+       3 px stone stroke, the index under each cell at --t-micro, pills 96 x 36
+       at --t-micro). A compared cell keeps the cost's maroon edge; a cell that
+       can no longer hold the target is washed stone. Pills move by translateX
+       in whole pitches (a real move); a pill that appears fades in where it
+       first stands. Every state is keyed to the caption frags through :has(),
+       so a back-step reverses it. Used by this slide only, all values from
+       tokens. */
+    #slide-04c .wk { display: grid; grid-template-columns: 820px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--s-5); row-gap: var(--s-2); align-items: start; }
+    #slide-04c .wk__editor { grid-column: 1; grid-row: 1; width: 820px; }
+    #slide-04c .wk__editor .editor__code li { line-height: 1.05; }
+    #slide-04c .wk__right { grid-column: 2; grid-row: 1; display: grid; row-gap: var(--s-3); align-content: start; }
+    #slide-04c .wk__fig { grid-column: 1 / -1; grid-row: 2; display: block; width: 1664px; height: 252px; overflow: visible; }
+    #slide-04c .slide__body p.wk__call { margin: 0; font-family: var(--font-mono); font-size: var(--t-small); line-height: 1.3; color: var(--fg-0); }
+    #slide-04c .wk__caps { min-height: 147px; }
+    #slide-04c .walkcap--plant { font-family: var(--font-display); color: var(--accent-1); }
+    #slide-04c .c { fill: var(--bg-1); stroke: var(--stone); stroke-width: 3; transition: stroke .3s ease, fill .4s ease; }
+    #slide-04c .v { font-family: var(--font-mono); font-size: var(--t-small); fill: var(--fg-0); text-anchor: middle; transition: fill .4s ease; }
+    #slide-04c .ix { font-family: var(--font-mono); font-size: var(--t-micro); fill: var(--fg-1); text-anchor: middle; }
+    #slide-04c .pill rect, #slide-04c .pill path { fill: var(--accent-2); }
+    #slide-04c .pill text { font-family: var(--font-mono); font-size: var(--t-micro); fill: var(--bg-0); text-anchor: middle; }
+    #slide-04c .pill { transition: transform .7s var(--ease-smooth), opacity .3s ease; }
+    #slide-04c .pm { opacity: 0; transform: translateX(700px); }
+    #slide-04c .pf { opacity: 0; }
+    #slide-04c .pl { opacity: 0; transform: translateX(1500px); }
+    #slide-04c .nw { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; transform: scale(0.4); transition: opacity .25s ease, transform .5s var(--ease-smooth); transition-delay: calc(var(--i) * .06s); }
+
+    /* ---- states, in step order ---- */
+    #slide-04c .wk:has(.cap--1:not(.is-pending)) .nw { opacity: 1; transform: none; }
+    #slide-04c .wk:has(.cap--2:not(.is-pending)) .pf, #slide-04c .wk:has(.cap--2:not(.is-pending)) .pl { opacity: 1; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .pm { opacity: 1; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .c7 { stroke: var(--accent-1); stroke-width: 5; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .pl { transform: translateX(600px); transition-delay: .5s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .c7 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .c8 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .c9 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .c10 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .c11 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .c12 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .c13 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .c14 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .c15 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .v7 { fill: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .v8 { fill: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .v9 { fill: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .v10 { fill: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .v11 { fill: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .v12 { fill: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .v13 { fill: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .v14 { fill: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--3:not(.is-pending)) .v15 { fill: var(--stone); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--4:not(.is-pending)) .pm { transform: translateX(300px); }
+    #slide-04c .wk:has(.cap--4:not(.is-pending)) .c3 { stroke: var(--accent-1); stroke-width: 5; transition-delay: .5s; }
+    #slide-04c .wk:has(.cap--4:not(.is-pending)) .pf { transform: translateX(400px); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--4:not(.is-pending)) .c0 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: 1.2s; }
+    #slide-04c .wk:has(.cap--4:not(.is-pending)) .c1 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: 1.2s; }
+    #slide-04c .wk:has(.cap--4:not(.is-pending)) .c2 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: 1.2s; }
+    #slide-04c .wk:has(.cap--4:not(.is-pending)) .c3 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: 1.2s; }
+    #slide-04c .wk:has(.cap--4:not(.is-pending)) .v0 { fill: var(--stone); transition-delay: 1.2s; }
+    #slide-04c .wk:has(.cap--4:not(.is-pending)) .v1 { fill: var(--stone); transition-delay: 1.2s; }
+    #slide-04c .wk:has(.cap--4:not(.is-pending)) .v2 { fill: var(--stone); transition-delay: 1.2s; }
+    #slide-04c .wk:has(.cap--4:not(.is-pending)) .v3 { fill: var(--stone); transition-delay: 1.2s; }
+    #slide-04c .wk:has(.cap--5:not(.is-pending)) .pm { transform: translateX(500px); }
+    #slide-04c .wk:has(.cap--5:not(.is-pending)) .c5 { stroke: var(--accent-1); stroke-width: 5; transition-delay: .5s; }
+    #slide-04c .wk:has(.cap--5:not(.is-pending)) .pf { transform: translateX(600px); transition-delay: .9s; }
+    #slide-04c .wk:has(.cap--5:not(.is-pending)) .c4 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: 1.2s; }
+    #slide-04c .wk:has(.cap--5:not(.is-pending)) .c5 { fill: color-mix(in srgb, var(--stone) 30%, var(--bg-0)); stroke: var(--stone); transition-delay: 1.2s; }
+    #slide-04c .wk:has(.cap--5:not(.is-pending)) .v4 { fill: var(--stone); transition-delay: 1.2s; }
+    #slide-04c .wk:has(.cap--5:not(.is-pending)) .v5 { fill: var(--stone); transition-delay: 1.2s; }
+    #slide-04c .wk:has(.cap--6:not(.is-pending)) .pm { transform: translateX(600px); }
+    #slide-04c .wk:has(.cap--6:not(.is-pending)) .c6 { stroke: var(--accent-1); stroke-width: 5; transition-delay: .5s; }
+    @media (prefers-reduced-motion: reduce) {
+      #slide-04c .c, #slide-04c .v, #slide-04c .pill, #slide-04c .nw { transition-duration: 0s !important; transition-delay: 0s !important; }
+    }
+  </style>
+</section>

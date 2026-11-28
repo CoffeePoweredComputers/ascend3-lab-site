@@ -1,0 +1,113 @@
+<section class="slide slide--warmup" id="slide-04" data-sid="04-walk-linear:1">
+  <header class="slide__head" data-sid="04-walk-linear:2">
+    <h2 data-sid="04-walk-linear:3">A search that reads one cell at a time takes 7 compares to find 38</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="04-walk-linear:4">A walkthrough of a search that reads a sorted array one cell at a time, under a program-counter bar. The pseudocode: index equals 0; while index is less than n; if target equals contents at index, match; index equals index plus 1; after the loop, not found. On the right, the target, 38, and n, 8, a large counter labelled compares, and the captions. Under both, an eight-cell array holding 3, 7, 10, 12, 20, 31, 38 and 44 in cells 0 to 7, with a blue pill labelled index above cell 0. Step one: index is 0. Steps two to four: 38 is compared with 3, 7 and 10; each compared cell takes a maroon edge, the index pill moves one cell to the right, and the counter rolls to 3. Step five: 12, 20 and 31 are compared in one press, the pill moves to cell 6 and the counter reads 6. Step six: contents at 6 is 38, a match, and the counter reads 7. Step seven: the caption says that 38 took seven compares and that a value in the last cell would take eight.</p>
+
+  <!-- Part 1, walk 1 of 3: a search that reads the array from the left, in
+       the pseudocode style of the 14.3 module slides (ProgrammingSearching:
+       "if (target equals contents[mid]) match!"). The deck's own code: the
+       module shows no sequential-search code. The loop body is held under the
+       bar (data-hold) while one compare per press runs on the strip; three
+       compares share step 5. The counter counts values compared with the
+       target. The search finds 38, so nothing ends at "not found".
+       step 1: index 0 · 2-4: 3, 7, 10 · 5: 12, 20, 31 · 6: 38, match · 7: plant -->
+  <div class="slide__body codewalk code-mid wk" data-sid="04-walk-linear:5">
+    <div class="editor wk__editor" data-sid="04-walk-linear:6">
+      <p class="editor__bar" data-sid="04-walk-linear:7">reading one cell at a time</p>
+      <div class="editor__pc" data-sid="04-walk-linear:8"></div>
+      <ol class="editor__code" data-sid="04-walk-linear:9">
+        <li class="walkline frag" data-step="1" data-sid="04-walk-linear:10">index = <span class="tok-num" data-sid="04-walk-linear:11">0</span></li>
+        <li class="walkline frag" data-step="2" data-hold="5" data-also="6" data-sid="04-walk-linear:12"><span class="tok-key" data-sid="04-walk-linear:13">while</span> (index &lt; n)</li>
+        <li class="walkline frag" data-step="2" data-hold="5" data-also="6" data-sid="04-walk-linear:14">    <span class="tok-key" data-sid="04-walk-linear:15">if</span> (target equals contents[index])</li>
+        <li class="walkline frag" data-step="6" data-sid="04-walk-linear:16">        match!</li>
+        <li class="walkline frag" data-step="2" data-hold="5" data-sid="04-walk-linear:17">    index = index + <span class="tok-num" data-sid="04-walk-linear:18">1</span></li>
+        <li data-sid="04-walk-linear:19">not found</li>
+      </ol>
+    </div>
+    <div class="wk__right" data-sid="04-walk-linear:20">
+      <p class="wk__call" data-sid="04-walk-linear:21">target = 38 &middot; n = 8</p>
+      <div class="moves" data-sid="04-walk-linear:22">
+        <p class="moves__label" data-sid="04-walk-linear:23">compares</p>
+        <div class="moves__stack" data-sid="04-walk-linear:24">
+          <div class="heap-obj__field" data-sid="04-walk-linear:25"><p class="heap-val heap-val--old frag" data-step="2" data-sid="04-walk-linear:26">0</p><p class="heap-val frag" data-step="2" data-sid="04-walk-linear:27">1</p></div>
+          <div class="heap-obj__field" data-sid="04-walk-linear:28"><p class="heap-val heap-val--old frag" data-step="3" data-sid="04-walk-linear:29">1</p><p class="heap-val frag" data-step="3" data-sid="04-walk-linear:30">2</p></div>
+          <div class="heap-obj__field" data-sid="04-walk-linear:31"><p class="heap-val heap-val--old frag" data-step="4" data-sid="04-walk-linear:32">2</p><p class="heap-val frag" data-step="4" data-sid="04-walk-linear:33">3</p></div>
+          <div class="heap-obj__field" data-sid="04-walk-linear:34"><p class="heap-val heap-val--old frag" data-step="5" data-sid="04-walk-linear:35">3</p><p class="heap-val frag" data-step="5" data-sid="04-walk-linear:36">6</p></div>
+          <div class="heap-obj__field" data-sid="04-walk-linear:37"><p class="heap-val heap-val--old frag" data-step="6" data-sid="04-walk-linear:38">6</p><p class="heap-val frag" data-step="6" data-sid="04-walk-linear:39">7</p></div>
+        </div>
+      </div>
+      <div class="codewalk__caps wk__caps" data-sid="04-walk-linear:40">
+        <p class="walkcap cap--1 frag" data-step="1" data-sid="04-walk-linear:41">The search looks for 38 among eight sorted values, and index starts at 0.</p>
+        <p class="walkcap cap--2 frag" data-step="2" data-sid="04-walk-linear:42">contents[0] is 3, not 38, so index becomes 1.</p>
+        <p class="walkcap cap--3 frag" data-step="3" data-sid="04-walk-linear:43">contents[1] is 7, not 38, so index becomes 2.</p>
+        <p class="walkcap cap--4 frag" data-step="4" data-sid="04-walk-linear:44">contents[2] is 10, not 38, so index becomes 3.</p>
+        <p class="walkcap cap--5 frag" data-step="5" data-sid="04-walk-linear:45">contents[3], contents[4] and contents[5] hold 12, 20 and 31, none of which is 38, so index becomes 6.</p>
+        <p class="walkcap cap--6 frag" data-step="6" data-sid="04-walk-linear:46">contents[6] is 38, so the search has found its match after 7 compares.</p>
+        <p class="walkcap walkcap--plant cap--7 frag" data-step="7" data-sid="04-walk-linear:47">Because this search reads the values one at a time, 38 took seven compares, and a value in the last cell would take eight.</p>
+      </div>
+    </div>
+    <svg class="wk__fig" viewBox="0 0 1664 176" role="img" aria-label="An eight-cell array holding 3, 7, 10, 12, 20, 31, 38 and 44 in cells 0 to 7, with a blue pill labelled index above it; during the walk each cell up to cell 6 is compared with 38 and takes a maroon edge, and the pill moves one cell per compare" data-sid="04-walk-linear:48">
+      <g class="cells" data-sid="04-walk-linear:49">
+        <rect class="c c0" x="8" y="48" width="88" height="88" rx="10" data-sid="04-walk-linear:50"/><text class="v v0" x="52" y="104" data-sid="04-walk-linear:51">3</text><text class="ix" x="52" y="168" data-sid="04-walk-linear:52">0</text>
+        <rect class="c c1" x="108" y="48" width="88" height="88" rx="10" data-sid="04-walk-linear:53"/><text class="v v1" x="152" y="104" data-sid="04-walk-linear:54">7</text><text class="ix" x="152" y="168" data-sid="04-walk-linear:55">1</text>
+        <rect class="c c2" x="208" y="48" width="88" height="88" rx="10" data-sid="04-walk-linear:56"/><text class="v v2" x="252" y="104" data-sid="04-walk-linear:57">10</text><text class="ix" x="252" y="168" data-sid="04-walk-linear:58">2</text>
+        <rect class="c c3" x="308" y="48" width="88" height="88" rx="10" data-sid="04-walk-linear:59"/><text class="v v3" x="352" y="104" data-sid="04-walk-linear:60">12</text><text class="ix" x="352" y="168" data-sid="04-walk-linear:61">3</text>
+        <rect class="c c4" x="408" y="48" width="88" height="88" rx="10" data-sid="04-walk-linear:62"/><text class="v v4" x="452" y="104" data-sid="04-walk-linear:63">20</text><text class="ix" x="452" y="168" data-sid="04-walk-linear:64">4</text>
+        <rect class="c c5" x="508" y="48" width="88" height="88" rx="10" data-sid="04-walk-linear:65"/><text class="v v5" x="552" y="104" data-sid="04-walk-linear:66">31</text><text class="ix" x="552" y="168" data-sid="04-walk-linear:67">5</text>
+        <rect class="c c6" x="608" y="48" width="88" height="88" rx="10" data-sid="04-walk-linear:68"/><text class="v v6" x="652" y="104" data-sid="04-walk-linear:69">38</text><text class="ix" x="652" y="168" data-sid="04-walk-linear:70">6</text>
+        <rect class="c c7" x="708" y="48" width="88" height="88" rx="10" data-sid="04-walk-linear:71"/><text class="v v7" x="752" y="104" data-sid="04-walk-linear:72">44</text><text class="ix" x="752" y="168" data-sid="04-walk-linear:73">7</text>
+      </g>
+      <g class="pill pi" data-sid="04-walk-linear:74"><rect x="4" y="0" width="96" height="36" rx="18" data-sid="04-walk-linear:75"/><text x="52" y="27" data-sid="04-walk-linear:76">index</text><path d="M44 36 L60 36 L52 44 Z" data-sid="04-walk-linear:77"/></g>
+    </svg>
+  </div>
+  <div class="slide__number" data-sid="04-walk-linear:78"></div>
+  <aside class="notes" data-sid="04-walk-linear:79">This is a search that reads a sorted array one cell at a time, written in the pseudocode style of the 14.3 slides. The code is ours; the module shows only the binary search. contents is the array and n is the number of values. The counter counts compares, one for each value the search reads. Step 1: index starts at 0. Steps 2 to 4: press once per pass. 38 is compared with 3, 7 and 10; none is equal, so index goes up by one each time. Step 5: the next three passes, 12, 20 and 31, in one press. Step 6: contents[6] is 38, a match, after seven compares. Step 7: the array is sorted, and this search does not use that. A value in the last cell takes eight compares, and a value that is not there also takes eight. Next, a search that does use the order.</aside>
+
+  <style data-sid="04-walk-linear:80">
+    /* Slide-local: the editor at --t-code, 820 px (the longest line is 38
+       characters: 38 x 19.2 = 730, plus 2% for WebKit's whole-pixel mono
+       advances, plus 70 of chrome) at line-height 1.05, beside the target line,
+       the compares counter and the captions; the strip under both in one SVG
+       at 1:1 (W12D1 04's grammar on a 100 px pitch: cells 88 px, --bg-1 with a
+       3 px stone stroke, the index under each cell at --t-micro, pills 96 x 36
+       at --t-micro). A compared cell keeps the cost's maroon edge; a cell that
+       can no longer hold the target is washed stone. Pills move by translateX
+       in whole pitches (a real move); a pill that appears fades in where it
+       first stands. Every state is keyed to the caption frags through :has(),
+       so a back-step reverses it. Used by this slide only, all values from
+       tokens. */
+    #slide-04 .wk { display: grid; grid-template-columns: 820px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--s-5); row-gap: var(--s-2); align-items: start; }
+    #slide-04 .wk__editor { grid-column: 1; grid-row: 1; width: 820px; }
+    #slide-04 .wk__editor .editor__code li { line-height: 1.05; }
+    #slide-04 .wk__right { grid-column: 2; grid-row: 1; display: grid; row-gap: var(--s-3); align-content: start; }
+    #slide-04 .wk__fig { grid-column: 1 / -1; grid-row: 2; display: block; width: 1664px; height: 176px; overflow: visible; }
+    #slide-04 .slide__body p.wk__call { margin: 0; font-family: var(--font-mono); font-size: var(--t-small); line-height: 1.3; color: var(--fg-0); }
+    #slide-04 .wk__caps { min-height: 147px; }
+    #slide-04 .walkcap--plant { font-family: var(--font-display); color: var(--accent-1); }
+    #slide-04 .c { fill: var(--bg-1); stroke: var(--stone); stroke-width: 3; transition: stroke .3s ease, fill .4s ease; }
+    #slide-04 .v { font-family: var(--font-mono); font-size: var(--t-small); fill: var(--fg-0); text-anchor: middle; transition: fill .4s ease; }
+    #slide-04 .ix { font-family: var(--font-mono); font-size: var(--t-micro); fill: var(--fg-1); text-anchor: middle; }
+    #slide-04 .pill rect, #slide-04 .pill path { fill: var(--accent-2); }
+    #slide-04 .pill text { font-family: var(--font-mono); font-size: var(--t-micro); fill: var(--bg-0); text-anchor: middle; }
+    #slide-04 .pill { transition: transform .7s var(--ease-smooth), opacity .3s ease; }
+    #slide-04 .pi { opacity: 0; }
+
+    /* ---- states, in step order ---- */
+    #slide-04 .wk:has(.cap--1:not(.is-pending)) .pi { opacity: 1; }
+    #slide-04 .wk:has(.cap--2:not(.is-pending)) .c0 { stroke: var(--accent-1); stroke-width: 5; }
+    #slide-04 .wk:has(.cap--2:not(.is-pending)) .pi { transform: translateX(100px); transition-delay: .4s; }
+    #slide-04 .wk:has(.cap--3:not(.is-pending)) .c1 { stroke: var(--accent-1); stroke-width: 5; }
+    #slide-04 .wk:has(.cap--3:not(.is-pending)) .pi { transform: translateX(200px); transition-delay: .4s; }
+    #slide-04 .wk:has(.cap--4:not(.is-pending)) .c2 { stroke: var(--accent-1); stroke-width: 5; }
+    #slide-04 .wk:has(.cap--4:not(.is-pending)) .pi { transform: translateX(300px); transition-delay: .4s; }
+    #slide-04 .wk:has(.cap--5:not(.is-pending)) .c3 { stroke: var(--accent-1); stroke-width: 5; transition-delay: 0.2s; }
+    #slide-04 .wk:has(.cap--5:not(.is-pending)) .c4 { stroke: var(--accent-1); stroke-width: 5; transition-delay: 0.5s; }
+    #slide-04 .wk:has(.cap--5:not(.is-pending)) .c5 { stroke: var(--accent-1); stroke-width: 5; transition-delay: 0.8s; }
+    #slide-04 .wk:has(.cap--5:not(.is-pending)) .pi { transform: translateX(600px); transition-delay: .3s; transition-duration: 1.2s; }
+    #slide-04 .wk:has(.cap--6:not(.is-pending)) .c6 { stroke: var(--accent-1); stroke-width: 5; }
+    @media (prefers-reduced-motion: reduce) {
+      #slide-04 .c, #slide-04 .v, #slide-04 .pill, #slide-04 .nw { transition-duration: 0s !important; transition-delay: 0s !important; }
+    }
+  </style>
+</section>

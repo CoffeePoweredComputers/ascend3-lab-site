@@ -1,0 +1,50 @@
+<section class="slide" id="slide-04" data-sid="04-exam-facts:1">
+  <header class="slide__head" data-sid="04-exam-facts:2">
+    <h2 data-sid="04-exam-facts:3">The final exam is on Monday, December 14</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="04-exam-facts:4">Four cards, one under the other. Press one: the first two cards grow in. When: Monday, December 14, 7:00 to 9:00 PM. Where: the room will be announced on Canvas. Press two: the format card. Two hours, comprehensive, covering the whole semester, taken in LockDown Browser on your own laptop. Press three: the card for what to bring: your laptop, its charger and your student ID.</p>
+
+  <!-- Logistics only: no question text, no question counts, no points (the
+       brief's hard rule for exam slides). Four cards stacked, each a
+       maroon label at --t-small beside its facts at --t-body, the same card
+       grammar as W14D1 11's homework cards. "Charger" and "student ID" are
+       from the brief's slide table, not its fact list (PLAN.md, unverified).
+       step 1: when, where.  step 2: format.  step 3: what to bring. -->
+  <div class="slide__body ef" data-sid="04-exam-facts:5">
+    <div class="ef__card frag" data-step="1" style="grid-row: 1" data-sid="04-exam-facts:6">
+      <p class="ef__k" data-sid="04-exam-facts:7">When</p>
+      <p class="ef__v" data-sid="04-exam-facts:8">Monday, December 14</p>
+      <p class="ef__v" data-sid="04-exam-facts:9">7:00&ndash;9:00 PM</p>
+    </div>
+    <div class="ef__card frag" data-step="1" style="grid-row: 2" data-sid="04-exam-facts:10">
+      <p class="ef__k" data-sid="04-exam-facts:11">Where</p>
+      <p class="ef__v" data-sid="04-exam-facts:12">The room will be announced on Canvas.</p>
+    </div>
+    <div class="ef__card frag" data-step="2" style="grid-row: 3" data-sid="04-exam-facts:13">
+      <p class="ef__k" data-sid="04-exam-facts:14">Format</p>
+      <p class="ef__v" data-sid="04-exam-facts:15">Two hours, on the whole semester</p>
+      <p class="ef__v" data-sid="04-exam-facts:16">In LockDown Browser on your own laptop</p>
+    </div>
+    <div class="ef__card frag" data-step="3" style="grid-row: 4" data-sid="04-exam-facts:17">
+      <p class="ef__k" data-sid="04-exam-facts:18">Bring</p>
+      <p class="ef__v" data-sid="04-exam-facts:19">Your laptop, its charger and your student ID</p>
+    </div>
+  </div>
+  <div class="slide__number" data-sid="04-exam-facts:20"></div>
+  <aside class="notes" data-sid="04-exam-facts:21">Step 1: the final exam is on Monday, December 14, from 7:00 to 9:00 PM. The room will be announced on Canvas; check there in the days before. Step 2: it lasts two hours and is comprehensive, so it covers the whole semester, not only the weeks since Test 2. You take it in LockDown Browser on your own laptop, as you did the tests. Step 3: bring your laptop, its charger and your student ID. [UNVERIFIED: confirm the student ID requirement and the charger advice for the final.] Next is the list of topics.</aside>
+
+  <style data-sid="04-exam-facts:22">
+    /* Slide-local: four cards stacked in one column (explicit rows, DECK-PROMPT
+       §6; in a 2 x 2 grid the facts wrapped to four lines), --bg-1 panels with a 3 px stone edge, the label in heading maroon
+       at --t-small in a 220 px column, the facts in ink at --t-body. Cards GrowFromCenter.
+       Used by this slide only, all values from tokens. */
+    #slide-04 .ef { display: grid; grid-template-columns: 1fr; gap: var(--s-3); align-content: start; }
+    #slide-04 .ef__card { display: grid; grid-template-columns: 220px minmax(0, 1fr); column-gap: var(--s-5); row-gap: var(--s-1); align-items: baseline; padding: var(--s-3) var(--s-5); background: var(--bg-1); border: 3px solid var(--stone); border-radius: var(--r-3); transform-origin: 50% 50%; transition: opacity .25s ease, transform .5s var(--ease-smooth); }
+    #slide-04 .frag.ef__card.is-pending { opacity: 0; transform: scale(0.4); }
+    #slide-04 .slide__body p.ef__k { grid-column: 1; grid-row: 1 / span 2; margin: 0; font-family: var(--font-display); font-size: var(--t-small); color: var(--accent-1); }
+    #slide-04 .slide__body p.ef__v { grid-column: 2; margin: 0; font-size: var(--t-body); line-height: 1.25; color: var(--fg-0); }
+    @media (prefers-reduced-motion: reduce) {
+      #slide-04 .ef__card { transition-duration: 0s !important; transition-delay: 0s !important; }
+    }
+  </style>
+</section>
