@@ -2,15 +2,15 @@
   <header class="slide__head" data-sid="01b-today:2">
     <h2 data-sid="01b-today:3">Today</h2>
   </header>
-  <p class="sr-only slide__desc" data-sid="01b-today:4">Three chapters, each appearing in turn as a numbered column with a drawing of what the chapter is about. One, searching a sorted array: a row of five cells reading 3, 7, 10, 12 and 20, with the middle cell, 10, edged in maroon. Two, binary search trees: a small tree with 10 at the root, edged in maroon, 3 and 12 as its children, 7 as the right child of 3 and 20 as the right child of 12. Three, this week and the surveys: a homework card labelled HW 14 beside a clock face.</p>
+  <p class="sr-only slide__desc" data-sid="01b-today:4">Three chapters, each appearing in turn as a numbered column with a drawing of what the chapter is about. One, searching a sorted array: a row of five cells reading 3, 7, 10, 12 and 20, with the middle cell, 10, edged in maroon. Two, binary search trees: a small tree with 10 at the root, edged in maroon, 3 and 12 as its children, 7 as the right child of 3 and 20 as the right child of 12. Three, this week and the surveys: a clock face.</p>
 
   <!-- The agenda has one picture per part (W13D2 01b's grammar): the
        bridge's five-value sorted strip with the middle cell in maroon (Part 1
        reads the middle cell first); the same five values as the Week 13 tree
-       with the root in maroon (Part 2); a homework card and a clock face for
-       the ten-minute survey slot (Part 3). Each column's caption is the title
+       with the root in maroon (Part 2); a clock face for the ten-minute
+       survey slot (Part 3). Each column's caption is the title
        of the divider for that part. Nothing here shows a search running.
-       step 1: the strip.  step 2: the tree.  step 3: the card. -->
+       step 1: the strip.  step 2: the tree.  step 3: the clock. -->
   <div class="slide__body" data-sid="01b-today:5">
     <ol class="grid ag" data-sid="01b-today:6">
       <li class="ag__ch frag" data-step="1" data-sid="01b-today:7">
@@ -35,10 +35,8 @@
         <h3 data-sid="01b-today:49">Binary search trees</h3>
       </li>
       <li class="ag__ch frag" data-step="3" data-sid="01b-today:50">
-        <svg viewBox="0 0 360 240" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A homework card labelled HW 14 beside a clock face" data-sid="01b-today:51">
-          <g class="card" data-sid="01b-today:52"><rect x="30" y="70" width="170" height="110" rx="12" data-sid="01b-today:53"/></g>
-          <text class="str" x="115" y="135" data-sid="01b-today:54">HW 14</text>
-          <g class="ink" data-sid="01b-today:55"><circle cx="276" cy="125" r="52" data-sid="01b-today:56"/><path d="M276 125 V91" data-sid="01b-today:57"/><path d="M276 125 L300 140" data-sid="01b-today:58"/></g>
+        <svg viewBox="0 0 360 240" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A clock face" data-sid="01b-today:51">
+          <g class="ink" data-sid="01b-today:55"><circle cx="180" cy="130" r="72" data-sid="01b-today:56"/><path d="M180 130 V82" data-sid="01b-today:57"/><path d="M180 130 L213 151" data-sid="01b-today:58"/></g>
           <g class="stone" data-sid="01b-today:59"><path d="M20 232h320" data-sid="01b-today:60"/></g>
         </svg>
         <p class="ag__n" data-sid="01b-today:61">03</p>
@@ -47,15 +45,14 @@
     </ol>
   </div>
   <div class="slide__number" data-sid="01b-today:63"></div>
-  <aside class="notes" data-sid="01b-today:64">There are three parts. Step 1: Part 1 searches a sorted array. The first search reads one cell at a time; the second reads the middle cell first, 10 in this row, and then keeps only half. Then Vote 1. Step 2: Part 2 is the binary search tree. It holds the same five values, and its root is that middle value. Then Vote 2. Step 3: Part 3 is the Week 14 homework, and then the end-of-semester survey in the last ten minutes. Next is the calendar.</aside>
+  <aside class="notes" data-sid="01b-today:64">There are three parts. Step 1: Part 1 searches a sorted array. The first search reads one cell at a time; the second reads the middle cell first, 10 in this row, and then keeps only half. Then Vote 1. Step 2: Part 2 is the binary search tree. It holds the same five values, and its root is that middle value. Then Vote 2. Step 3: Part 3 is the end-of-semester survey, in the last ten minutes, and then this week&rsquo;s calendar again. Next is the calendar.</aside>
 
   <style data-sid="01b-today:65">
     /* Slide-local: the agenda as three columns, W13D2 01b's grammar (a rule
        across the top, a display numeral in the tabs' orange, the caption as the
        title) with the drawing above the rule. Every viewBox is 360 x 240 in the
        fixed 360 px box, bottom-anchored, so all three render at one scale (about
-       1.45): values at --t-tag render at about 30 px, the card's label at
-       --t-micro at about 40. Pen inks: neutral for the cells, tree and clock,
+       1.45): values at --t-tag render at about 30 px. Pen inks: neutral for the cells, tree and clock,
        the middle cell and the root in maroon, stone ground lines. Columns grow
        from centre. Used by this slide only, all values from tokens. */
     #slide-01b .ag { grid-template-columns: repeat(3, 1fr); list-style: none; padding: 0; margin: 0; }
@@ -71,8 +68,6 @@
     #slide-01b .ag .val { font-family: var(--font-mono); font-size: var(--t-tag); fill: var(--fg-0); text-anchor: middle; }
     #slide-01b .ag .cell rect { fill: var(--bg-1); stroke: var(--stone); stroke-width: 3; }
     #slide-01b .ag .cell--mid rect { stroke: var(--accent-1); stroke-width: 5; }
-    #slide-01b .ag .card rect { fill: var(--bg-1); stroke: var(--stone); stroke-width: 3; }
-    #slide-01b .ag .str { font-family: var(--font-mono); font-size: var(--t-micro); fill: var(--fg-0); text-anchor: middle; }
     #slide-01b .ag__ch { transform-origin: 50% 50%; transition: opacity .25s ease, transform .5s var(--ease-smooth); }
     #slide-01b .frag.ag__ch.is-pending { opacity: 0; transform: scale(0.4); }
     @media (prefers-reduced-motion: reduce) {
