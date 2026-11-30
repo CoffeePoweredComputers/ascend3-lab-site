@@ -10,7 +10,7 @@ test('the real survey file loads and hashes deterministically', () => {
   assert.ok(s);
   assert.equal(s.config.id, 'irb-26-817');
   assert.equal(s.config.waves.length, 3);
-  assert.deepEqual(s.config.waves.map((w) => w.starters.length), [5, 6, 5]); // w2 gained views-shifted on 2026-10-19
+  assert.deepEqual(s.config.waves.map((w) => w.starters.length), [5, 6, 6]); // w2 gained views-shifted on 2026-10-19, w3 on 2026-11-30
   assert.equal(s.config.probing.maxTurnsPerSession, 12);
   assert.match(s.version, /^[0-9a-f]{64}$/);
   assert.equal(s.version, versionOf(s.raw));
