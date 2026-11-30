@@ -2,7 +2,7 @@
   <header class="slide__head" data-sid="02-course-info:2">
     <h2 data-sid="02-course-info:3">Week 14 and the review week</h2>
   </header>
-  <p class="sr-only slide__desc" data-sid="02-course-info:4">A two-week axis with a highlighted band labelled now over Monday and Tuesday, the two lecture days. The left half is Week 14 and the right half is Week 15, the review week. First a bracket is drawn across both halves, labelled Week 14 this week and Week 15 review, with Final exam Dec 14 beyond the right-hand edge. Then a maroon bar for CE 14, BST, runs from Monday to a pole on Friday. Then a blue Project 3 bar for Deliverable 5, the final build and a lightning demo, is solid on Monday and fades across Tuesday to Friday, over a range line marked your lab day. Then in Week 15, Monday to Wednesday are left clear and labelled review classes, and Thursday to Sunday are washed in grey and labelled classes end Wed Dec 9, no labs this week. No bars cross Week 15. Then a caption gives the final exam, Monday Dec 14 from 7:00 to 9:00 PM. Last, two tiles are drawn above the axis, a home-page icon labelled Home page and a calendar icon labelled Canvas calendar. A one-sentence caption under the axis changes with each step.</p>
+  <p class="sr-only slide__desc" data-sid="02-course-info:4">A two-week axis with a highlighted band labelled now over Monday and Tuesday, the two lecture days. The left half is Week 14 and the right half is Week 15, the review week. First a bracket is drawn across both halves, labelled Week 14 this week and Week 15 review, with Final exam Dec 14 beyond the right-hand edge. Then a blue bar runs from Monday to a pole on Friday. It is the Week 14 homework, Binary Search and BSTs, five problems with the best three counting. Then a maroon bar for CE 14, BST, runs to the same pole. Then a blue Project 3 bar for Deliverable 5, the final build and a lightning demo, is solid on Monday and fades across Tuesday to Friday, over a range line marked your lab day. Then in Week 15, Monday to Wednesday are left clear and labelled review classes, and Thursday to Sunday are washed in grey and labelled classes end Wed Dec 9, no labs this week. No bars cross Week 15. Then a caption gives the final exam, Monday Dec 14 from 7:00 to 9:00 PM. Last, two tiles are drawn above the axis, a home-page icon labelled Home page and a calendar icon labelled Canvas calendar. A one-sentence caption under the axis changes with each step.</p>
 
   <!-- Week 14's clock: W12D2 02's geometry (§11 grid), with the review week
        on the right. 14 day tracks of 118.86 px from x 128, a tick at the
@@ -11,10 +11,10 @@
        serves both sections, Mon Nov 30 (MW) and Tue Dec 1 (TR). Left half:
        Week 14 (Nov 30–Dec 4). Right half: Week 15 (Dec 7–13), classes Mon
        Dec 7 to Wed Dec 9, no labs.
-       Rows, top to bottom: y 496 and y 568 (unused this week), challenge
-       exercise (Friday, y 640), project deliverable (your lab, y 712).
-       Week 14: CE 14 (maroon) to the Friday pole x 722 (Dec 4), which
-       rises to the CE row; Project 3 Deliverable 5 at this week's lab, solid
+       Rows, top to bottom: y 496 (unused this week), homework (Friday,
+       y 568), challenge exercise (Friday, y 640), project deliverable (your
+       lab, y 712). Week 14: homework (blue) and CE 14 (maroon) to the Friday
+       pole x 722 (Dec 4); Project 3 Deliverable 5 at this week's lab, solid
        Monday 152..247 and fading to 698, range M247 818 H722, as W12D2 drew
        Deliverable 3. The 14.3 and 14.4 modules were due Sun Nov 29, before
        this axis starts (notes only). There is no module pole: nothing is
@@ -28,17 +28,19 @@
        the middle of the space 960..1461 left of it, not at the half's
        centre 1376: centred there it would end at 1549 and overlap
        the edge label, which starts at 1461.
-       Project 3 takes accent-2 as W12 drew it; CE maroon accent-1. Poles and ranges are <path pathLength="100">.
+       Project 3 takes accent-2 as W12 drew it; PrairieLearn blue accent-2;
+       CE maroon accent-1. Poles and ranges are <path pathLength="100">.
        step 1: the bracket: Week 14 this week, Week 15 review, Final exam.
-       step 2: CE 14, Monday to the Friday pole.
-       step 3: Project 3 Deliverable 5 over "your lab day".
-       step 4: Week 15: "review classes" on Mon–Wed, the Thu–Sun wash and
+       step 2: the Week 14 homework, Monday to the Friday pole.
+       step 3: CE 14, to the same pole.
+       step 4: Project 3 Deliverable 5 over "your lab day".
+       step 5: Week 15: "review classes" on Mon–Wed, the Thu–Sun wash and
                its label.
-       step 5: caption only: the final exam, Mon Dec 14, 7:00 to 9:00 PM.
-       step 6: the two tiles, home page and Canvas calendar. -->
+       step 6: caption only: the final exam, Mon Dec 14, 7:00 to 9:00 PM.
+       step 7: the two tiles, home page and Canvas calendar. -->
   <div class="slide__body" data-sid="02-course-info:5">
     <svg class="wk" viewBox="128 232 1664 752" preserveAspectRatio="xMidYMax meet" role="img"
-         aria-label="A two-week deadline axis with a now band over Monday and Tuesday: Week 14's challenge exercise bar ending Friday and a project bar fading over your lab day, then Week 15 with review classes Monday to Wednesday and Thursday to Sunday washed grey with no bars, the final exam on Dec 14 past the right-hand edge, and the home page and Canvas calendar tiles above" data-sid="02-course-info:6">
+         aria-label="A two-week deadline axis with a now band over Monday and Tuesday: Week 14's homework and challenge exercise bars ending Friday and a project bar fading over your lab day, then Week 15 with review classes Monday to Wednesday and Thursday to Sunday washed grey with no bars, the final exam on Dec 14 past the right-hand edge, and the home page and Canvas calendar tiles above" data-sid="02-course-info:6">
       <!-- step 0: the two lecture days you are in, the axis, this Friday -->
       <rect class="wk__now" x="128" y="250" width="238" height="540" data-sid="02-course-info:7"/>
       <text class="wk__cta" x="247" y="286" data-sid="02-course-info:8">now</text>
@@ -47,30 +49,30 @@
       <path class="wk__tick wk__tick--due" d="M722 790v28" data-sid="02-course-info:11"/>
       <text class="wk__axislabel" x="722" y="854" data-sid="02-course-info:12">Fri</text>
 
-      <!-- step 4: Week 15. Thu to Sun washed, one two-line label, no bars;
+      <!-- step 5: Week 15. Thu to Sun washed, one two-line label, no bars;
            drawn first so the bracket and the edge label sit on top of it.
            The wash is 469 px wide; the label lines are 336 and 249 px at
            36 px. Mon to Wed stay clear with a stone micro label (235 px in
            the 357 px of those three tracks). -->
-      <rect class="wk__wash frag" data-step="4" data-anim="fade" x="1317" y="250" width="469" height="540" data-sid="02-course-info:57"/>
-      <text class="wk__washlabel frag" data-step="4" data-anim="fade" x="1552" y="628" data-sid="02-course-info:58"><tspan x="1552" data-sid="02-course-info:59">Classes end Wed Dec 9</tspan><tspan x="1552" dy="48" data-sid="02-course-info:60">no labs this week</tspan></text>
-      <text class="wk__review frag" data-step="4" data-anim="fade" x="1139" y="628" data-sid="02-course-info:61">review classes</text>
+      <rect class="wk__wash frag" data-step="5" data-anim="fade" x="1317" y="250" width="469" height="540" data-sid="02-course-info:57"/>
+      <text class="wk__washlabel frag" data-step="5" data-anim="fade" x="1552" y="628" data-sid="02-course-info:58"><tspan x="1552" data-sid="02-course-info:59">Classes end Wed Dec 9</tspan><tspan x="1552" dy="48" data-sid="02-course-info:60">no labs this week</tspan></text>
+      <text class="wk__review frag" data-step="5" data-anim="fade" x="1139" y="628" data-sid="02-course-info:61">review classes</text>
 
-      <!-- step 6: the two places that list the due dates, as two tiles -->
-      <rect class="wk__tile frag" data-step="6" data-anim="fade" x="640" y="232" width="300" height="170" rx="14" data-sid="02-course-info:17"/>
-      <g class="wk__icon frag" data-step="6" data-anim="fade" data-sid="02-course-info:18">
+      <!-- step 7: the two places that list the due dates, as two tiles -->
+      <rect class="wk__tile frag" data-step="7" data-anim="fade" x="640" y="232" width="300" height="170" rx="14" data-sid="02-course-info:17"/>
+      <g class="wk__icon frag" data-step="7" data-anim="fade" data-sid="02-course-info:18">
         <rect x="758" y="262" width="64" height="48" rx="6" data-sid="02-course-info:19"/>
         <path d="M758 276 H822" data-sid="02-course-info:20"/>
       </g>
-      <text class="wk__tilecap frag" data-step="6" data-anim="fade" x="790" y="372" data-sid="02-course-info:21">Home page</text>
+      <text class="wk__tilecap frag" data-step="7" data-anim="fade" x="790" y="372" data-sid="02-course-info:21">Home page</text>
 
-      <rect class="wk__tile frag" data-step="6" data-anim="fade" x="980" y="232" width="300" height="170" rx="14" data-sid="02-course-info:22"/>
-      <g class="wk__icon frag" data-step="6" data-anim="fade" data-sid="02-course-info:23">
+      <rect class="wk__tile frag" data-step="7" data-anim="fade" x="980" y="232" width="300" height="170" rx="14" data-sid="02-course-info:22"/>
+      <g class="wk__icon frag" data-step="7" data-anim="fade" data-sid="02-course-info:23">
         <path d="M1114 254v8M1146 254v8" data-sid="02-course-info:24"/>
         <rect x="1098" y="262" width="64" height="48" rx="6" data-sid="02-course-info:25"/>
         <path d="M1098 276 H1162" data-sid="02-course-info:26"/>
       </g>
-      <text class="wk__tilecap frag" data-step="6" data-anim="fade" x="1130" y="372" data-sid="02-course-info:27">Canvas calendar</text>
+      <text class="wk__tilecap frag" data-step="7" data-anim="fade" x="1130" y="372" data-sid="02-course-info:27">Canvas calendar</text>
 
       <!-- step 1: the bracket over this week and the review week -->
       <path class="wk__bracket frag" data-step="1" pathLength="100" d="M134 486v-16H960v16M960 486v-16H1786v16" data-sid="02-course-info:28"/>
@@ -78,32 +80,37 @@
       <text class="wk__axislabel wk__axislabel--week frag" data-step="1" data-anim="fade" x="1210" y="462" data-sid="02-course-info:30">Week 15 &middot; review</text>
       <text class="wk__axislabel wk__axislabel--end frag" data-step="1" data-anim="fade" x="1780" y="462" data-sid="02-course-info:31">Final exam Dec 14 &rarr;</text>
 
-      <!-- step 2: CE 14, Monday to the Friday pole -->
-      <path class="wk__pole wk__ink--a4 frag" data-step="2" pathLength="100" d="M722 790 V640" data-sid="02-course-info:34"/>
-      <rect class="wk__bar wk__ink--ce frag" data-step="2" x="128" y="640" width="594" height="48" rx="24" data-sid="02-course-info:35"/>
-      <text class="wk__label frag" data-step="2" data-anim="fade" x="154" y="673" data-sid="02-course-info:36">CE 14 &middot; BST</text>
+      <!-- step 2: the Week 14 homework, Monday to Friday night -->
+      <rect class="wk__bar wk__ink--pl frag" data-step="2" x="128" y="568" width="594" height="48" rx="24" data-sid="02-course-info:32"/>
+      <text class="wk__label frag" data-step="2" data-anim="fade" x="154" y="601" data-sid="02-course-info:33">Week 14: Binary Search &amp; BSTs</text>
+      <path class="wk__pole wk__ink--a4 frag" data-step="2" pathLength="100" d="M722 790 V568" data-sid="02-course-info:34"/>
 
-      <!-- step 3: Project 3 Deliverable 5 at your lab this week -->
-      <path class="wk__bar wk__ink--p3 frag" data-step="3" d="M152 712 H247 V760 H152 a24 24 0 0 1 0 -48 Z" data-sid="02-course-info:37"/>
-      <path class="wk__bar wk__bar--tail wk__ink--p3 frag" data-step="3" d="M247 712 H698 a24 24 0 0 1 0 48 H247 Z" data-sid="02-course-info:38"/>
-      <text class="wk__label wk__label--tail frag" data-step="3" data-anim="fade" x="270" y="745" data-sid="02-course-info:39">Project 3 &middot; Deliverable 5</text>
-      <path class="wk__pole wk__ink--p3 wk__range frag" data-step="3" pathLength="100" d="M247 818 H722" data-sid="02-course-info:40"/>
-      <text class="wk__axislabel wk__axislabel--lab3 frag" data-step="3" data-anim="fade" x="583" y="854" data-sid="02-course-info:41">your lab day</text>
+      <!-- step 3: CE 14, to the same Friday pole -->
+      <rect class="wk__bar wk__ink--ce frag" data-step="3" x="128" y="640" width="594" height="48" rx="24" data-sid="02-course-info:35"/>
+      <text class="wk__label frag" data-step="3" data-anim="fade" x="154" y="673" data-sid="02-course-info:36">CE 14 &middot; BST</text>
+
+      <!-- step 4: Project 3 Deliverable 5 at your lab this week -->
+      <path class="wk__bar wk__ink--p3 frag" data-step="4" d="M152 712 H247 V760 H152 a24 24 0 0 1 0 -48 Z" data-sid="02-course-info:37"/>
+      <path class="wk__bar wk__bar--tail wk__ink--p3 frag" data-step="4" d="M247 712 H698 a24 24 0 0 1 0 48 H247 Z" data-sid="02-course-info:38"/>
+      <text class="wk__label wk__label--tail frag" data-step="4" data-anim="fade" x="270" y="745" data-sid="02-course-info:39">Project 3 &middot; Deliverable 5</text>
+      <path class="wk__pole wk__ink--p3 wk__range frag" data-step="4" pathLength="100" d="M247 818 H722" data-sid="02-course-info:40"/>
+      <text class="wk__axislabel wk__axislabel--lab3 frag" data-step="4" data-anim="fade" x="583" y="854" data-sid="02-course-info:41">your lab day</text>
 
       <!-- captions: one sentence group per beat in the row under the axis;
            each measured with PIL in Liberation Serif at 36 px, widest
-           1,451 px (step 3) of the 1,640 px limit -->
+           1,474 px (step 2) of the 1,640 px limit -->
       <text class="wk__cap frag" data-step="1" x="960" y="940" data-sid="02-course-info:46">Week 14 is this week, and Week 15 is the review week.</text>
-      <text class="wk__cap frag" data-step="2" x="960" y="940" data-sid="02-course-info:48">Challenge Exercise 14, BST, is due Friday Dec 4.</text>
-      <text class="wk__cap frag" data-step="3" x="960" y="940" data-sid="02-course-info:49">Project 3 Deliverable 5, the final build and a lightning demo, is due at the start of your lab this week.</text>
-      <text class="wk__cap frag" data-step="4" x="960" y="940" data-sid="02-course-info:50">Week 15 is the review week, classes end on Wednesday Dec 9, and there are no labs that week.</text>
-      <text class="wk__cap frag" data-step="5" x="960" y="940" data-sid="02-course-info:51">The final exam is Monday Dec 14, 7:00 to 9:00 PM. The room will be announced on Canvas.</text>
-      <text class="wk__cap frag" data-step="6" x="960" y="940" data-sid="02-course-info:53">Due dates are on the course home page and the Canvas calendar.</text>
+      <text class="wk__cap frag" data-step="2" x="960" y="940" data-sid="02-course-info:47">The Week 14 homework, five problems with the best three counting, is due Friday Dec 4 at 11:59 PM.</text>
+      <text class="wk__cap frag" data-step="3" x="960" y="940" data-sid="02-course-info:48">Challenge Exercise 14, BST, is also due Friday Dec 4.</text>
+      <text class="wk__cap frag" data-step="4" x="960" y="940" data-sid="02-course-info:49">Project 3 Deliverable 5, the final build and a lightning demo, is due at the start of your lab this week.</text>
+      <text class="wk__cap frag" data-step="5" x="960" y="940" data-sid="02-course-info:50">Week 15 is the review week, classes end on Wednesday Dec 9, and there are no labs that week.</text>
+      <text class="wk__cap frag" data-step="6" x="960" y="940" data-sid="02-course-info:51">The final exam is Monday Dec 14, 7:00 to 9:00 PM. The room will be announced on Canvas.</text>
+      <text class="wk__cap frag" data-step="7" x="960" y="940" data-sid="02-course-info:53">Due dates are on the course home page and the Canvas calendar.</text>
       <!-- /captions -->
     </svg>
   </div>
   <div class="slide__number" data-sid="02-course-info:54"></div>
-  <aside class="notes" data-sid="02-course-info:55">This is the calendar for Week 14 and Week 15, with now on Monday Nov 30 and Tuesday Dec 1. The 14.3 Binary Search and 14.4 Binary Search Trees modules were due Sunday Nov 29. Step 1. Week 14 is this week, Nov 30 to Dec 4, and Week 15, Dec 7 to Dec 9, is the review week. The final exam is past the right-hand edge. Step 2. Challenge Exercise 14, BST, is due Friday Dec 4. Step 3. Project 3 Deliverable 5, the final build and a lightning demo, is due at the start of your lab this week, whichever day it meets. Step 4. Week 15 is review. There are review classes on Monday Dec 7, Tuesday Dec 8 and Wednesday Dec 9. Classes end on Wednesday Dec 9, and there are no labs in Week 15. Nothing is due in Week 15. Step 5. The final exam is Monday Dec 14, 7:00 to 9:00 PM. It is two hours long and covers the whole semester. The room will be announced on Canvas. Step 6. Due dates are on the course home page and the Canvas calendar. Next is a bridge from Week 13.</aside>
+  <aside class="notes" data-sid="02-course-info:55">This is the calendar for Week 14 and Week 15, with now on Monday Nov 30 and Tuesday Dec 1. The 14.3 Binary Search and 14.4 Binary Search Trees modules were due Sunday Nov 29. Step 1. Week 14 is this week, Nov 30 to Dec 4, and Week 15, Dec 7 to Dec 9, is the review week. The final exam is past the right-hand edge. Step 2. The homework, &ldquo;Week 14: Binary Search &amp; BSTs&rdquo; on PrairieLearn, is due Friday Dec 4 at 11:59 PM. It has five problems, and your best three count. Step 3. Challenge Exercise 14, BST, is also due Friday Dec 4. Step 4. Project 3 Deliverable 5, the final build and a lightning demo, is due at the start of your lab this week, whichever day it meets. Step 5. Week 15 is review. There are review classes on Monday Dec 7, Tuesday Dec 8 and Wednesday Dec 9. Classes end on Wednesday Dec 9, and there are no labs in Week 15. Nothing is due in Week 15. Step 6. The final exam is Monday Dec 14, 7:00 to 9:00 PM. It is two hours long and covers the whole semester. The room will be announced on Canvas. Step 7. Due dates are on the course home page and the Canvas calendar. Next is a bridge from Week 13.</aside>
 
   <style data-sid="02-course-info:56">
     /* Slide-local: the week clock, Week 14's version. The axis, bars, poles
@@ -144,12 +151,14 @@
     #slide-02 .frag.wk__washlabel.is-current, #slide-02 .frag.wk__washlabel.is-past,
     #slide-02 .frag.wk__review.is-current, #slide-02 .frag.wk__review.is-past { transition-delay: .3s; }
 
-    /* bars are coloured by the kind of work: the challenge exercise in maroon, Project 3 in W1D1's P3
+    /* bars are coloured by the kind of work: PrairieLearn (homework) in the
+       tool blue, the challenge exercise in maroon, Project 3 in W1D1's P3
        blue. The project's deliverable fades across the week because its day
        is each section's own. The pole and due tick keep day 2's deadline
        ink; the "your lab day" range under the axis takes the project's
        colour, since only projects land in lab. */
     #slide-02 .wk__ink--a4 { --edge: color-mix(in srgb, var(--accent-1) 50%, var(--accent-3)); }
+    #slide-02 .wk__ink--pl { --edge: var(--accent-2); }
     #slide-02 .wk__ink--ce { --edge: var(--accent-1); }
     #slide-02 .wk__ink--p3 { --edge: var(--accent-2); }
     #slide-02 .wk__axislabel--lab3 { fill: var(--accent-2); }
@@ -171,7 +180,7 @@
     /* the lab-day label fades in as its range line arrives, not before it starts */
     #slide-02 .frag.wk__axislabel.wk__axislabel--lab3.is-current, #slide-02 .frag.wk__axislabel.wk__axislabel--lab3.is-past { transition-delay: 1s; }
 
-    /* step 6: two tiles, the two places that list the due dates */
+    /* step 7: two tiles, the two places that list the due dates */
     #slide-02 .wk__tile { fill: var(--bg-1); stroke: var(--fg-1); stroke-width: 3; }
     #slide-02 .wk__icon { fill: none; stroke: var(--fg-1); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
     #slide-02 .wk__tilecap { font-family: var(--font-mono); font-size: var(--t-micro); fill: var(--accent-1); text-anchor: middle; transition: opacity .3s ease; }
