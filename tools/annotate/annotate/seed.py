@@ -9,11 +9,16 @@ approach and a challenges reflection. "ethics-demo": fourteen invented ethics
 questions with a topic and a hidden lens. Each has a lead, two coders and a
 published codebook, and stands at calibration. Running it again changes nothing; --reset deletes the data
 directory first.
+
+With --projects there is a third, "projects-demo": eight invented team
+project submissions, each a few drawn slides (one is only a repository), with
+the same three people on it and the team at the trailhead.
 """
 
 from __future__ import annotations
 
 import io
+import json
 import random
 import shutil
 import sys
@@ -22,7 +27,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from annotate import config, db, importer, repo, studies
+from annotate import config, db, import_projects, importer, repo, studies
 
 PEOPLE = (("lead@example.edu", "lead"), ("coder1@example.edu", "coder"), ("coder2@example.edu", "coder"))
 HOMEWORKS = (("Homework05", "text_stats"), ("Homework06", "grade_report"))
@@ -154,6 +159,69 @@ def run() -> bool:
     return True
 
 
+BUILT = ("a card game", "a budget tracker", "a playlist manager", "a pet shelter log", "a quiz app", "a recipe box")
+# (project, team, slides, has a repository): what the synthetic projects study holds.
+SUBMISSIONS = [
+    ("Project 1", 1, 3, False), ("Project 1", 2, 4, True), ("Project 1", 3, 0, True), ("Project 1", 4, 3, False),
+    ("Project 1", 5, 2, False), ("Project 2", 1, 3, True), ("Project 2", 2, 3, False), ("Project 2", 4, 2, False),
+]
+
+
+def draw_slide(title: str, line: str, size: tuple[int, int]) -> bytes:
+    image = Image.new("RGB", (1600, 900), (250, 249, 245))
+    pen = ImageDraw.Draw(image)
+    pen.rectangle((0, 0, 1600, 150), fill=(70, 60, 140))
+    pen.text((60, 60), title, fill=(255, 255, 255))
+    pen.text((60, 240), line, fill=(40, 40, 40))
+    image.thumbnail(size)
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=80)
+    return out.getvalue()
+
+
+def project_bundle(folder: Path, submissions) -> Path:
+    """A bundle in the shape annotate/prepare_projects.py makes, drawn here:
+    manifest.json and each submission's slides and thumbnails."""
+    entries = []
+    for project, team, slides, has_repo in submissions:
+        number = int(project.split()[-1])
+        key = f"p{number}-g{team:03d}"
+        built = BUILT[(number * 3 + team) % len(BUILT)]
+        for n in range(1, slides + 1):
+            where = folder / "items" / key
+            where.mkdir(parents=True, exist_ok=True)
+            title = f"We built {built}" if n == 1 else f"Slide {n}"
+            (where / f"p{n:02d}.jpg").write_bytes(draw_slide(title, f"{project}, slide {n} of {slides}", (1600, 1600)))
+            (where / f"t{n:02d}.jpg").write_bytes(draw_slide(title, "", (320, 320)))
+        entries.append({
+            "key": key, "project": project, "group": team, "pages": slides, "held": "",
+            "concepts": "Class design, handling bad input, testing" if number == 1 else "Generics, a linked chain",
+            "links": [f"https://example.org/demo/{key}"] if has_repo else [],
+            "readme": f"# {built.title()}\n\nRun Main. Tests are in the test folder." if has_repo else "",
+            "files": "README.md\nsrc/Main.java\nsrc/Model.java\ntest/ModelTest.java" if has_repo else "",
+        })
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "manifest.json").write_text(json.dumps({"version": 1, "items": entries}), encoding="utf-8")
+    return folder
+
+
+def projects() -> bool:
+    """The synthetic projects study. Returns False if it was already there."""
+    db.init()
+    with db.db() as conn:
+        if conn.execute("SELECT 1 FROM dataset WHERE slug = 'projects-demo'").fetchone():
+            return False
+    with tempfile.TemporaryDirectory() as scratch:
+        import_projects.run(project_bundle(Path(scratch), SUBMISSIONS), "projects-demo", "Team projects (synthetic)", "Demo term")
+    with db.db() as conn:
+        track_id = conn.execute(
+            "SELECT t.id FROM track t JOIN dataset d ON d.id = t.dataset_id WHERE d.slug = 'projects-demo'"
+        ).fetchone()["id"]
+        for email, role in PEOPLE:
+            repo.add_roster(conn, track_id, email, role)
+    return True
+
+
 def _team_and_codebook(conn, track_id: int, study: studies.Study, codebook) -> None:
     for email, role in PEOPLE:
         repo.add_roster(conn, track_id, email, role)
@@ -183,3 +251,5 @@ if __name__ == "__main__":
     if "--reset" in sys.argv:
         reset()
     print("Seeded the demo dataset." if run() else "The demo dataset is already there.")
+    if "--projects" in sys.argv:
+        print("Seeded the projects study." if projects() else "The projects study is already there.")

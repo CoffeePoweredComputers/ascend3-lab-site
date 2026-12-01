@@ -28,7 +28,7 @@
         {% if jot %}<div class="note"><p class="pre">{{ jot }}</p><p class="meta">your jot</p></div>{% endif %}
       {% else %}
         <form method="post" action="{{ root }}/t/{{ track.id }}/items/{{ item.token }}/jot">
-          <label data-key="j"><kbd>J</kbd> What do you notice? <small>private until the merge</small>
+          <label data-key="j"><kbd>J</kbd> What do you notice? <small>{{ 'private until the lead ends the reading' if study.jots_shared else 'private until the merge' }}</small>
             <textarea name="body" rows="4" required>{{ jot }}</textarea>
           </label>
           <button data-key="Enter">{{ 'Save' if jot else 'Jot it down' }} <kbd>Ctrl+Enter</kbd></button>

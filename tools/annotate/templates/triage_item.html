@@ -59,7 +59,7 @@
           <p class="muted">Your jots are closed: you have generated your candidate codes.</p>
           {% if jot %}<div class="note"><p class="pre">{{ jot }}</p><p class="meta">your jot</p></div>{% endif %}
         {% else %}
-          <label class="jot" data-key="j"><kbd>J</kbd> What do you notice? <small>private until the merge</small>
+          <label class="jot" data-key="j"><kbd>J</kbd> What do you notice? <small>{{ 'private until the lead ends the reading' if study.jots_shared else 'private until the merge' }}</small>
             <textarea name="jot" rows="3" {% if study.jot_required and mode == 'read' %}required{% endif %}>{{ jot }}</textarea>
           </label>
         {% endif %}

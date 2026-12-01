@@ -353,6 +353,14 @@ MIGRATIONS = [
     -- Empty for a jot about the card as a whole.
     ALTER TABLE memo ADD COLUMN part TEXT;
     """,
+    """
+    -- A deck of pages (studies.Study.pages): how many page images the item
+    -- has, stored as raw/<dataset>/<token>/p01.jpg with a thumbnail t01.jpg.
+    ALTER TABLE item ADD COLUMN n_pages INTEGER NOT NULL DEFAULT 0;
+    -- 1 for an item loaded only to be coded: it is in no reading pass and no
+    -- calibration draw, and is dealt in the final pass.
+    ALTER TABLE item ADD COLUMN coding_only INTEGER NOT NULL DEFAULT 0;
+    """,
 ]
 
 

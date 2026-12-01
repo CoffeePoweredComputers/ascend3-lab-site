@@ -11,7 +11,7 @@
 
   <div class="scroll">
     <table>
-      <thead><tr><th>Coder</th><th>Email</th>{% if kept is not none %}<th>Read</th>{% endif %}{% if study.has_image %}<th>To clean</th>{% endif %}<th>Jots</th><th>Question</th><th>Candidates</th><th>Open coding</th><th>Role</th></tr></thead>
+      <thead><tr><th>Coder</th><th>Email</th>{% if kept is not none %}<th>Read</th>{% endif %}{% if study.has_image %}<th>To clean</th>{% endif %}<th>Jots</th>{% if 2 not in study.no_stages %}<th>Question</th>{% endif %}{% if 3 not in study.no_stages %}<th>Candidates</th><th>Open coding</th>{% endif %}<th>Role</th></tr></thead>
       <tbody>
         {% for p in people %}
           <tr>
@@ -21,9 +21,11 @@
             {% if kept is not none %}<td>{{ p.read }}/{{ kept }}</td>{% endif %}
             {% if study.has_image %}<td>{{ p.to_clean }}</td>{% endif %}
             <td>{{ p.jots }}</td>
-            <td>{{ 'yes' if p.asked else 'no' }}</td>
-            <td>{{ p.candidates or 'not yet' }}</td>
-            <td>{{ p.coded ~ '/' ~ p.to_code if p.to_code else 'not dealt' }}</td>
+            {% if 2 not in study.no_stages %}<td>{{ 'yes' if p.asked else 'no' }}</td>{% endif %}
+            {% if 3 not in study.no_stages %}
+              <td>{{ p.candidates or 'not yet' }}</td>
+              <td>{{ p.coded ~ '/' ~ p.to_code if p.to_code else 'not dealt' }}</td>
+            {% endif %}
             <td>
               <form method="post" class="row">
                 <input type="hidden" name="roster_id" value="{{ p.id }}">

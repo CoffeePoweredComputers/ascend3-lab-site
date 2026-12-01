@@ -4,7 +4,7 @@
 {% macro head() %}
   <header class="head">
     <div>
-      <p class="eyebrow">Stage {{ stage.n }}</p>
+      <p class="eyebrow">Stage {{ stage.no }}</p>
       <h1>{{ stage.title }}</h1>
     </div>
     {# The lead moves the team on. Open coding is finished by closing its deck.
@@ -90,6 +90,7 @@
    source, `jots` ({part: text}) and `needs` (the sources that take one) put
    each part's jot box straight under it. #}
 {% macro texts(item, jots=none, needs=(), form=none, required=false, frozen=false) %}
+  {% if study.pages %}{{ deck_card(item) }}{% else %}
   {% for t in item.texts %}
     <figure class="item-text">
       <figcaption class="eyebrow">{{ t.part }}</figcaption>
@@ -97,6 +98,56 @@
     </figure>
     {% if jots is not none and t.part in needs %}{{ jot_box(t.part, jots.get(t.part, ''), form, required, frozen) }}{% endif %}
   {% endfor %}
+  {% endif %}
+{% endmacro %}
+
+{# An item that is a deck of pages (studies.Study.pages): its slides, the
+   links found in it, and its repository's README and file list. A submission
+   that was only a repository has no slides, so its repo is open. #}
+{% macro deck_card(item) %}
+  {% set written = {} %}
+  {% for t in item.texts %}{% set _ = written.update({t.part: t.text}) %}{% endfor %}
+  {% if written.get('concepts') %}<p class="task">{{ written['concepts'] }}</p>{% endif %}
+  {% if item.n_pages %}{{ slides(item) }}{% else %}<p class="item-missing">No slides handed in.</p>{% endif %}
+  {% if written.get('links') %}
+    <ul class="links">
+      {# Only a web address becomes a link; anything else is shown as text. #}
+      {% for url in written['links'].split() %}
+        <li>{% if url.startswith('https://') or url.startswith('http://') %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ url.split('://', 1)[1] | truncate(64, true) }}</a>{% else %}{{ url }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if written.get('readme') or written.get('files') %}
+    <details class="fold repo"{{ ' open' if not item.n_pages }}>
+      <summary>Repo</summary>
+      {% if written.get('readme') %}<p class="eyebrow">README</p><pre class="repo__text">{{ written['readme'] }}</pre>{% endif %}
+      {% if written.get('files') %}<p class="eyebrow">Files</p><pre class="repo__text">{{ written['files'] }}</pre>{% endif %}
+    </details>
+  {% endif %}
+{% endmacro %}
+
+{# The slides, one at a time: the one being read, big, over a strip of all of
+   them. A click on the strip, or , and . , changes the slide (deck.js); a
+   click on the slide, or +, opens it bigger. This macro is the whole layout. #}
+{% macro slides(item) %}
+  {% set src = root ~ '/img/' ~ item.token ~ '/' %}
+  <div class="slides" data-pages data-count="{{ item.n_pages }}" data-src="{{ src }}">
+    <button type="button" class="zoom slides__main" data-zoom data-key="+" aria-label="Enlarge the slide (+)">
+      <img class="item-image" alt="Slide 1 of {{ item.n_pages }}" src="{{ src }}1" loading="lazy">
+    </button>
+    {% if item.n_pages > 1 %}
+      <p class="slides__bar">
+        <button type="button" class="quiet" data-page-step="-1" data-key="," aria-label="Previous slide"><kbd>,</kbd></button>
+        <span data-page-count>1 / {{ item.n_pages }}</span>
+        <button type="button" class="quiet" data-page-step="1" data-key="." aria-label="Next slide"><kbd>.</kbd></button>
+      </p>
+      <ol class="slides__strip">
+        {% for n in range(1, item.n_pages + 1) %}
+          <li><button type="button" data-page="{{ n }}" aria-label="Slide {{ n }}" {% if n == 1 %}aria-current="true"{% endif %}><img alt="" src="{{ src }}{{ n }}?thumb=1" loading="lazy"></button></li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+  </div>
 {% endmacro %}
 
 {# A study that takes a jot per source, laid out as the sources side by side:

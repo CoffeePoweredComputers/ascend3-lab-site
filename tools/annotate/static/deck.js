@@ -79,6 +79,37 @@
   document.addEventListener('input', (event) => { if (event.target.form && event.target.name) dirty = true; });
   document.addEventListener('submit', () => { dirty = false; });
 
+  // A deck of slides: one shown big over a strip of them all. A click on the
+  // strip, or the , and . buttons, changes which one is shown. `turn` is kept
+  // on the element so the enlarged view can turn the slides as well.
+  document.querySelectorAll('[data-pages]').forEach((deck) => {
+    const main = deck.querySelector('.slides__main img');
+    const count = Number(deck.dataset.count);
+    const label = deck.querySelector('[data-page-count]');
+    const thumbs = [...deck.querySelectorAll('[data-page]')];
+    let at = 1;
+    const show = (n) => {
+      at = Math.min(count, Math.max(1, n));
+      main.src = deck.dataset.src + at;
+      main.alt = `Slide ${at} of ${count}`;
+      if (label) label.textContent = `${at} / ${count}`;
+      thumbs.forEach((thumb) => {
+        if (Number(thumb.dataset.page) === at) thumb.setAttribute('aria-current', 'true');
+        else thumb.removeAttribute('aria-current');
+      });
+      // Have the one after it ready, so turning the slides does not wait.
+      if (at < count) new Image().src = deck.dataset.src + (at + 1);
+      return main.src;
+    };
+    deck.turn = (by) => show(at + by);
+    deck.addEventListener('click', (event) => {
+      const thumb = event.target.closest('[data-page]');
+      const step = event.target.closest('[data-page-step]');
+      if (thumb) show(Number(thumb.dataset.page));
+      else if (step) show(at + Number(step.dataset.pageStep));
+    });
+  });
+
   // The diagram, big. A click on it, or +, opens it over the page: scroll or
   // + and - to zoom toward the pointer, drag to move, 0 to fit, Esc to close.
   // While it is open no card key reaches the page behind it.
@@ -122,9 +153,12 @@
       apply();
     };
 
+    let slides = null;  // the deck of slides the open picture is from, if it is from one
     zoomers.forEach((button) => button.addEventListener('click', () => {
       const img = button.querySelector('img');
       big.src = img.currentSrc || img.src;
+      slides = button.closest('[data-pages]');
+      hint.textContent = (slides ? ', and . to turn the slides. ' : '') + 'Scroll or + and - to zoom, drag to move, 0 to fit.';
       fit();
       dialog.showModal();
       close.focus();
@@ -158,6 +192,7 @@
       if (event.key === '+' || event.key === '=') zoomAt(1.4);
       else if (event.key === '-' || event.key === '_') zoomAt(1 / 1.4);
       else if (event.key === '0') fit();
+      else if (slides && (event.key === ',' || event.key === '.')) { big.src = slides.turn(event.key === ',' ? -1 : 1); fit(); }
       else return;
       event.preventDefault();
     });

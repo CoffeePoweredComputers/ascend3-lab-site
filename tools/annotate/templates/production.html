@@ -15,9 +15,9 @@
       {% if final.unresolved %}
         <p><a class="button" href="{{ root }}/b/{{ cards.id }}/review" data-key="Enter">Settle {{ final.unresolved | length }} that two people coded differently <kbd>Enter</kbd></a></p>
       {% elif stage.done %}
-        <a class="button" href="{{ root }}/t/{{ track.id }}/themes" data-key="Enter">Next: Themes <kbd>Enter</kbd></a>
+        <a class="button" href="{{ root }}/t/{{ track.id }}/{{ stage_next.path }}" data-key="Enter">Next: {{ stage_next.title }} <kbd>Enter</kbd></a>
       {% else %}
-        <p class="muted">Every card is settled. The lead opens Themes.</p>
+        <p class="muted">Every card is settled. The lead opens {{ stage_next.title }}.</p>
       {% endif %}
       {% if final.uncoded %}<p class="muted">{{ final.uncoded | length }} were never coded and are left out.</p>{% endif %}
       <p><a href="{{ root }}/b/{{ cards.id }}/agreement">Agreement on the cards coded twice</a></p>

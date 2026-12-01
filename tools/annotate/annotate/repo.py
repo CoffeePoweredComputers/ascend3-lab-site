@@ -27,7 +27,7 @@ KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 STATUSES = ("untriaged", "pii_hold", "cleared", "excluded")
 
 ITEM_COLUMNS = """
-    i.id, i.track_id, i.token, i.kind, i.raw_path, i.shuffle_key,
+    i.id, i.track_id, i.token, i.kind, i.raw_path, i.shuffle_key, i.n_pages, i.coding_only,
     s.homework, s.project,
     st.status, st.rotation, st.crop_x, st.crop_y, st.crop_w, st.crop_h,
     st.legible, st.off_task, st.pii_visible, st.low_content, st.note, st.rev
@@ -181,11 +181,13 @@ def start(conn: sqlite3.Connection, dataset_id: int, email: str) -> None:
     conn.execute("INSERT OR IGNORE INTO started (dataset_id, email, at) VALUES (?, ?, ?)", (dataset_id, email, now()))
 
 
-def triage_counts(conn: sqlite3.Connection, track_id: int) -> dict[str, int]:
+def triage_counts(conn: sqlite3.Connection, track_id: int, reading: bool = False) -> dict[str, int]:
+    """How many items are in each status. With `reading`, only the items of
+    the reading pass: one loaded only to be coded is not read or jotted."""
     counts = dict.fromkeys(STATUSES, 0)
     for row in conn.execute(
         "SELECT st.status, COUNT(*) AS n FROM item i JOIN item_state st ON st.item_id = i.id"
-        " WHERE i.track_id = ? GROUP BY st.status",
+        f" WHERE i.track_id = ?{' AND i.coding_only = 0' if reading else ''} GROUP BY st.status",
         (track_id,),
     ):
         counts[row["status"]] = row["n"]
@@ -243,10 +245,27 @@ def cleaning_left(conn: sqlite3.Connection, track_id: int) -> dict[int, int]:
     )}
 
 
+def left_out(conn: sqlite3.Connection, track_id: int) -> tuple[int, ...]:
+    """The stages this track's kind of study does not go through."""
+    row = conn.execute(
+        "SELECT d.kind FROM track t JOIN dataset d ON d.id = t.dataset_id WHERE t.id = ?", (track_id,)
+    ).fetchone()
+    return studies.get(row["kind"]).no_stages if row else ()
+
+
+def team_stages(conn: sqlite3.Connection, track_id: int) -> tuple[int, ...]:
+    """The stages the lead finishes on this track, in order."""
+    out = left_out(conn, track_id)
+    return tuple(n for n in TEAM_STAGES if n not in out)
+
+
 def is_open(conn: sqlite3.Connection, track_id: int, stage: int) -> bool:
-    """A stage is open once the lead has finished every team stage before it."""
+    """A stage is open once the lead has finished every team stage before it.
+    One the study does not go through is never open."""
+    if stage in left_out(conn, track_id):
+        return False
     marks = stage_marks(conn, track_id)
-    return all(n in marks for n in TEAM_STAGES if n < stage)
+    return all(n in marks for n in team_stages(conn, track_id) if n < stage)
 
 
 def require_open(conn: sqlite3.Connection, track_id: int, stage: int) -> None:
@@ -256,7 +275,7 @@ def require_open(conn: sqlite3.Connection, track_id: int, stage: int) -> None:
 
 def set_stage_done(conn: sqlite3.Connection, track_id: int, stage: int, done: bool, by: str) -> None:
     """The lead finishing a stage is what opens the next one for everyone."""
-    if stage not in TEAM_STAGES:
+    if stage not in team_stages(conn, track_id):
         raise Refused("That stage is not one the lead finishes.")
     if stage == 2 and not done and questions_closed(conn, track_id):
         raise Refused("The question set is closed and stays closed.")
@@ -431,7 +450,7 @@ def seen_ids(conn: sqlite3.Connection, track_id: int, roster_id: int) -> set[int
     """The items in the data that this person has read."""
     return {r["item_id"] for r in conn.execute(
         "SELECT sn.item_id FROM seen sn JOIN item i ON i.id = sn.item_id JOIN item_state st ON st.item_id = i.id"
-        " WHERE i.track_id = ? AND sn.roster_id = ? AND st.status = 'cleared'",
+        " WHERE i.track_id = ? AND sn.roster_id = ? AND st.status = 'cleared' AND i.coding_only = 0",
         (track_id, roster_id),
     )}
 
@@ -458,7 +477,7 @@ def _start(roster_id: int) -> float:
 
 def next_unseen(conn: sqlite3.Connection, track_id: int, roster_id: int, after: Optional[float] = None) -> Optional[dict]:
     """The next card of this person's reading pass: in the data, not yet read by them."""
-    where = "st.status = 'cleared' AND i.id NOT IN (SELECT item_id FROM seen WHERE roster_id = ?)"
+    where = "st.status = 'cleared' AND i.coding_only = 0 AND i.id NOT IN (SELECT item_id FROM seen WHERE roster_id = ?)"
     return _next(conn, track_id, where, (roster_id,), _start(roster_id) if after is None else after)
 
 
@@ -479,7 +498,7 @@ def neighbours(conn: sqlite3.Connection, track_id: int, roster_id: int, item: di
     if item["status"] == "untriaged":
         where = "st.status = 'untriaged' AND COALESCE((SELECT roster_id FROM cleaning WHERE item_id = i.id), :r) = :r"
     else:
-        where = "st.status = 'cleared'"
+        where = "st.status = 'cleared' AND i.coding_only = 0"
     def one(op: str, order: str) -> str:
         return f"SELECT i.token FROM item i JOIN item_state st ON st.item_id = i.id WHERE i.track_id = :t AND {where} AND i.shuffle_key {op} :k ORDER BY i.shuffle_key {order} LIMIT 1"
 
@@ -709,6 +728,33 @@ def my_jottings(conn: sqlite3.Connection, roster_id: int, item_id: Optional[int]
         sql += " AND m.item_id = ?"
         args.append(item_id)
     return conn.execute(sql + " ORDER BY m.id DESC", args).fetchall()
+
+
+def team_jots(conn: sqlite3.Connection, track_id: int) -> dict:
+    """Everyone's jots, card by card, for a study that writes its codebook
+    straight from them. Jots are their author's alone while the reading is
+    going on, so this refuses until the lead has finished it.
+
+    {"people": [roster rows], "items": [items], "jots": {(item id, roster id): text}}"""
+    if 3 not in left_out(conn, track_id):
+        raise Refused("In this study the jots are brought together at the merge.")
+    if 1 not in stage_marks(conn, track_id):
+        raise Refused("Jots are shared once the lead has finished the reading.")
+    jots: dict[tuple[int, int], str] = {}
+    for m in conn.execute(
+        f"SELECT m.item_id, m.roster_id, {JOT_TEXT} AS body FROM memo m"
+        " WHERE m.track_id = ? AND m.kind = 'jotting' AND m.item_id IS NOT NULL ORDER BY m.id",
+        (track_id,),
+    ):
+        key = (m["item_id"], m["roster_id"])
+        jots[key] = (jots[key] + "\n\n" + m["body"]) if key in jots else m["body"]
+    wrote = {roster_id for _, roster_id in jots}
+    return {
+        # Someone taken off the team since: what they jotted stays.
+        "people": [r for r in roster(conn, track_id) if r["active"] or r["id"] in wrote],
+        "items": [i for i in items_with_status(conn, track_id, ["cleared"]) if not i["coding_only"]],
+        "jots": jots,
+    }
 
 
 def jots_frozen(conn: sqlite3.Connection, track_id: int, roster_id: int) -> bool:
@@ -1342,12 +1388,13 @@ def batch_coders(conn: sqlite3.Connection, batch_id: int) -> list[sqlite3.Row]:
 
 
 def unused_cleared(conn: sqlite3.Connection, track_id: int) -> list[int]:
-    """Cleared items no batch has used: what a new batch can draw from."""
+    """Cleared items no batch has used: what a new batch can draw from. An
+    item loaded only to be coded waits for the final pass."""
     return [
         r["id"]
         for r in conn.execute(
             "SELECT i.id FROM item i JOIN item_state st ON st.item_id = i.id"
-            " WHERE i.track_id = ? AND st.status = 'cleared'"
+            " WHERE i.track_id = ? AND st.status = 'cleared' AND i.coding_only = 0"
             " AND i.id NOT IN (SELECT a.item_id FROM assignment a JOIN batch b ON b.id = a.batch_id"
             "                  WHERE b.track_id = ?)",
             (track_id, track_id),
@@ -1679,6 +1726,37 @@ def topic_map(conn: sqlite3.Connection, track_id: int) -> dict:
         for d in version_tree(conn, deck["version_id"]) for c in d["codes"]
     ]
     return {"codes": sorted(codes, key=lambda c: -c["n"]), "total": len(final["items"]), **{k: len(final[k]) for k in ("unresolved", "uncoded")}}
+
+
+def code_counts(conn: sqlite3.Connection, track_id: int) -> dict:
+    """After the final pass: how many items each code of the final codebook
+    is on, split by the project the item was handed in for.
+
+    {"columns": [project, ...], "sizes": {project: items coded}, "rows": [code with "by": {project: n}, "n"],
+     "total", "unresolved", "uncoded"}"""
+    deck = _closed_production(conn, track_id)
+    final = final_codes(conn, track_id)
+    project = {r["id"]: r["project"] for r in conn.execute(
+        "SELECT i.id, s.project FROM item i JOIN source s ON s.id = i.source_id WHERE i.track_id = ?", (track_id,)
+    )}
+    sizes: dict[str, int] = {}
+    on: dict[int, dict[str, int]] = {}
+    for item_id, (codes, _) in final["items"].items():
+        sizes[project[item_id]] = sizes.get(project[item_id], 0) + 1
+        for code_id in codes:
+            by = on.setdefault(code_id, {})
+            by[project[item_id]] = by.get(project[item_id], 0) + 1
+    rows = [
+        {
+            "dimension": d["key"], "dimension_name": d["name"], "key": c["key"], "label": c["label"],
+            "by": on.get(c["id"], {}), "n": sum(on.get(c["id"], {}).values()),
+        }
+        for d in version_tree(conn, deck["version_id"]) for c in d["codes"]
+    ]
+    return {
+        "columns": sorted(sizes), "sizes": sizes, "rows": rows, "total": len(final["items"]),
+        **{k: len(final[k]) for k in ("unresolved", "uncoded")},
+    }
 
 
 def code_items(conn: sqlite3.Connection, track_id: int, dimension: str, key: str) -> tuple[dict, list[dict]]:

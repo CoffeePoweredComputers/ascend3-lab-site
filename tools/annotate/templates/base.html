@@ -66,9 +66,9 @@
                class="wp {{ 'wp--done' if s.done }} {{ 'wp--here' if s.n == trail.here }} {{ 'wp--soon' if s.locked }}"
                {% if s.key == at %}aria-current="page"{% endif %}>
               <circle class="wp__dot" cx="{{ s.x }}" cy="{{ s.y }}" r="11"></circle>
-              <text class="wp__n" x="{{ s.x }}" y="{{ s.y + 4 }}" text-anchor="middle">{{ '✓' if s.done else s.n }}</text>
+              <text class="wp__n" x="{{ s.x }}" y="{{ s.y + 4 }}" text-anchor="middle">{{ '✓' if s.done else s.no }}</text>
               {# The waypoint's card, on the inner side of its dot, like the main site's trail badges. #}
-              {% set left = s.n % 2 == 0 %}
+              {% set left = s.no % 2 == 0 %}
               <foreignObject x="{{ s.x + 17 if left else s.x - 17 - 136 }}" y="{{ s.y - 21 }}" width="136" height="42">
                 <span class="wp__slot wp__slot--{{ 'left' if left else 'right' }}">
                   <span class="wp__card">
@@ -122,7 +122,7 @@
     {% endif %}
     {% if stage and stage.locked and not deck and not guide_page %}
       {# Not open yet. The guide can still be read ahead. #}
-      <header class="head"><div><p class="eyebrow">Stage {{ stage.n }}</p><h1>{{ stage.title }}</h1></div></header>
+      <header class="head"><div><p class="eyebrow">Stage {{ stage.no }}</p><h1>{{ stage.title }}</h1></div></header>
       <p class="locked">Locked. The lead opens this once the team has finished {{ stage_prev.title }}.</p>
     {% else %}
       {% block main %}{% endblock %}

@@ -63,7 +63,9 @@ def page(request: Request, name: str, status_code: int = 200, **context) -> Resp
     context.update(root=config.ROOT_PATH, dev=config.dev_user(), band=stats.band)
     track, user = context.get("track"), context.get("user")
     if track and user:
-        context["study"] = studies.get(track["dataset_kind"])
+        context["study"] = study = studies.get(track["dataset_kind"])
+        if any(n in study.no_stages and key == context.get("at") for n, _, _, key, _ in stages.STAGES):
+            raise HTTPException(404, "This study does not have that stage.")
         with db.db() as conn:
             context["nav"] = stage_rows(conn, track, user)
             mates = team_positions(conn, track, user.email)
@@ -146,7 +148,7 @@ def gain(rows: list[dict]) -> float:
     """How far along the trail a person is: every finished stage, plus how
     far into the one the team is on."""
     here = next((s for s in rows if not s["done"]), rows[-1])
-    return min(here["n"] + here["part"], len(rows) - 1)
+    return min(here["no"] + here["part"], len(rows) - 1)
 
 
 def team_positions(conn, track, me_email: str) -> list[dict]:
@@ -170,8 +172,8 @@ def trail(rows: list[dict], seed: str, mates: list[dict] = ()) -> dict:
     rng = random.Random(seed)
     height = TRAIL_ROW * len(rows) + 12
     for s in rows:
-        s["x"] = rng.randint(24, 86) if s["n"] % 2 == 0 else rng.randint(154, 216)
-        s["y"] = height - 34 - s["n"] * TRAIL_ROW
+        s["x"] = rng.randint(24, 86) if s["no"] % 2 == 0 else rng.randint(154, 216)
+        s["y"] = height - 34 - s["no"] * TRAIL_ROW
 
     path = f"M {rows[0]['x']} {rows[0]['y']}"
     reach = [0.0]  # path length from the trailhead to each waypoint
@@ -234,16 +236,21 @@ def stage_rows(conn, track, user) -> list[dict]:
     it, whether it is still locked, and how far through it this person is."""
     tid = track["id"]
     me = conn.execute("SELECT id FROM roster WHERE track_id = ? AND email = ?", (tid, user.email)).fetchone()
-    counts = repo.triage_counts(conn, tid)
+    counts = repo.triage_counts(conn, tid, reading=True)
     started = repo.has_started(conn, track, user.email)
     marks = repo.stage_marks(conn, tid)
     published = repo.latest_published(conn, tid)
     rounds = [b for b in repo.batches(conn, tid) if b["kind"] == "calibration"]
     deck = repo.starter(conn, tid)
     final = repo.production(conn, tid)
-    photos = studies.get(track["dataset_kind"]).has_image
+    study = studies.get(track["dataset_kind"])
+    photos = study.has_image
+    titles = dict(study.stage_titles)
+    team_stages = repo.team_stages(conn, tid)
     rows = []
     for n, _, title, key, path in stages.STAGES:
+        if n in study.no_stages:
+            continue  # not on this kind of study's trail
         # `part` is how far through the stage this person is, 0 to 1. The
         # trail fills by it, so the path moves as the work is done.
         part, progress = 0.0, ""
@@ -279,16 +286,21 @@ def stage_rows(conn, track, user) -> list[dict]:
             coded = sum(1 for m in mine if m["done_at"])
             part = 1.0 if final["status"] == "closed" else coded / len(mine) if mine else 0.0
             progress = f"{coded}/{len(mine)}" if mine else ""
-        elif key == "themes":
+        elif key == "themes" and study.themes:
             n_themes = len(repo.themes(conn, tid))
             part = 1.0 if n_themes else 0.0
             progress = str(n_themes or "")
-        team = n in repo.TEAM_STAGES
+        elif key == "themes":
+            part = 1.0 if 6 in marks else 0.0  # the counts are there once the final pass is finished
+        team = n in team_stages
         # Past the trailhead once you have started and the lead has locked the team.
         done = n in marks and (started or key != "onboarding")
-        locked = 1 <= n <= 7 and not all(m in marks for m in repo.TEAM_STAGES if m < n)
+        locked = 1 <= n <= 7 and not all(m in marks for m in team_stages if m < n)
         rows.append({
-            "n": n, "title": title, "key": key, "path": path, "done": done, "locked": locked,
+            # `n` is the stage's number everywhere (URLs, stage_done). `no` is
+            # where it comes on this study's trail, which differs from `n`
+            # only when the study leaves stages out.
+            "n": n, "no": len(rows), "title": titles.get(n, title), "key": key, "path": path, "done": done, "locked": locked,
             "progress": "locked" if locked else progress,
             "part": 1.0 if done else 0.0 if locked else part,
             # "auto" stages have nothing for the lead to finish.
@@ -412,7 +424,9 @@ def triage_list(request: Request, tid: int, status: str = ""):
         if me["role"] != "lead" or status not in ("pii_hold", "excluded"):
             status = ""
         items = repo.items_with_status(conn, tid, [status] if status else repo.PASS)
-        counts = repo.triage_counts(conn, tid)
+        if not status:
+            items = [i for i in items if not i["coding_only"]]
+        counts = repo.triage_counts(conn, tid, reading=True)
         # While any photo is uncleaned, that is the work. Reading comes after.
         to_clean = repo.next_uncleaned(conn, tid, me["id"])
         first = to_clean or repo.next_unseen(conn, tid, me["id"])
@@ -431,7 +445,7 @@ def triage_item(request: Request, tid: int, token: str):
     with db.db() as conn:
         user, track, me = auth.require(conn, request, tid)
         item = own_item(conn, tid, token, me["role"])
-        counts = repo.triage_counts(conn, tid)
+        counts = repo.triage_counts(conn, tid, reading=True)
         jot = repo.my_jot(conn, me["id"], item["id"])
         part_jots = repo.my_part_jots(conn, me["id"], item["id"])
         frozen = repo.jots_frozen(conn, tid, me["id"])
@@ -577,6 +591,27 @@ def image(request: Request, token: str, full: int = 0):
     return Response(images.served(item, uncropped=uncropped), media_type="image/jpeg")
 
 
+@app.get("/img/{token}/{n}")
+def page_image(request: Request, token: str, n: int, thumb: int = 0):
+    """One page of an item that is a deck of pages, or its thumbnail. The
+    pages were made into plain images before they were loaded, so they are
+    sent as stored."""
+    with db.db() as conn:
+        item = repo.item_by_token(conn, token)
+        if not item:
+            raise HTTPException(404, "No such image.")
+        _, track, me = auth.require(conn, request, item["track_id"])
+    if not 1 <= n <= item["n_pages"]:
+        raise HTTPException(404, "No such page.")
+    if not repo.can_view_item(item, me["role"]):
+        raise HTTPException(403, "This item is held for a lead.")
+    # The token comes from the database row, never from the URL as typed.
+    path = config.raw_dir() / track["dataset_slug"] / item["token"] / f"{'t' if thumb else 'p'}{n:02d}.jpg"
+    if not path.is_file():
+        raise HTTPException(404, "No such page.")
+    return Response(path.read_bytes(), media_type="image/jpeg")
+
+
 # ------------------------------------------------------------- items and memos
 
 
@@ -584,7 +619,7 @@ def image(request: Request, token: str, full: int = 0):
 def items(request: Request, tid: int):
     with db.db() as conn:
         user, track, me = auth.require(conn, request, tid)
-        rows = repo.items_with_status(conn, tid, ["cleared"])
+        rows = [i for i in repo.items_with_status(conn, tid, ["cleared"]) if not i["coding_only"]]
         mine = repo.my_jottings(conn, me["id"])
         study = studies.get(track["dataset_kind"])
         if study.jot_parts:
@@ -605,7 +640,7 @@ def item_view(request: Request, tid: int, token: str):
         item = own_item(conn, tid, token, me["role"])
         if item["status"] != "cleared" and me["role"] != "lead":
             raise HTTPException(403, "This item has not been cleared for reading yet.")
-        cleared = repo.items_with_status(conn, tid, ["cleared"])
+        cleared = [i for i in repo.items_with_status(conn, tid, ["cleared"]) if not i["coding_only"]]
         jot = repo.my_jot(conn, me["id"], item["id"])
         part_jots = repo.my_part_jots(conn, me["id"], item["id"])
         frozen = repo.jots_frozen(conn, tid, me["id"])
@@ -654,6 +689,18 @@ def memos(request: Request, tid: int):
             jottings=repo.my_jottings(conn, me["id"]),
         )
     return page(request, "memos.html", user=user, track=track, me=me, at="memos", **context)
+
+
+@app.get("/t/{tid}/jots")
+def jots_view(request: Request, tid: int):
+    """Everyone's jots side by side, for a study that writes its codebook
+    straight from them. Nothing is shown until the lead has finished the reading."""
+    with db.db() as conn:
+        user, track, me = auth.require(conn, request, tid)
+        if not studies.get(track["dataset_kind"]).jots_shared:
+            raise HTTPException(404, "In this study the jots are brought together at the merge.")
+        shared = repo.team_jots(conn, tid) if 1 in repo.stage_marks(conn, tid) else None
+    return page(request, "jots.html", user=user, track=track, me=me, at="codebook", shared=shared)
 
 
 @app.get("/t/{tid}/questions")
@@ -1141,13 +1188,17 @@ def themes_view(request: Request, tid: int):
     with db.db() as conn:
         user, track, me = auth.require(conn, request, tid)
         ready = repo.is_open(conn, tid, 7)
-        context = dict(
-            topics=repo.topic_map(conn, tid) if ready else None,
-            themes=repo.themes(conn, tid),
-            run=repo.job(conn, tid, "themes"),
-            model=llm.mode(),
-        )
-    return page(request, "themes.html", user=user, track=track, me=me, at="themes", **context)
+        if not studies.get(track["dataset_kind"]).themes:
+            # No themes to write in this kind of study: the stage is the counts.
+            name, context = "counts.html", dict(counts=repo.code_counts(conn, tid) if ready else None)
+        else:
+            name, context = "themes.html", dict(
+                topics=repo.topic_map(conn, tid) if ready else None,
+                themes=repo.themes(conn, tid),
+                run=repo.job(conn, tid, "themes"),
+                model=llm.mode(),
+            )
+    return page(request, name, user=user, track=track, me=me, at="themes", **context)
 
 
 @app.get("/t/{tid}/themes/code/{dimension}/{key}")
@@ -1168,6 +1219,8 @@ async def themes_edit(request: Request, tid: int, action: str):
     theme_id = int(get("theme")) if get("theme").isdigit() else None
     with db.db() as conn:
         user, track, me = auth.require(conn, request, tid)
+        if not studies.get(track["dataset_kind"]).themes:
+            raise HTTPException(404, "This study has no themes.")
         repo.require_open(conn, tid, 7)
         if action == "save":
             repo.save_theme(conn, tid, theme_id, get("name"), get("statement"))
@@ -1196,7 +1249,7 @@ def roster_view(request: Request, tid: int):
     with db.db() as conn:
         user, track, me = auth.require(conn, request, tid, lead=True)
         people = repo.team_progress(conn, tid)
-        counts = repo.triage_counts(conn, tid)
+        counts = repo.triage_counts(conn, tid, reading=True)
         team_locked = repo.team_locked(conn, tid)
     return page(request, "roster.html", team_locked=team_locked, outside=not me["id"], kept=counts["cleared"] + counts["untriaged"], user=user, track=track, me=me, people=people, at="roster")
 

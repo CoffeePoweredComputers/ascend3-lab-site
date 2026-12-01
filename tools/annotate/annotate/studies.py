@@ -46,6 +46,24 @@ class Study:
     # under its source. With jot_required, every source the student handed in
     # needs its own jot. "diagram" is the photo; the rest are written parts.
     jot_parts: tuple[str, ...] = ()
+    # An item is a deck of page images (item.n_pages of them), shown one at a
+    # time, instead of written parts shown as text.
+    pages: bool = False
+    # Stage numbers (stages.STAGES) this kind of study does not go through.
+    # They are off its trail, their pages are not found, and the stages after
+    # them open without them.
+    no_stages: tuple[int, ...] = ()
+    # This kind's own name for a stage: ((stage number, title), ...).
+    stage_titles: tuple[tuple[int, str], ...] = ()
+    # After the final pass the team writes themes over the codes. Without
+    # this, that stage is only the count of items under each code.
+    themes: bool = True
+
+    @property
+    def jots_shared(self) -> bool:
+        """With no open coding there is no merge to bring the jots together,
+        so everyone's jots are shown side by side once the reading is done."""
+        return 3 in self.no_stages
 
     def jots_needed(self, item) -> tuple[str, ...]:
         """The sources on this card that take a jot: a missing diagram or a
@@ -90,6 +108,27 @@ STUDIES = {
             Column("lens", "which lens", hidden=True),
         ),
         about="Each item is a question about ethics in computing written by a second-semester programming student, with the topic they gave it.",
+    ),
+    # A team's project submission: its slides as page images, and where there
+    # is a repository, its README and file list. The team reads and jots,
+    # writes one codebook straight from the jots, checks it in one blind
+    # round, then codes everything. Loaded by annotate/import_projects.py.
+    "projects": Study(
+        kind="projects",
+        track_title="Submissions",
+        parts=("project",),
+        has_image=False,
+        main_parts=(),
+        exclude_reasons=(
+            ("off_task", "Not a project submission"),
+            ("unreadable", "Nothing to read"),
+        ),
+        about="Each item is a student team's project submission: presentation slides and, where there is one, the repository's README and file list.",
+        jot_required=True,
+        pages=True,
+        no_stages=(2, 3),
+        stage_titles=((1, "Read"), (7, "Counts")),
+        themes=False,
     ),
 }
 

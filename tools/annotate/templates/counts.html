@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}{{ stage.title }} · Annotation bench{% endblock %}
+{% block main %}
+  {{ parts.head() }}
+
+  <p class="task">{{ counts.total }} coded{% if counts.unresolved %} · {{ counts.unresolved }} not settled{% endif %}{% if counts.uncoded %} · {{ counts.uncoded }} never coded{% endif %}</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr><th>Code</th>{% for c in counts.columns %}<th>{{ c | replace('_', ' ') }} <small>of {{ counts.sizes[c] }}</small></th>{% endfor %}<th>All <small>of {{ counts.total }}</small></th></tr>
+      </thead>
+      <tbody>
+        {% for r in counts.rows %}
+          {% if loop.changed(r.dimension) %}<tr><th colspan="{{ counts.columns | length + 2 }}">{{ r.dimension_name }}</th></tr>{% endif %}
+          <tr>
+            <td><a href="{{ root }}/t/{{ track.id }}/themes/code/{{ r.dimension }}/{{ r.key }}">{{ r.label }}</a></td>
+            {% for c in counts.columns %}<td>{{ r.by.get(c, 0) }}</td>{% endfor %}
+            <td>{{ r.n }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

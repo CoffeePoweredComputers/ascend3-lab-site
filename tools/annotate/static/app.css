@@ -243,6 +243,21 @@ details > summary { cursor: pointer; }
 .zoomed__stage img { max-width: 100%; max-height: 100%; transform-origin: center; user-select: none; }
 .zoomed__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin: 0; padding: 0.6rem 1rem; border-top: 1px solid var(--border); }
 .zoomed__bar button { margin: 0; }
+/* A deck of slides: the one being read over a strip of them all. */
+.slides { display: grid; gap: 0.5rem; }
+.slides__bar { display: flex; justify-content: center; align-items: center; gap: 0.75rem; margin: 0; font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted); }
+.slides__bar button { margin: 0; padding: 0.1rem 0.5rem; }
+.slides__strip { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; margin: 0; padding: 0; }
+.slides__strip button { display: block; margin: 0; padding: 0; border: 2px solid var(--border); border-radius: var(--radius-sm); background: none; cursor: pointer; overflow: hidden; }
+.slides__strip button:hover { background: none; border-color: var(--text-muted); }
+.slides__strip button[aria-current] { border-color: var(--primary); }
+.slides__strip img { display: block; width: 4.5rem; height: auto; }
+.links { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; overflow-wrap: anywhere; }
+.repo__text { margin: 0.25rem 0 0.75rem; max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 0.75rem; background: var(--surface); padding: 0.6rem 0.75rem; border-radius: var(--radius-sm); }
+/* Everyone's jots, a column each (the jots page). */
+.jots td { white-space: pre-wrap; overflow-wrap: anywhere; }
+.jots td:first-child { width: 7rem; white-space: nowrap; }
+.jots td:first-child img { display: block; width: 6rem; height: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .prompt__body pre { font-family: var(--font-mono); font-size: 0.72rem; background: var(--surface); padding: 0.5rem 0.6rem; border-radius: var(--radius-sm); overflow-x: auto; }
 .definition { margin: 0.3rem 0 0; font-size: 0.875rem; }
 .definition dt { font-family: var(--font-mono); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }

@@ -2,7 +2,7 @@
 {% import "_parts.html" as parts with context %}
 {% block title %}{{ code.label }} · Annotation bench{% endblock %}
 {% block main %}
-  <p class="crumb"><a href="{{ root }}/t/{{ track.id }}/themes">Themes</a> / code</p>
+  <p class="crumb"><a href="{{ root }}/t/{{ track.id }}/themes">{{ stage.title }}</a> / code</p>
   <h1>{{ code.label }} <span class="badge">{{ code.n }} card{{ '' if code.n == 1 else 's' }}</span></h1>
   <p class="task">{{ code.definition }}</p>
 

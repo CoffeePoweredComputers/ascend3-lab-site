@@ -21,6 +21,7 @@ for spreadsheet data, which column is which part.
 | --- | --- | --- |
 | `decomp` | a student's diagram photo with their written approach and challenges | questions about the diagram, and about the reflection |
 | `ethics` | a student's topic and ethics question; the lens they ticked is stored but hidden | questions about the question |
+| `projects` | a team's project submission: its slides, one at a time, with the links in it and its repository's README and file list | questions about the project |
 
 The stage guides people follow are in [`briefs/`](briefs/). A study's own
 version in `briefs/<kind>/` wins over the shared one.
@@ -81,13 +82,23 @@ before it.
    proposal, once.
 8. **Export.**
 
+A kind of study can leave stages out (`Study.no_stages`). They are off its
+trail, their pages are not found, and the stages after them open without
+them. `projects` has no Questions and no Open coding: the team reads and jots
+(stage 1 is called Read), and when the lead ends the reading everyone's jots
+are shown side by side on the Codebook page, where the team writes the draft
+directly. One blind round, then the final pass. Its stage 7 is Counts: items
+per code, by project, with no themes to write and no model.
+
 ## What it guarantees
 
 - **Raw data is never in git or in the image.** It is copied into `/data` on
   the server by an importer. `.dockerignore` and the repo's `.gitignore` both
   exclude `data/`.
 - **Photos are never served as files.** Each is rotated, cropped to the triage
-  rectangle, resized and re-encoded from pixels, which drops EXIF.
+  rectangle, resized and re-encoded from pixels, which drops EXIF. The slides
+  of a `projects` item are made into plain images before they are loaded
+  (`annotate/prepare_projects.py`) and are sent as stored.
 - **Coding is blind.** While a deck is open, `repo.visible_annotations`
   returns only the caller's own codes, for leads too. Personal codes and jots
   are read together only by the merge, after open coding closes. The export
@@ -97,7 +108,10 @@ before it.
 - **Hidden parts stay hidden.** A written part marked hidden (the ethics lens)
   is never loaded for a page; only the export reads it.
 - **Coders never see who.** Pages do not carry the student hash or submission
-  id; items are addressed by a random token in a shuffled order.
+  id; items are addressed by a random token in a shuffled order. **This does
+  not hold for `projects`:** teams put their names on their slides and in
+  their repositories, and those are shown as handed in. The tool itself still
+  prints no team number and no submitter id.
 - **Published codebook versions do not change**, and a deck is pinned to one.
 - **Agreement is frozen when a deck closes.**
 - **Elevation rewards work, not speed or agreement.** A person sees their own
@@ -105,7 +119,8 @@ before it.
 
 ## Run it locally
 
-No real data is needed. The seed script makes one synthetic study of each kind.
+No real data is needed. The seed script makes a synthetic `decomp` study and a
+synthetic `ethics` study; add `--projects` for a `projects` one as well.
 
 ```bash
 cd tools/annotate
@@ -213,6 +228,36 @@ docker exec ascend-tool-annotate python -m annotate.import_table /data/incoming/
 Columns are found by their header text, so a reordered sheet still loads, and a
 later download of the same form adds only the new responses.
 
+**Project submissions** (`projects`), in two steps, because slides have to be
+turned into page images and the server has nothing that can do it. On a
+machine with LibreOffice, poppler and git:
+
+```bash
+ANNOTATE_DATASET=projects ANNOTATE_TITLE="Course projects" ANNOTATE_TERM="Fall" \
+    ./add-projects.sh you@server projects.xlsx submissions.zip          # shows what would be loaded
+    ./add-projects.sh you@server projects.xlsx submissions.zip --go     # loads it
+```
+
+That runs `annotate.prepare_projects` here (the spreadsheet has a row per
+submission; the zip has a folder per project with files named `group<N>_...`),
+copies the bundle to the server and runs `annotate.import_projects` there. A
+submission is known by its project and team, so a later download of the same
+sheet adds only what is new. Slides behind a link that needs signing in are
+held back and listed; export each as `<key>.pdf` into
+`data/incoming/<dataset>/overrides/` and run it again.
+
+A project that arrives after the codebook is written is loaded to be coded,
+not read:
+
+```bash
+./add-projects.sh you@server projects.xlsx submissions.zip --coding-only "Project 3" --go
+```
+
+Its submissions are in no reading pass and no calibration round, and are
+dealt in the final pass. Anything loaded after the lead has ended the reading
+is treated the same way. Load every project before the final pass is dealt:
+the deal is made once, and the importer refuses after it.
+
 ## Add a kind of study
 
 1. Add a `Study` to `annotate/studies.py`.
@@ -237,11 +282,12 @@ later download of the same form adds only the new responses.
 | `annotate/merge.py` | grouping personal codes, pure functions |
 | `annotate/images.py` | rotate, crop, strip, cache |
 | `annotate/importer.py`, `import_table.py`, `tabular.py` | real data in |
+| `annotate/prepare_projects.py`, `import_projects.py`, `add-projects.sh` | project submissions in: converted on a developer's machine, loaded on the server |
 | `annotate/seed.py` | synthetic data in |
 | `annotate/export.py` | CSVs out |
 | `annotate/db.py` | schema, additive migrations, daily backup to `/data/backups` |
 | `briefs/` | the stage guides, markdown |
-| `static/deck.js`, `crop.js`, `theme.js` | keys and the trail marker, the crop box, light and dark |
+| `static/deck.js`, `crop.js`, `theme.js` | keys, the trail marker and turning slides, the crop box, light and dark |
 
 The statistics use the same formulas as the wiki's `KappaCalculator`, and the
 tests assert its presets, so the tool and the lesson agree.

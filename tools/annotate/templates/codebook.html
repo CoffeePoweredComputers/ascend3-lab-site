@@ -38,6 +38,9 @@
     <p><a href="{{ root }}/t/{{ track.id }}/merge">The merge</a> <span class="meta">{{ merged.detail }}</span></p>
   {% endif %}
 
+  {# With no open coding, the codebook is written straight from everyone's jots. #}
+  {% if study.jots_shared %}<p><a class="button quiet" href="{{ root }}/t/{{ track.id }}/jots">Everyone's jots</a></p>{% endif %}
+
   {% if has_draft %}
     <p><a class="button" href="{{ root }}/t/{{ track.id }}/codebook/draft">Edit draft</a></p>
   {% else %}

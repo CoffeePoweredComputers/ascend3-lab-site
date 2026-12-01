@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Jots · Annotation bench{% endblock %}
+{% block main %}
+  <p class="crumb"><a href="{{ root }}/t/{{ track.id }}/codebook">Codebook</a> / jots</p>
+  <h1>Everyone's jots</h1>
+
+  {% if shared is none %}
+    <p class="locked">Shared once the lead has finished the reading. Until then a jot is its author's alone.</p>
+  {% else %}
+    <p class="task">{{ shared['items'] | length }} cards · {{ shared.people | length }} people</p>
+    <div class="scroll">
+      <table class="jots">
+        <thead><tr><th>Card</th>{% for p in shared.people %}<th>{{ p.email | who }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for i in shared['items'] %}
+            <tr>
+              <td>
+                <a href="{{ root }}/t/{{ track.id }}/items/{{ i.token }}">
+                  {% if i.n_pages %}<img alt="" src="{{ root }}/img/{{ i.token }}/1?thumb=1" loading="lazy">{% endif %}
+                  <span class="id">{{ i.token[:6] }}</span>
+                </a>
+                <span class="meta">{{ i.project | replace('_', ' ') }}</span>
+              </td>
+              {% for p in shared.people %}
+                <td>{{ shared.jots.get((i.id, p.id)) or '' }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}
