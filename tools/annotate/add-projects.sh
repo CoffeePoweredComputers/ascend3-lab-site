@@ -36,12 +36,18 @@ out=$here/data/incoming/$dataset
 remote=ascend-tools-data/annotate/incoming/$dataset
 python=$here/.venv/bin/python
 
+# One connection for the whole run: the steps below would otherwise open
+# several in a few seconds, which a server that limits new connections refuses.
+control=$(mktemp -d)
+via=(-o ControlMaster=auto -o "ControlPath=$control/ssh" -o ControlPersist=120)
+trap 'ssh "${via[@]}" -O exit "$host" 2>/dev/null || true; rm -rf "$control"' EXIT
+
 echo "== Converting (only what is new is converted)"
 (cd "$here" && "$python" -m annotate.prepare_projects "$sheet" "$files" --out "$out")
 
 echo "== Copying the bundle to $host"
-ssh "$host" "mkdir -p '$remote'"
-rsync -a --delete "$out/bundle/" "$host:$remote/"
+ssh "${via[@]}" "$host" "mkdir -p '$remote'"
+rsync -a --delete -e "ssh -o ControlPath=$control/ssh" "$out/bundle/" "$host:$remote/"
 
 # Quoted for the server's shell: the title and term may hold spaces.
 load=$(printf '%q ' docker exec ascend-tool-annotate python -m annotate.import_projects "/data/incoming/$dataset" \
@@ -49,11 +55,11 @@ load=$(printf '%q ' docker exec ascend-tool-annotate python -m annotate.import_p
 
 if [ "$go" = 0 ]; then
   echo "== What would be loaded"
-  ssh "$host" "$load --dry-run"
+  ssh "${via[@]}" "$host" "$load --dry-run"
   echo "Nothing was loaded. Run this again with --go to load it."
 else
   echo "== Loading"
-  ssh "$host" "$load"
-  ssh "$host" "rm -rf '$remote'"
+  ssh "${via[@]}" "$host" "$load"
+  ssh "${via[@]}" "$host" "rm -rf '$remote'"
   echo "Loaded. The server's copy of the bundle has been removed."
 fi
