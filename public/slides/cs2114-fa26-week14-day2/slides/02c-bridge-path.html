@@ -1,0 +1,69 @@
+<section class="slide slide--warmup" id="slide-02c" data-sid="02c-bridge-path:1">
+  <header class="slide__head" data-sid="02c-bridge-path:2">
+    <p class="slide__kicker" data-sid="02c-bridge-path:3">FROM MONDAY</p>
+    <h2 data-sid="02c-bridge-path:4">On Monday, the search for 65 followed one path from the root</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="02c-bridge-path:5">Monday&rsquo;s binary search tree after 65 was added: 50 at the root, 30 and 70 under it, 20, 40, 60 and 80 under those, and 65 as the right child of 60. Step one: the path of the search for 65, from 50 to 70 to 60 to 65, is drawn in orange, with the label the search for 65 ends here beside 65. Step two: a question under the tree, which values can be on a path, and how long can a path get?</p>
+
+  <!-- The bridge from Monday (W14D1 08's tree after W14D1 09b's add of 65),
+       drawn complete. The search path in orange is the same grammar as
+       W14D1 08b's last step. The question names the two halves of today:
+       Part 1 and Vote 1 (which values can be on a path), Part 2 and Vote 2
+       (how long a path gets). No-giveaway: no ranges, no levels counted.
+       One SVG at 1:1 in canvas px (1664 x 600); circles r 40, level pitch
+       130.
+       step 1: the path.  step 2: the question. -->
+  <div class="slide__body br" data-sid="02c-bridge-path:6">
+    <svg class="br__fig" viewBox="0 0 1664 600" role="img" aria-label="A binary search tree with 50 at the root, 30 and 70 under it, 20, 40, 60 and 80 under those, and 65 as the right child of 60; the path of the search for 65, through 50, 70, 60 and 65, is drawn in orange" data-sid="02c-bridge-path:7">
+      <path class="ed" d="M794.0 62.4 L470.0 167.6" data-sid="02c-bridge-path:8"/>
+      <path class="ed ed--p" d="M870.0 62.4 L1194.0 167.6" data-sid="02c-bridge-path:9"/>
+      <path class="ed" d="M398.5 201.8 L265.5 288.2" data-sid="02c-bridge-path:10"/>
+      <path class="ed" d="M465.5 201.8 L598.5 288.2" data-sid="02c-bridge-path:11"/>
+      <path class="ed ed--p" d="M1198.5 201.8 L1065.5 288.2" data-sid="02c-bridge-path:12"/>
+      <path class="ed" d="M1265.5 201.8 L1398.5 288.2" data-sid="02c-bridge-path:13"/>
+      <path class="ed ed--p" d="M1056.4 341.7 L1107.6 408.3" data-sid="02c-bridge-path:14"/>
+      <g class="nd nd--p" data-sid="02c-bridge-path:15"><circle cx="832" cy="50" r="40" data-sid="02c-bridge-path:16"/><text x="832" y="63" data-sid="02c-bridge-path:17">50</text></g>
+      <g class="nd" data-sid="02c-bridge-path:18"><circle cx="432" cy="180" r="40" data-sid="02c-bridge-path:19"/><text x="432" y="193" data-sid="02c-bridge-path:20">30</text></g>
+      <g class="nd nd--p" data-sid="02c-bridge-path:21"><circle cx="1232" cy="180" r="40" data-sid="02c-bridge-path:22"/><text x="1232" y="193" data-sid="02c-bridge-path:23">70</text></g>
+      <g class="nd" data-sid="02c-bridge-path:24"><circle cx="232" cy="310" r="40" data-sid="02c-bridge-path:25"/><text x="232" y="323" data-sid="02c-bridge-path:26">20</text></g>
+      <g class="nd" data-sid="02c-bridge-path:27"><circle cx="632" cy="310" r="40" data-sid="02c-bridge-path:28"/><text x="632" y="323" data-sid="02c-bridge-path:29">40</text></g>
+      <g class="nd nd--p" data-sid="02c-bridge-path:30"><circle cx="1032" cy="310" r="40" data-sid="02c-bridge-path:31"/><text x="1032" y="323" data-sid="02c-bridge-path:32">60</text></g>
+      <g class="nd" data-sid="02c-bridge-path:33"><circle cx="1432" cy="310" r="40" data-sid="02c-bridge-path:34"/><text x="1432" y="323" data-sid="02c-bridge-path:35">80</text></g>
+      <g class="nd nd--p" data-sid="02c-bridge-path:36"><circle cx="1132" cy="440" r="40" data-sid="02c-bridge-path:37"/><text x="1132" y="453" data-sid="02c-bridge-path:38">65</text></g>
+      <text class="lab" x="1196" y="452" data-sid="02c-bridge-path:39">the search for 65 ends here</text>
+      <text class="q" x="832" y="575" data-sid="02c-bridge-path:40">Which values can be on a path, and how long can a path get?</text>
+      <!-- step carriers (invisible): the drawing's states key off these -->
+      <g class="frag k k--1" data-step="1" data-sid="02c-bridge-path:41"></g>
+      <g class="frag k k--2" data-step="2" data-sid="02c-bridge-path:42"></g>
+    </svg>
+  </div>
+  <div class="slide__number" data-sid="02c-bridge-path:43"></div>
+  <aside class="notes" data-sid="02c-bridge-path:44">This is Monday&rsquo;s tree after we added 65 on the Vote 2 answer slide. Step 1: the search for 65 reads 50, goes right to 70, goes left to 60, goes right to 65 and finds it. It follows one path from the root and never looks at the rest of the tree. Step 2: today has two questions about paths like this one. Part 1 asks which values can sit on a path. Part 2 asks how long a path can get, and what decides that. Next is Part 1.</aside>
+
+  <style data-sid="02c-bridge-path:45">
+    /* Slide-local: one SVG at 1:1 (1664 x 600), Monday's circle tree at the
+       W14D1 08 size (r 40, values at --t-small, 4 px edges, level pitch 130).
+       The path takes the orange of the search (W14D1 08b): nodes tinted,
+       edges 6 px orange, cross-fading in on step 1; the label beside 65 is
+       --t-micro orange; the question is display maroon at --t-body. States
+       key off invisible step carriers through :has(), so back-steps reverse.
+       Used by this slide only, all values from tokens. */
+    #slide-02c .br__fig { display: block; width: 1664px; height: 600px; overflow: visible; }
+    #slide-02c .ed { fill: none; stroke: var(--fg-1); stroke-width: 4; stroke-linecap: round; transition: stroke .4s ease, stroke-width .4s ease; }
+    #slide-02c .nd circle { fill: var(--bg-1); stroke: var(--fg-1); stroke-width: 4; transition: fill .4s ease, stroke .4s ease; }
+    #slide-02c .nd text { font-family: var(--font-mono); font-size: var(--t-small); fill: var(--fg-0); text-anchor: middle; }
+    #slide-02c .lab { font-family: var(--font-mono); font-size: var(--t-micro); fill: var(--accent-3); text-anchor: start; opacity: 0; transition: opacity .3s ease; }
+    #slide-02c .q { font-family: var(--font-display); font-size: var(--t-body); fill: var(--accent-1); text-anchor: middle; opacity: 0; transition: opacity .3s ease; }
+    #slide-02c .k { opacity: 0; }
+
+    /* ---- states, in step order ---- */
+    #slide-02c .br:has(.k--1:not(.is-pending)) .ed--p { stroke: var(--accent-3); stroke-width: 6; }
+    #slide-02c .br:has(.k--1:not(.is-pending)) .nd--p circle { fill: color-mix(in srgb, var(--accent-3) 18%, var(--bg-0)); stroke: var(--accent-3); stroke-width: 6; }
+    #slide-02c .br:has(.k--1:not(.is-pending)) .lab { opacity: 1; transition-delay: .4s; }
+    #slide-02c .br:has(.k--2:not(.is-pending)) .q { opacity: 1; }
+
+    @media (prefers-reduced-motion: reduce) {
+      #slide-02c .ed, #slide-02c .nd circle, #slide-02c .lab, #slide-02c .q { transition-duration: 0s !important; transition-delay: 0s !important; }
+    }
+  </style>
+</section>

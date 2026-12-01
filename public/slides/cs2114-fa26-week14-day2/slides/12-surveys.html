@@ -1,0 +1,57 @@
+<section class="slide" id="slide-12" data-sid="12-surveys:1">
+  <header class="slide__head" data-sid="12-surveys:2">
+    <h2 data-sid="12-surveys:3">End-of-semester surveys</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="12-surveys:4">On the left, two numbered steps: one, the last ten minutes of class are for the end-of-semester CS 2114 survey, opened by scanning the code or following the link; two, it takes about 10 minutes, you can skip questions, and it counts toward the study&rsquo;s 1% extra credit. In the middle, a white plate with a QR code and the short survey link, tinyurl.com/2114-survey. On the right, the deck&rsquo;s timer ring at ten minutes; one press starts it.</p>
+
+  <!-- The survey slot (brief: the last ten minutes; in the MW sections a
+       visitor describes the end-of-semester CS 2114 survey for TR on
+       Thu Dec 3; the MW sections use the slot on Wed Dec 2 for the surveys,
+       as the visitor described them on Mon Nov 30). W11D1 13's slide: steps and the deck's timer
+       ring, ten minutes (data-timer 600, seed 10:00), with W6D1 16e's
+       .scan plate (QR + link) between them. The QR encodes the Qualtrics
+       anonymous link of "2114 Survey - End of Semester" (added 2026-11-29);
+       the typed link, tinyurl.com/2114-survey, redirects to it. Both only
+       resolve once that survey is published. The facts in step 2
+       are the survey's information sheet, with the length set to about
+       10 minutes by the instructor on 2026-11-29 (the survey intro says the same;
+       questions can be skipped, 1% extra credit). One slide serves both
+       sections, so the steps say what to
+       do in either case. -->
+  <div class="slide__body sv" data-sid="12-surveys:5">
+    <div class="stack" data-sid="12-surveys:6">
+      <ol class="steps sv__steps" data-sid="12-surveys:7">
+        <li data-sid="12-surveys:8">The last ten minutes of class are for the end-of-semester <b data-sid="12-surveys:9">CS 2114 survey</b>. Scan the code or open the link.</li>
+        <li data-sid="12-surveys:27">It takes about 10 minutes, you can skip questions, and it counts toward the study&rsquo;s 1% extra credit.</li>
+      </ol>
+    </div>
+    <div class="scan sv__scan" data-sid="12-surveys:28">
+      <img class="sv__qr" src="assets/w14d1-survey-qr.png" alt="QR code for the end-of-semester CS 2114 survey" data-sid="12-surveys:29">
+      <p class="scan__link" data-sid="12-surveys:30"><a href="https://tinyurl.com/2114-survey" data-sid="12-surveys:31">tinyurl.com/2114-survey</a></p>
+      <p class="scan__hint" data-sid="12-surveys:33">scan, or type the link</p>
+    </div>
+    <div class="timer frag" data-step="1" data-timer="600" data-state="idle" role="timer" aria-label="Ten-minute survey timer; it starts on the slide's step" data-sid="12-surveys:11"><svg class="timer__arc" viewBox="0 0 150 150" aria-hidden="true" data-sid="12-surveys:12"><circle class="timer__track" cx="75" cy="75" r="62" data-sid="12-surveys:13"/><g class="timer__ticks" data-sid="12-surveys:14"><line class="timer__tick" x1="75.0" y1="25.0" x2="75.0" y2="19.0" data-sid="12-surveys:15"/><line class="timer__tick" x1="122.6" y1="59.5" x2="128.3" y2="57.7" data-sid="12-surveys:16"/><line class="timer__tick" x1="104.4" y1="115.5" x2="107.9" y2="120.3" data-sid="12-surveys:17"/><line class="timer__tick" x1="45.6" y1="115.5" x2="42.1" y2="120.3" data-sid="12-surveys:18"/><line class="timer__tick" x1="27.4" y1="59.5" x2="21.7" y2="57.7" data-sid="12-surveys:19"/></g><circle class="timer__ring" cx="75" cy="75" r="62" transform="rotate(-90 75 75)" data-sid="12-surveys:20"/><g class="timer__hand" data-sid="12-surveys:21"><circle class="timer__dot" cx="75" cy="13" r="7" data-sid="12-surveys:22"/></g><text class="timer__time" x="75" y="88" data-sid="12-surveys:23">10:00</text></svg></div>
+  </div>
+  <div class="slide__number" data-sid="12-surveys:24"></div>
+  <aside class="notes" data-sid="12-surveys:25">Press once to start the ten-minute clock. The next press leaves the slide and resets the clock. TR section, Thursday Dec 3: a visitor describes the end-of-semester CS 2114 survey in these last ten minutes; hand over the room and start the clock when they begin; the visitor, not course staff, talks over this slide. MW sections, Wednesday Dec 2: there is no visitor today (the visitor came on Monday Nov 30), so use the ten minutes for the surveys: students who have not taken the survey can take it now. The plate in the middle carries the survey link as a QR code and as a short link to type: tinyurl.com/2114-survey. The survey takes about 10 minutes, students can skip questions, and it counts toward the study&rsquo;s 1% extra credit; students who would rather not take part can earn the same credit through the alternative activity. [PLACEHOLDER: the survey&rsquo;s closing date, not known when the deck was built.] Then next week and the calendar.</aside>
+
+  <style data-sid="12-surveys:26">
+    /* Slide-local: W11D1 13's layout. The steps on the left, the survey plate
+       in the middle (440 px), the deck's timer ring on the right at 360 px, position static instead of
+       the vote-slide corner pin, centred in its cell; the digits scale with
+       the SVG. The name to find takes the heading maroon. Ten minutes:
+       data-timer 600, seed text 10:00 (timer.js rewrites it). Used by this
+       slide only, all values from tokens. */
+    #slide-12 .sv { display: grid; grid-template-columns: minmax(0, 1fr) 440px 360px; column-gap: var(--s-5); align-items: center; }
+    #slide-12 .sv__steps { margin: 0; font-size: var(--t-small); line-height: 1.35; }
+    #slide-12 .sv__steps li { margin: 0 0 var(--s-4); }
+    #slide-12 .sv__steps b { color: var(--accent-1); }
+    /* the survey plate: the deck's .scan card, 440 wide so the two-line link fits at the tag size */
+    #slide-12 .sv__scan { width: 440px; }
+    #slide-12 .sv__qr { display: block; width: 260px; height: 260px; }
+    #slide-12 .scan__link { font-size: var(--t-tag); text-align: center; line-height: 1.3; }
+    #slide-12 .scan__link a { color: inherit; text-decoration: none; }
+    #slide-12 .timer { position: static; top: auto; right: auto; justify-self: center; width: 360px; height: 360px; }
+    #slide-12 .timer__arc { width: 360px; height: 360px; }
+  </style>
+</section>

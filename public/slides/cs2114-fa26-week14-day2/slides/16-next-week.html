@@ -1,0 +1,65 @@
+<section class="slide slide--warmup" id="slide-16" data-sid="16-next-week:1">
+  <header class="slide__head" data-sid="16-next-week:2">
+    <p class="slide__kicker" data-sid="16-next-week:3">NEXT WEEK</p>
+    <h2 data-sid="16-next-week:4">Week 15 is the review week</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="16-next-week:5">Three cards that grow in one per press. One, the MW sections: Review 1 on Monday Dec 7 and Review 2 on Wednesday Dec 9. Two, the TR sections: one review class, on Tuesday Dec 8. Three, the final exam: Monday Dec 14, 7:00 to 9:00 PM, the room announced on Canvas, two hours, covering the whole semester, in LockDown Browser. Under the cards, two lines: there are no labs in Week 15 and classes end on Wednesday Dec 9; one of the review topics is removing a value from a binary search tree.</p>
+
+  <!-- The next-week slide (W13D2 16's card grammar): Week 15 (Dec 7-9) as
+       three cards, one per press: the MW review classes (week 15 - day 1 =
+       Review 1, week 15 - day 2 = Review 2), the TR class (week 15 - tr, Tue
+       Dec 8), the final (DECK-PROMPT Weeks 14-15: Mon Dec 14, 7:00-9:00 PM,
+       room on Canvas, 2 hours, comprehensive, LockDown Browser). The topic
+       line names removal from a binary search tree, a Review 2 vote, as a
+       topic only: nothing about how. Cards in plain ink (no test band:
+       nothing is due in Week 15). Static lines under the cards.
+       step 1: MW.  step 2: TR.  step 3: the final. -->
+  <div class="slide__body nx" data-sid="16-next-week:6">
+    <div class="nx__cards" data-sid="16-next-week:7">
+      <div class="nx__card frag" data-step="1" data-sid="16-next-week:8">
+        <p class="nx__name" data-sid="16-next-week:9">MW sections</p>
+        <ul class="nx__list" data-sid="16-next-week:10">
+          <li data-sid="16-next-week:11">Review 1 &middot; Mon Dec 7</li>
+          <li data-sid="16-next-week:12">Review 2 &middot; Wed Dec 9</li>
+        </ul>
+      </div>
+      <div class="nx__card frag" data-step="2" data-sid="16-next-week:13">
+        <p class="nx__name" data-sid="16-next-week:14">TR sections</p>
+        <ul class="nx__list" data-sid="16-next-week:15">
+          <li data-sid="16-next-week:16">One review class &middot; Tue Dec 8</li>
+        </ul>
+      </div>
+      <div class="nx__card nx__card--final frag" data-step="3" data-sid="16-next-week:17">
+        <p class="nx__name" data-sid="16-next-week:18">Final exam</p>
+        <ul class="nx__list" data-sid="16-next-week:19">
+          <li data-sid="16-next-week:20">Mon Dec 14, 7:00&ndash;9:00 PM</li>
+          <li data-sid="16-next-week:21">Room announced on Canvas</li>
+          <li data-sid="16-next-week:22">2 hours, the whole semester, in LockDown Browser</li>
+        </ul>
+      </div>
+    </div>
+    <p class="nx__line" data-sid="16-next-week:23">There are no labs in Week 15, and classes end on Wednesday Dec 9.</p>
+    <p class="nx__line" data-sid="16-next-week:24">One of the review topics is removing a value from a binary search tree.</p>
+  </div>
+  <div class="slide__number" data-sid="16-next-week:25"></div>
+  <aside class="notes" data-sid="16-next-week:26">Next week, Dec 7 to Dec 9, is the review week. Step 1: the MW sections have two review classes, Monday Dec 7 and Wednesday Dec 9. Step 2: the TR sections have one, on Tuesday Dec 8. There are no labs in Week 15, and Wednesday Dec 9 is the last day of classes. Step 3: the final exam is Monday Dec 14, 7:00 to 9:00 PM. It is two hours long, covers the whole semester and runs in LockDown Browser; the room will be announced on Canvas. One of the review topics is removing a value from a binary search tree, which we have not done yet. Nothing is due in Week 15. Next is the calendar.</aside>
+
+  <style data-sid="16-next-week:27">
+    /* Slide-local: three cards in one row (W13D2 16's card: 3 px --fg-1
+       outline on --bg-1, the name at --t-h3 in display maroon, lines at
+       --t-small), the final's card wider; two lines under the cards at
+       --t-small. Motion: each card GrowsFromCenter on its press. Used by
+       this slide only, all values from tokens. */
+    #slide-16 .nx { display: grid; row-gap: var(--s-4); align-content: start; }
+    #slide-16 .nx__cards { display: grid; grid-template-columns: 1fr 1fr 1.4fr; column-gap: var(--s-5); align-items: stretch; margin-bottom: var(--s-3); }
+    #slide-16 .nx__card { display: grid; row-gap: var(--s-3); align-content: start; padding: var(--s-4); box-sizing: border-box; border: 3px solid var(--fg-1); border-radius: var(--r-3); background: var(--bg-1); transform-origin: 50% 50%; transition: opacity .25s ease, transform .5s var(--ease-smooth); }
+    #slide-16 .frag.nx__card.is-pending { opacity: 0; transform: scale(0.4); }
+    #slide-16 .slide__body p.nx__name { margin: 0; font-family: var(--font-display); font-size: var(--t-h3); line-height: 1.1; color: var(--accent-1); }
+    #slide-16 .nx__list { list-style: none; margin: 0; padding: 0; display: grid; row-gap: var(--s-2); }
+    #slide-16 .nx__list li { margin: 0; font-size: var(--t-small); line-height: 1.35; color: var(--fg-0); }
+    #slide-16 .slide__body p.nx__line { margin: 0; font-size: var(--t-small); line-height: 1.35; color: var(--fg-1); }
+    @media (prefers-reduced-motion: reduce) {
+      #slide-16 .nx__card { transition-duration: 0s !important; }
+    }
+  </style>
+</section>
