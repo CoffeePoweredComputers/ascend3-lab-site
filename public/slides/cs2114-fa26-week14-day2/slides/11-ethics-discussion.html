@@ -1,0 +1,70 @@
+<section class="slide" id="slide-11" data-sid="11-ethics-discussion:1">
+  <header class="slide__head" data-sid="11-ethics-discussion:2">
+    <p class="slide__kicker" data-sid="11-ethics-discussion:3">DUE MONDAY, DEC 7</p>
+    <h2 data-sid="11-ethics-discussion:4">Final Ethics Reflection</h2>
+  </header>
+  <p class="sr-only slide__desc" data-sid="11-ethics-discussion:5">Four small cards in a row name where ethics has come up this semester: Week 6, the ethics module and the Homework 6 discussion; Week 9, the Project 2 reflection on GenAI; Week 13, the Rebekah Apple podcast; Weeks 10 to 14, the Project 3 GenAI notes. On the press a wide card grows in below them. Its first line says the reflection is individual, takes about 5 minutes, and asks for one or two sentences per question. Then the three questions. One, your concern, as a builder: name one decision you made in a project this semester that touches the concern you wrote about in the podcast discussion, even in a small way. Two, who answers for it: when code that GenAI helped write turns out to be wrong, who is responsible, and did anything this semester change your answer? Three, one thing you will do: name one thing you will do differently in your next team project or job.</p>
+
+  <!-- The last ethics activity of the semester, due Monday Dec 7. Top row:
+       the four places ethics has already come up, from the course's own
+       assignment pages. Bottom: the Final Ethics Reflection. Its title, its
+       first line and its three questions are QUOTED from the instructor's
+       draft Canvas page of 2026-12-01 (the 5-minute version, in
+       ~/assistant/notes/cs2114-f26-projects-ethics.md); change them only
+       to match that page. The due time, the points and the place on Canvas
+       were not set in the draft, so the slide gives none of them. Cards
+       follow 16-next-week's card. Step 1: the wide card. -->
+  <div class="slide__body et" data-sid="11-ethics-discussion:6">
+    <div class="et__past" data-sid="11-ethics-discussion:7">
+      <div class="et__card" data-sid="11-ethics-discussion:8">
+        <p class="et__when" data-sid="11-ethics-discussion:9">Week 6</p>
+        <p class="et__what" data-sid="11-ethics-discussion:10">Ethics module, HW 6 discussion</p>
+      </div>
+      <div class="et__card" data-sid="11-ethics-discussion:11">
+        <p class="et__when" data-sid="11-ethics-discussion:12">Week 9</p>
+        <p class="et__what" data-sid="11-ethics-discussion:13">Project 2 GenAI reflection</p>
+      </div>
+      <div class="et__card" data-sid="11-ethics-discussion:14">
+        <p class="et__when" data-sid="11-ethics-discussion:15">Week 13</p>
+        <p class="et__what" data-sid="11-ethics-discussion:16">Rebekah Apple podcast</p>
+      </div>
+      <div class="et__card" data-sid="11-ethics-discussion:17">
+        <p class="et__when" data-sid="11-ethics-discussion:18">Weeks 10&ndash;14</p>
+        <p class="et__what" data-sid="11-ethics-discussion:19">Project 3 GenAI notes</p>
+      </div>
+    </div>
+    <div class="et__now frag" data-step="1" data-sid="11-ethics-discussion:20">
+      <p class="et__meta" data-sid="11-ethics-discussion:21">Individual &middot; about 5 minutes &middot; one or two sentences per question</p>
+      <ol class="et__qs" data-sid="11-ethics-discussion:22">
+        <li data-sid="11-ethics-discussion:23"><b data-sid="11-ethics-discussion:24">Your concern, as a builder.</b> Name one decision you made in a project this semester that touches the concern you wrote about in the podcast discussion, even in a small way.</li>
+        <li data-sid="11-ethics-discussion:25"><b data-sid="11-ethics-discussion:26">Who answers for it.</b> When code that GenAI helped write turns out to be wrong, who is responsible, and did anything this semester change your answer?</li>
+        <li data-sid="11-ethics-discussion:27"><b data-sid="11-ethics-discussion:28">One thing you will do.</b> Name one thing you will do differently in your next team project or job.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="slide__number" data-sid="11-ethics-discussion:29"></div>
+  <aside class="notes" data-sid="11-ethics-discussion:30">Ethics has come up four times this semester: the Week 6 module and the Homework 6 discussion, the Project 2 talk where each team said what it delegated to GenAI and what it verified, the Rebekah Apple podcast discussion in Week 13, and the GenAI notes and transcripts on Project 3. Step 1: there is one more, the Final Ethics Reflection, due Monday Dec 7. It is individual and takes about five minutes: one or two sentences for each of three questions. Question 1 asks for one decision you made in a project that touches the concern you wrote about in the podcast discussion. Question 2 asks who is responsible when code that GenAI helped write turns out to be wrong, and whether anything this semester changed your answer. Question 3 asks for one thing you will do differently in your next team project or job. It is graded complete or incomplete. [Not set in the draft on Dec 1, so not on the slide: the time it is due, its points, and where it sits on Canvas. Check that it is posted before class.] [Monday Dec 7 is read from &ldquo;due on Monday&rdquo;.]</aside>
+  <style data-sid="11-ethics-discussion:31">
+    /* Slide-local: a row of four past cards over one wide card
+       (16-next-week's card: 3 px outline on --bg-1, sentences at
+       --t-small). The wide card has the maroon outline, a first line in
+       muted ink and a numbered list whose lead-ins are bold maroon; it
+       GrowsFromCenter on its press. Used by this slide only, all values
+       from tokens. */
+    #slide-11 .et { display: grid; row-gap: var(--s-4); align-content: start; }
+    #slide-11 .et__past { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: var(--s-4); align-items: stretch; }
+    #slide-11 .et__card { display: grid; row-gap: var(--s-1); align-content: start; padding: var(--s-2) var(--s-4); box-sizing: border-box; border: 3px solid var(--fg-1); border-radius: var(--r-3); background: var(--bg-1); }
+    #slide-11 .slide__body p.et__when { margin: 0; font-size: var(--t-micro); line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-1); }
+    #slide-11 .slide__body p.et__what { margin: 0; font-size: var(--t-small); line-height: 1.25; color: var(--fg-0); }
+    #slide-11 .et__now { display: grid; row-gap: var(--s-3); padding: var(--s-3) var(--s-4); box-sizing: border-box; border: 3px solid var(--accent-1); border-radius: var(--r-3); background: var(--bg-1); transform-origin: center; transition: opacity .25s ease, transform .5s var(--ease-smooth); }
+    #slide-11 .frag.et__now.is-pending { opacity: 0; transform: scale(0.4); }
+    #slide-11 .slide__body p.et__meta { margin: 0; font-size: var(--t-small); line-height: 1.25; color: var(--fg-1); }
+    #slide-11 .et__qs { margin: 0; padding: 0 0 0 var(--s-5); display: grid; row-gap: var(--s-2); }
+    #slide-11 .et__qs li { margin: 0; font-size: var(--t-small); line-height: 1.25; color: var(--fg-0); }
+    #slide-11 .et__qs li::marker { color: var(--accent-1); font-weight: 700; }
+    #slide-11 .et__qs b { color: var(--accent-1); }
+    @media (prefers-reduced-motion: reduce) {
+      #slide-11 .et__now { transition-duration: 0s !important; }
+    }
+  </style>
+</section>
