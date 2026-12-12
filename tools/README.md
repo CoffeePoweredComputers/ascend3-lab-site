@@ -59,6 +59,7 @@ the same approval the wiki uses) can reach them.
 | `HOME=/tmp` | your process runs as a uid the image has no passwd entry for |
 | secrets | if `~/.config/ascend-tools/tools/<name>.env` exists on the server it is loaded as environment. Ask an admin to place it; never commit one |
 | network | outbound internet, yes. Other tools, the gate, and services on the host's loopback: no (each tool is alone on its own bridge network, `10.200.<n>.0/24`) |
+| email | write a small JSON file into `/data/outbox` and the lab mailer on the server sends it within a minute. Your tool holds no mail credentials. The file format, and how to get your tool listed, are in [`mailer/README.md`](../mailer/README.md) |
 
 ## What it cannot do
 

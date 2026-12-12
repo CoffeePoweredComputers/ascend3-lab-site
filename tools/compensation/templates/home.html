@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "_form.html" import fields %}
+{% set at = 'home' %}
+{% block main %}
+  {% set d = draft or {} %}
+
+  {# One table of entries in one state. The PI's has who filed each, and for
+     the ones to pay, where to send it and the button. #}
+  {% macro table(list, state) %}
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Entry</th><th>Project</th><th>Participant</th><th>Amount</th><th>Type</th>
+            {% if user.pi and state == 'pending' %}<th>Send to</th>{% endif %}
+            {% if user.pi %}<th>Filed by</th>{% endif %}
+            <th>{{ {'pending': 'Waiting', 'awaiting_confirmation': 'Paid', 'closed': 'Paid', 'void': 'Reason'}[state] }}</th>
+            {% if state in ('pending', 'awaiting_confirmation') %}<th><span class="sr">Next step</span></th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in list %}
+            <tr>
+              <td><a class="id" href="{{ root }}/e/{{ e.id }}">#{{ e.id }}</a></td>
+              <td>{{ e.project }}</td>
+              <td class="id">{{ e.participant_id }}</td>
+              <td>{{ e.amount_cents|money }}</td>
+              <td>{{ types[e.comp_type] }}</td>
+              {% if user.pi and state == 'pending' %}<td class="contact">{{ e.contact }}</td>{% endif %}
+              {% if user.pi %}<td>{{ e.filed_by|who }}</td>{% endif %}
+              <td>
+                {% if state == 'pending' %}{{ e.filed_at|waiting }}
+                {% elif state == 'void' %}{{ e.void_reason }}
+                {% else %}{{ e.paid_at|when }}{% endif %}
+              </td>
+              {% if state == 'pending' %}
+                <td class="act">
+                  {% if user.pi %}
+                    <form method="post" action="{{ root }}/e/{{ e.id }}/paid">
+                      <input type="hidden" name="back" value="list">
+                      <button>Mark paid</button>
+                    </form>
+                  {% endif %}
+                </td>
+              {% elif state == 'awaiting_confirmation' %}
+                <td class="act"><a class="button quiet" href="{{ root }}/e/{{ e.id }}">Upload confirmation</a></td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endmacro %}
+
+  {% macro new_entry() %}
+    <form method="post" action="{{ root }}/entries">
+      {{ fields(d, projects, d.get('new_project', '')) }}
+      {% if duplicate %}
+        <label class="check"><input type="checkbox" name="anyway" value="1"> File anyway: this is another payment to the same participant</label>
+      {% endif %}
+      <button>File entry</button>
+    </form>
+  {% endmacro %}
+
+  <header class="head">
+    <div>
+      <p class="eyebrow">Lab tools</p>
+      <h1>Participant compensation</h1>
+    </div>
+  </header>
+
+  {% if failed_mail %}
+    <p class="flash flash--error" role="alert">{{ failed_mail }} email notification{{ 's' if failed_mail != 1 }} could not be delivered. The message{{ 's are' if failed_mail != 1 else ' is' }} on the server, in this tool's data folder under <code>outbox/failed</code>, each with the reason beside it.</p>
+  {% endif %}
+
+  {% if user.pi %}
+    <section>
+      <h2>To pay <span class="badge {{ 'badge--warn' if groups.pending }}">{{ groups.pending|length }}</span></h2>
+      {% if groups.pending %}
+        {{ table(groups.pending, 'pending') }}
+      {% else %}
+        <p class="muted">Nobody is waiting to be paid.</p>
+      {% endif %}
+    </section>
+    {% if groups.awaiting_confirmation %}
+      <section>
+        <h2>Paid, waiting for the participant's confirmation <span class="badge">{{ groups.awaiting_confirmation|length }}</span></h2>
+        {{ table(groups.awaiting_confirmation, 'awaiting_confirmation') }}
+      </section>
+    {% endif %}
+    <details class="fold" {% if draft %}open{% endif %}>
+      <summary>File an entry yourself</summary>
+      {{ new_entry() }}
+    </details>
+  {% else %}
+    {% if groups.awaiting_confirmation %}
+      <section class="card pad attention">
+        <h2>Paid. Upload the participant's confirmation <span class="badge badge--warn">{{ groups.awaiting_confirmation|length }}</span></h2>
+        <p class="task">These have been paid. Each stays open until you upload the participant's confirmation that they received the funds.</p>
+        {{ table(groups.awaiting_confirmation, 'awaiting_confirmation') }}
+      </section>
+    {% endif %}
+    <section class="card pad">
+      <h2>Report a participant to be paid</h2>
+      {{ new_entry() }}
+    </section>
+    <section>
+      <h2>Waiting to be paid <span class="badge">{{ groups.pending|length }}</span></h2>
+      {% if groups.pending %}
+        {{ table(groups.pending, 'pending') }}
+      {% else %}
+        <p class="muted">Nothing of yours is waiting. You get an email when the PI pays an entry.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if groups.closed %}
+    <section>
+      <h2>Closed <span class="badge badge--ok">{{ groups.closed|length }}</span></h2>
+      {{ table(groups.closed[:50], 'closed') }}
+      {% if groups.closed|length > 50 %}<p class="meta">The 50 most recent of {{ groups.closed|length }}.</p>{% endif %}
+    </section>
+  {% endif %}
+
+  {% if groups.void %}
+    <details class="fold">
+      <summary>Void ({{ groups.void|length }})</summary>
+      {{ table(groups.void, 'void') }}
+    </details>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Participant compensation{% endblock %}</title>
+  <script src="{{ root }}/static/theme.js"></script>
+  <link rel="stylesheet" href="{{ root }}/static/app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="top__brand" href="{{ root }}/"><span aria-hidden="true">~/</span>compensation</a>
+    {% if user %}
+      <nav class="top__nav" aria-label="Tool">
+        <a href="{{ root }}/" {% if at == 'home' %}aria-current="page"{% endif %}>Entries</a>
+        {% if user.pi %}<a href="{{ root }}/roster" {% if at == 'roster' %}aria-current="page"{% endif %}>Roster</a>{% endif %}
+      </nav>
+      <span class="top__who">{{ user.email }}{{ ' · PI' if user.pi }}</span>
+    {% endif %}
+    <button type="button" class="theme" data-theme-toggle aria-label="Switch between light and dark">◐</button>
+  </header>
+
+  <main id="main" tabindex="-1">
+    {% set problem = error or request.query_params.get('error') %}
+    {% if problem %}
+      <p class="flash flash--error" role="alert">{{ problem }}</p>
+    {% endif %}
+    {% if request.query_params.get('ok') %}
+      <p class="flash flash--ok" role="status">{{ request.query_params.get('ok') }}</p>
+    {% endif %}
+    {% block main %}{% endblock %}
+  </main>
+
+  {% if dev %}
+    <footer class="dev">
+      dev:
+      <a href="{{ root }}/dev/as/{{ dev }}">me</a>
+      <a href="{{ root }}/dev/as/student1@example.edu">student1</a>
+      <a href="{{ root }}/dev/as/student2@example.edu">student2</a>
+      <a href="{{ root }}/dev/as/outsider@example.edu">outsider</a>
+    </footer>
+  {% endif %}
+</body>
+</html>

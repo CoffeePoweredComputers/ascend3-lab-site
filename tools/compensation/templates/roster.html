@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% set at = 'roster' %}
+{% block title %}Roster · Participant compensation{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">Participant compensation</p>
+      <h1>Roster</h1>
+    </div>
+  </header>
+  <p class="task">The people who can report participants to be paid. Each sees only what they filed. Being listed here is not enough to get in: the person must also be an approved lab member, which is done on the site's <a href="/admin">admin dashboard</a>.</p>
+
+  {% if people %}
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Email</th><th>Signed in here</th><th><span class="sr">Remove</span></th></tr></thead>
+        <tbody>
+          {% for p in people %}
+            <tr>
+              <td>{{ p.email }}</td>
+              <td>{{ 'yes' if p.uid else 'not yet' }}</td>
+              <td class="act">
+                <form method="post" action="{{ root }}/roster/remove">
+                  <input type="hidden" name="email" value="{{ p.email }}">
+                  <button class="quiet danger">Remove</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">Nobody yet. Until someone is added, only you can open this tool.</p>
+  {% endif %}
+
+  <form class="card pad" method="post" action="{{ root }}/roster">
+    <div class="row">
+      <label>Add a student, by VT email
+        <input type="email" name="email" required maxlength="120" autocomplete="off">
+      </label>
+      <button>Add</button>
+    </div>
+  </form>
+{% endblock %}
