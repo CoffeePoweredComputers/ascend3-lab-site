@@ -15,7 +15,6 @@
     {% if user %}
       <nav class="top__nav" aria-label="Tool">
         <a href="{{ root }}/" {% if at == 'home' %}aria-current="page"{% endif %}>Entries</a>
-        {% if user.pi %}<a href="{{ root }}/roster" {% if at == 'roster' %}aria-current="page"{% endif %}>Roster</a>{% endif %}
       </nav>
       <span class="top__who">{{ user.email }}{{ ' · PI' if user.pi }}</span>
     {% endif %}

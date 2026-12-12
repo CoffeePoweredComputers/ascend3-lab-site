@@ -72,29 +72,6 @@ def _log(conn: sqlite3.Connection, entry_id: int, user: User, action: str, detai
     )
 
 
-# -------------------------------------------------------------------- roster
-
-
-def roster(conn: sqlite3.Connection) -> list[sqlite3.Row]:
-    return conn.execute("SELECT * FROM roster WHERE active = 1 ORDER BY email").fetchall()
-
-
-def add_roster(conn: sqlite3.Connection, email: str) -> str:
-    email = normalize_email(email)
-    if not EMAIL_RE.match(email) or len(email) > 120:
-        raise Refused("Enter the person's VT email address.")
-    conn.execute(
-        "INSERT INTO roster (email, added_at) VALUES (?, ?) ON CONFLICT(email) DO UPDATE SET active = 1",
-        (email, now()),
-    )
-    return email
-
-
-def remove_roster(conn: sqlite3.Connection, email: str) -> None:
-    """They can no longer open the tool. What they filed stays, for the PI."""
-    conn.execute("UPDATE roster SET active = 0 WHERE email = ?", (normalize_email(email),))
-
-
 # ------------------------------------------------------------------ projects
 
 

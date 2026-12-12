@@ -207,7 +207,6 @@ def test_the_pages_render_in_every_state(client):
         assert client.get("/", headers=who).status_code == 200
         for entry_id in (pending, waiting, closed, confirmed, void):
             assert client.get(f"/e/{entry_id}", headers=who).status_code == 200, entry_id
-    assert client.get("/roster", headers=PI).status_code == 200
     assert "Mark paid" in client.get(f"/e/{pending}", headers=PI).text
     assert "Mark paid" not in client.get(f"/e/{pending}", headers=STUDENT1).text
     assert "Upload the participant" in client.get(f"/e/{waiting}", headers=STUDENT1).text

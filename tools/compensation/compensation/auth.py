@@ -4,7 +4,7 @@ The nginx gate in front of every lab tool admits any approved lab member and
 sets X-Tool-User / X-Tool-Uid / X-Tool-Role, overwriting whatever the client
 sent. That is lab membership. This tool is narrower:
 
-  - a student is someone on the tool's own roster, which the PI keeps;
+  - a student is any approved lab member the gate admits;
   - the PI is the one person whose email is COMP_PI_EMAIL (from the tool's
     server-only env file) AND whom the gate calls a site admin.
 
@@ -49,17 +49,12 @@ def _identity(request: Request) -> tuple[str, str, bool]:
 
 
 def require(conn: sqlite3.Connection, request: Request, pi: bool = False) -> User:
-    """The person asking, if they are the PI or on the roster. With pi=True,
-    only the PI."""
+    """The person asking: the PI, or any lab member as a student. With
+    pi=True, only the PI."""
     email, uid, admin = _identity(request)
     is_pi = admin and bool(config.pi_email()) and email == config.pi_email()
-    row = conn.execute("SELECT * FROM roster WHERE email = ? AND active = 1", (email,)).fetchone()
-    if not is_pi and not row:
+    if pi and not is_pi:
         if admin and not config.pi_email():
             raise HTTPException(403, "This tool is not set up yet: COMP_PI_EMAIL is not set on the server. The tool's README has the steps.")
-        raise HTTPException(403, "You are not on the roster for this tool. Ask the PI to add you.")
-    if pi and not is_pi:
         raise HTTPException(403, "Only the PI can do that.")
-    if row and uid and not row["uid"]:
-        conn.execute("UPDATE roster SET uid = ? WHERE email = ?", (uid, email))
     return User(email, uid, is_pi)

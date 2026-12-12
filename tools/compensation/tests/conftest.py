@@ -36,15 +36,11 @@ def data_dir(tmp_path, monkeypatch):
 
 @pytest.fixture()
 def client(data_dir):
-    """The app, with two students on the roster."""
+    """The app."""
     from fastapi.testclient import TestClient
 
-    from compensation import db, repo
     from compensation.main import app
 
-    with db.db() as conn:
-        repo.add_roster(conn, "student1@example.edu")
-        repo.add_roster(conn, "student2@example.edu")
     return TestClient(app, follow_redirects=False)
 
 
@@ -57,7 +53,6 @@ def as_user(email: str, role: str = "member") -> dict:
 PI = as_user("pi@example.edu", "admin")
 STUDENT1 = as_user("student1@example.edu")
 STUDENT2 = as_user("student2@example.edu")
-OUTSIDER = as_user("outsider@example.edu")        # a lab member, not on the roster
 OTHER_ADMIN = as_user("admin2@example.edu", "admin")  # a site admin who is not the PI
 
 CONTACT = "participant1@example.com"
