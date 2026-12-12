@@ -1,0 +1,25 @@
+# ReadBot, the reading tracker's Discord bot, as a systemd --user service.
+#
+#   python3 -m venv ~/.local/share/reading-bot-venv
+#   ~/.local/share/reading-bot-venv/bin/pip install -r ~/ascend3-lab-site/reading-bot/requirements.txt
+#   cp ~/ascend3-lab-site/reading-bot/deploy/ascend-reading-bot.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ascend-reading-bot
+#   journalctl --user -u ascend-reading-bot -n 50
+#
+# It runs from the checkout; after a merge that changes the bot,
+# `systemctl --user restart ascend-reading-bot`.
+
+[Unit]
+Description=ReadBot, the reading tracker's Discord bot
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/ascend3-lab-site/reading-bot
+ExecStart=%h/.local/share/reading-bot-venv/bin/python bot.py
+Restart=always
+RestartSec=30
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
