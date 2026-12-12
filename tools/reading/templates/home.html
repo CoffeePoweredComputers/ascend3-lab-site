@@ -33,7 +33,7 @@
         <li class="chip {{ 'chip--ice' if mine.freeze }}" title="One freeze a month keeps your streak through a missed week.">{{ 'freeze ready' if mine.freeze else 'freeze used this month' }}</li>
         <li class="chip">{{ mine.weeks_met }} {{ 'week' if mine.weeks_met == 1 else 'weeks' }} met</li>
         <li class="chip">best streak {{ mine.best_streak }}</li>
-        <li class="chip chip--done">+{{ score.points }} pts this week</li>
+        <li class="chip {{ 'chip--done' if score.points }}">+{{ score.points }} pts this week</li>
       </ul>
     </section>
 

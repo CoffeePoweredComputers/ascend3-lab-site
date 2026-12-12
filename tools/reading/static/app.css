@@ -330,7 +330,9 @@ label.choice { margin: 0; font-weight: 500; }
    Everything below is this tool's own. The trail's waypoints are mountains
    here, so their cards are always shown. */
 .wp__card { max-width: 126px; }
-.wp__title { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* A long peak name wraps to a second line rather than being cut off; the full
+   name is also the card's title on hover. */
+.wp__title { white-space: normal; font-size: 0.72rem; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; max-width: 100%; }
 .feet { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; color: var(--secondary); white-space: nowrap; }
 .feet a, .alt a { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
 .feet a:hover, .alt a:hover { color: var(--primary); }
