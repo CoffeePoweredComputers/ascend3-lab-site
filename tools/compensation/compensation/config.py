@@ -42,7 +42,7 @@ def backup_dir() -> Path:
 
 
 def pi_email() -> str:
-    """The one person who pays and runs the roster. From the tool's server-only
+    """The one person who pays. From the tool's server-only
     env file; unset, nobody is the PI."""
     return os.environ.get("COMP_PI_EMAIL", "").strip().lower()
 

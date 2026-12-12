@@ -2,7 +2,7 @@
 
     COMP_DATA_DIR=./data python -m compensation.seed [--reset]
 
-Two students on the roster, two projects, and an entry in every state. Every
+Two students, two projects, and an entry in every state. Every
 person, participant and address here is invented, on reserved example
 domains: nothing real belongs anywhere near this file.
 """
@@ -37,9 +37,6 @@ def run() -> None:
         if conn.execute("SELECT 1 FROM entry").fetchone():
             print("Already seeded. Run with --reset to start over.")
             return
-        for student in (STUDENT1, STUDENT2):
-            repo.add_roster(conn, student.email)
-
         # Waiting to be paid, one of each type.
         _file(conn, STUDENT1, "Think-aloud study (synthetic)", "P-TEST-001", "25", "amazon", "participant1@example.com")
         _file(conn, STUDENT1, "Think-aloud study (synthetic)", "P-TEST-002", "25", "visa", "participant2@example.com")

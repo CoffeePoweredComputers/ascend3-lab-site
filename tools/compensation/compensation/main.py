@@ -285,35 +285,6 @@ def download(request: Request, entry_id: int, document_id: int):
     )
 
 
-# -------------------------------------------------------------------- roster
-
-
-@app.get("/roster")
-def roster_page(request: Request):
-    with db.db() as conn:
-        user = auth.require(conn, request, pi=True)
-        people = repo.roster(conn)
-    return page(request, "roster.html", user=user, people=people)
-
-
-@app.post("/roster")
-async def roster_add(request: Request):
-    form = await request.form()
-    with db.db() as conn:
-        auth.require(conn, request, pi=True)
-        email = repo.add_roster(conn, str(form.get("email") or ""))
-    return go("/roster", ok=f"{email} can now file entries, once they are an approved lab member.")
-
-
-@app.post("/roster/remove")
-async def roster_remove(request: Request):
-    form = await request.form()
-    with db.db() as conn:
-        auth.require(conn, request, pi=True)
-        repo.remove_roster(conn, str(form.get("email") or ""))
-    return go("/roster", ok="Removed. What they filed is still here.")
-
-
 @app.get("/dev/as/{email}")
 def dev_switch(email: str):
     """Developer machines only: pick who you are. Absent unless COMP_DEV_USER is set."""

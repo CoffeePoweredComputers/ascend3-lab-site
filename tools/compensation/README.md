@@ -13,15 +13,11 @@ Lives at `/tools/compensation/` behind the lab-tools gate. See
 
 | | |
 | --- | --- |
-| **The PI** | the one person whose email is `COMP_PI_EMAIL` **and** whom the gate calls a site admin. Sees every entry and where to send each payment, marks paid, keeps the roster |
-| **A student** | anyone the PI has put on the Roster page. Files entries and sees only their own |
-| Everyone else | refused, lab member or not, site admin or not |
+| **The PI** | the one person whose email is `COMP_PI_EMAIL` **and** whom the gate calls a site admin. Sees every entry and where to send each payment, marks paid |
+| **A student** | any approved lab member (the gate admits no one else). Files entries and sees only their own |
 
 Being a site admin is not enough to be the PI. Any admin can make more admins
 on `/admin`, and none of them should see how participants are reached.
-
-Being on the roster is not enough to get in. The gate admits approved lab
-members only, so a student must be approved on `/admin` as well.
 
 ## An entry
 
@@ -52,7 +48,7 @@ server), which the tool closes to everyone but its owner at startup:
 
 | | |
 | --- | --- |
-| `compensation.db` | the roster, projects, entries, and each entry's history |
+| `compensation.db` | projects, entries, and each entry's history |
 | `docs/` | uploaded confirmations, under names the tool makes up |
 | `outbox/` | email waiting for the lab mailer (`mailer/README.md`) |
 | `backups/` | a daily copy of the database, the newest 14 |
@@ -82,7 +78,7 @@ twice. A day with nobody waiting sends nothing.
 
 | | |
 | --- | --- |
-| `COMP_PI_EMAIL` | **required.** The PI's VT email. Unset, nobody can pay or keep the roster |
+| `COMP_PI_EMAIL` | **required.** The PI's VT email. Unset, nobody can pay |
 | `COMP_DIGEST_AT` | when the daily list is due, Eastern, `HH:MM`. Default `08:00` |
 | `COMP_SITE_ORIGIN` | for links in email. Default `https://ascend3.cs.vt.edu` |
 
@@ -96,7 +92,6 @@ The file is read only when the container starts. After changing it:
 2. Write `compensation.env` with `COMP_PI_EMAIL`.
 3. Merge. Then, because the env file was not there for the first start or was
    changed since: `node tools/_lib/deploy.mjs --force compensation`.
-4. Open the tool as the PI and add students on the Roster page.
 
 ## On your own machine
 
