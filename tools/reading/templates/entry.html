@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}{{ e.title }} · Reading goals{% endblock %}
+{% block main %}
+  {% if summit %}
+    {# The save that got here climbed past a landmark. #}
+    <section class="summit topo" role="status">
+      <span class="summit__mark" aria-hidden="true">▲</span>
+      <div>
+        <p class="eyebrow">New height · {{ mine.feet | ft }} ft</p>
+        <p class="summit__big">You climbed past {{ parts.peak_link(summit) }}</p>
+        <p class="muted">{{ summit.feet | ft }} ft{% if summit.note %} · {{ summit.note }}{% endif %}</p>
+      </div>
+    </section>
+  {% endif %}
+
+  <header class="head">
+    <div>
+      <p class="crumb"><a href="{{ root }}/feed">Feed</a> / {{ e.display_name }} · {{ e.reflected_at | when }}</p>
+      {{ parts.paper(e) }}
+    </div>
+    {% if not own and me and not e.void_at %}<a class="button quiet" href="{{ root }}/log?paper={{ e.paper_id }}">Log my read</a>{% endif %}
+  </header>
+
+  <p>
+    {% if e.void_at %}<span class="badge badge--warn">voided</span>{% endif %}
+    {% if e.must_read %}<span class="badge badge--ok">must-read</span>{% endif %}
+    {% for t in tags %}<span class="badge">for {{ t.display_name }}</span> {% endfor %}
+  </p>
+  {% if e.void_at %}
+    <p class="note">Voided by the PI, so it does not count: {{ e.void_reason }}</p>
+  {% endif %}
+  {% if e.note %}<p class="note">{{ e.note }}</p>{% endif %}
+
+  {{ parts.reflection(e) }}
+
+  {% if own %}
+    <p class="meta">Your GenAI answer: {{ 'no' if e.genai == 'none' else 'yes' }}{% if e.genai_note %} · {{ e.genai_note }}{% endif %} (only you see this)</p>
+  {% endif %}
+
+  {% if others %}
+    <section class="card pad">
+      <h2>Also read by</h2>
+      <ul class="list">
+        {% for r in others %}
+          <li><a href="{{ root }}/entry/{{ r.id }}">{{ r.display_name }}</a> <span class="meta">{{ r.reflected_at | when }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if own and not e.void_at %}
+    <details class="fold" {{ 'open' if error }}>
+      <summary>Change it, flag it or tag someone</summary>
+      <form method="post" action="{{ root }}/entry/{{ e.id }}/edit">
+        {{ parts.reflection_fields(draft, people, ticked, tagged_ids) }}
+        <p class="hint">Tags stay once made. When you wrote it does not change, so it stays in its week.</p>
+        <button>Save</button>
+      </form>
+    </details>
+  {% endif %}
+
+  {% if user.pi %}
+    <section class="card pad">
+      <h2>PI</h2>
+      {% if e.void_at %}
+        <form method="post" action="{{ root }}/entry/{{ e.id }}/restore">
+          <button class="quiet">Restore it</button>
+        </form>
+      {% else %}
+        <form method="post" action="{{ root }}/entry/{{ e.id }}/void" class="row">
+          <label>Void this entry: why? <small>its author sees the reason</small>
+            <input name="reason" maxlength="300" required>
+          </label>
+          <button class="quiet danger">Void</button>
+        </form>
+        <p class="hint">A voided entry stops counting: points, the goal, the streak and altitude all follow.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

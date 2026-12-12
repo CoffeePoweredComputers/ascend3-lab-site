@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Reading goals{% endblock %}</title>
+  <script src="{{ root }}/static/theme.js"></script>
+  <link rel="stylesheet" href="{{ root }}/static/app.css">
+</head>
+{% macro peak_link(p) -%}
+  <a href="{{ p.url }}" target="_blank" rel="noopener" {% if p.note %}title="{{ p.note }}"{% endif %}>{{ p.name }}</a>{{ ' (' ~ p.where ~ ')' if p.where }}
+{%- endmacro %}
+{% set side = user and (me or user.pi) %}
+<body class="{{ 'with-side' if side }}">
+  <a class="skip" href="#main">Skip to content</a>
+
+  {% if side %}
+    <aside class="side topo">
+      <div class="side__top">
+        <a class="side__brand" href="{{ root }}/"><span aria-hidden="true">~/</span>reading-goals</a>
+        <button type="button" class="theme" data-theme-toggle aria-label="Switch between light and dark">◐</button>
+      </div>
+
+      {% if trail %}
+        <p class="side__study">The climb</p>
+        {# The trail: the landmark you last climbed past at the bottom, the next ones above. #}
+        <nav aria-label="The mountains ahead" class="trail">
+          <svg viewBox="0 0 240 {{ trail.height }}" role="list">
+            <defs>
+              <linearGradient id="trail-gradient" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stop-color="#166534"></stop>
+                <stop offset="50%" stop-color="#2563EB"></stop>
+                <stop offset="100%" stop-color="#93C5FD"></stop>
+              </linearGradient>
+            </defs>
+            <path class="trail__path" d="{{ trail.path }}"></path>
+            <path class="trail__gain" d="{{ trail.path }}" stroke="url(#trail-gradient)"
+                  pathLength="{{ trail.length }}" stroke-dasharray="{{ trail.climbed }} {{ trail.length * 2 }}"></path>
+            {# You, on the trail. trail.js puts this where the climbed path ends. #}
+            <circle class="trail__you is-unplaced" r="5" data-at="{{ trail.climbed / trail.length }}"></circle>
+            {# The rest of the lab on this stretch, a small dot each; the name shows on hover. #}
+            {% for m in trail.mates %}
+              <g class="mate mate--{{ m.n }} is-unplaced" data-at="{{ m.at }}" data-shift="{{ loop.index0 - (loop.length - 1) / 2 }}">
+                <circle class="mate__dot" r="3.5"><title>{{ m.who }} · {{ m.feet | ft }} ft</title></circle>
+                <text class="mate__name">{{ m.who }}</text>
+              </g>
+            {% endfor %}
+            {% set next_up = trail.rows | rejectattr('done') | first %}
+            {% for s in trail.rows %}
+              <a role="listitem" {% if s.peak %}href="{{ s.peak.url }}" target="_blank" rel="noopener"{% endif %}
+                 class="wp {{ 'wp--done' if s.done }} {{ 'wp--here' if next_up and s.no == next_up.no }}">
+                <circle class="wp__dot" cx="{{ s.x }}" cy="{{ s.y }}" r="11"></circle>
+                <text class="wp__n" x="{{ s.x }}" y="{{ s.y + 4 }}" text-anchor="middle">{{ '✓' if s.done else '▲' }}</text>
+                {% set left = s.no % 2 == 0 %}
+                <foreignObject x="{{ s.x + 17 if left else s.x - 17 - 136 }}" y="{{ s.y - 21 }}" width="136" height="42">
+                  <span class="wp__slot wp__slot--{{ 'left' if left else 'right' }}">
+                    <span class="wp__card" title="{{ s.title }}{{ ' · ' ~ s.peak.note if s.peak and s.peak.note }}">
+                      <span class="wp__title">{{ s.title }}</span>
+                      <span class="wp__meta">{% if s.peak %}{{ s.feet | ft }} ft{{ ' · ' ~ s.peak.where if s.peak.where }}{% else %}0 ft{% endif %}</span>
+                    </span>
+                  </span>
+                </foreignObject>
+              </a>
+            {% endfor %}
+          </svg>
+        </nav>
+      {% endif %}
+
+      <ul class="side__list">
+        {% if me %}
+          <li><a class="side__link" href="{{ root }}/" {% if at == 'home' %}aria-current="page"{% endif %}>My week</a></li>
+          <li><a class="side__link" href="{{ root }}/log" {% if at == 'log' %}aria-current="page"{% endif %}>Log a paper</a></li>
+        {% else %}
+          <li><a class="side__link" href="{{ root }}/" {% if at == 'home' %}aria-current="page"{% endif %}>Join</a></li>
+        {% endif %}
+        <li><a class="side__link" href="{{ root }}/feed" {% if at == 'feed' %}aria-current="page"{% endif %}>Feed</a></li>
+        <li><a class="side__link" href="{{ root }}/must-reads" {% if at == 'mustreads' %}aria-current="page"{% endif %}>Must-reads</a></li>
+        <li><a class="side__link" href="{{ root }}/board" {% if at == 'board' %}aria-current="page"{% endif %}>Leaderboard</a></li>
+        {% if me %}<li><a class="side__link" href="{{ root }}/settings" {% if at == 'settings' %}aria-current="page"{% endif %}>Settings</a></li>{% endif %}
+        {% if user.pi %}<li><a class="side__link" href="{{ root }}/admin" {% if at == 'admin' %}aria-current="page"{% endif %}>Admin</a></li>{% endif %}
+      </ul>
+
+      <div class="side__who">
+        {% if mine %}
+          <p class="climb"><b>▲ {{ mine.feet | ft }} ft</b> climbed{% if mine.streak > 1 %} · {{ mine.streak }} weeks running{% endif %}</p>
+          {# The real mountain that high, and the next one up. #}
+          {% set peak, next_peak = passed(mine.feet), ahead(mine.feet) %}
+          <p class="climb__peak">
+            {% if peak %}past {{ peak_link(peak) }}{% else %}in the foothills{% endif %}
+            {% if next_peak %} · {{ (next_peak.feet - mine.feet) | ft }} ft to {{ next_peak.name }}{% endif %}
+          </p>
+        {% endif %}
+        {% set lab_peak = passed(lab_feet) %}
+        <p>lab ▲ {{ lab_feet | ft }} ft{% if lab_peak %} · past {{ peak_link(lab_peak) }}{% endif %}</p>
+        <p>{{ me.display_name ~ ' · ' if me }}{{ user.email }}{{ ' · PI' if user.pi }}</p>
+      </div>
+    </aside>
+  {% else %}
+    <button type="button" class="theme theme--corner" data-theme-toggle aria-label="Switch between light and dark">◐</button>
+  {% endif %}
+
+  <main id="main" tabindex="-1">
+    {% set problem = error or request.query_params.get('error') %}
+    {% if problem %}
+      <p class="flash flash--error" role="alert">{{ problem }}</p>
+    {% endif %}
+    {% if request.query_params.get('ok') %}
+      <p class="flash flash--ok" role="status">{{ request.query_params.get('ok') }}</p>
+    {% endif %}
+    {% block main %}{% endblock %}
+  </main>
+
+  {% if dev %}
+    <footer class="dev">
+      dev:
+      <a href="{{ root }}/dev/as/{{ dev }}">me</a>
+      <a href="{{ root }}/dev/as/student1@example.edu">student1</a>
+      <a href="{{ root }}/dev/as/student2@example.edu">student2</a>
+      <a href="{{ root }}/dev/as/student3@example.edu">student3</a>
+      <a href="{{ root }}/dev/as/newcomer@example.edu">newcomer</a>
+    </footer>
+  {% endif %}
+  <script src="{{ root }}/static/trail.js"></script>
+</body>
+</html>

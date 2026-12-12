@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}Leaderboard · Reading goals{% endblock %}
+{% macro line(r) %}
+  <tr class="{{ 'is-me' if me and r.member.id == me.id }}">
+    <td class="rank rank--{{ r.rank or 0 }}">{{ r.rank or '·' }}</td>
+    <td class="board__name">{{ r.member.name }}<small>{{ rank_title(r.feet) }}</small></td>
+    <td class="num"><b>{{ r.points | ft }}</b></td>
+    <td class="num">{{ r.papers }}{% if period == 'week' and r.goal %} / {{ r.goal }}{% if r.goal_met %} <span class="badge badge--ok">met</span>{% endif %}{% endif %}</td>
+    <td class="num">{% if r.streak_weeks %}<span class="badge badge--warn">{{ r.streak_weeks }} wk</span>{% else %}<span class="muted">0</span>{% endif %}</td>
+    <td class="num">{{ r.weeks_met }}</td>
+    <td class="feet">▲ {{ r.feet | ft }} ft{% if r.peak %} · <a href="{{ r.peak.url }}" target="_blank" rel="noopener">{{ r.peak.name }}</a>{{ ' (' ~ r.peak.where ~ ')' if r.peak.where != 'Earth' }}{% endif %}</td>
+  </tr>
+{% endmacro %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">{{ 'Week of ' ~ (board.week | week) if period == 'week' else 'Since the trailhead' }}</p>
+      <h1>Leaderboard</h1>
+    </div>
+  </header>
+
+  {# The whole lab on one mountain: everyone's feet added up. #}
+  {% set lab_peak, lab_next = passed(board.lab_feet), ahead(board.lab_feet) %}
+  <section class="card pad topo" aria-label="The lab's combined altitude">
+    <p class="eyebrow">The lab, together</p>
+    <p class="lab">
+      <span class="lab__feet">▲ {{ board.lab_feet | ft }} ft</span>
+      <span>{% if lab_peak %}past {{ parts.peak_link(lab_peak) }}{% else %}in the foothills{% endif %}{% if lab_next %} · {{ (lab_next.feet - board.lab_feet) | ft }} ft to {{ parts.peak_link(lab_next) }}{% endif %}</span>
+    </p>
+    <p class="meta">{{ board.lab_papers }} {{ 'paper' if board.lab_papers == 1 else 'papers' }} read by the lab this week</p>
+  </section>
+
+  <nav class="pills" aria-label="Period">
+    <a href="{{ root }}/board" {% if period == 'week' %}aria-current="page"{% endif %}>This week</a>
+    <a href="{{ root }}/board?period=all" {% if period == 'all' %}aria-current="page"{% endif %}>All time</a>
+  </nav>
+
+  <div class="scroll card">
+    <table class="board">
+      <thead>
+        <tr><th>Rank</th><th>Reader</th><th>Points</th><th>{{ 'Papers / goal' if period == 'week' else 'Papers' }}</th><th>Streak</th><th>Weeks met</th><th>Altitude</th></tr>
+      </thead>
+      <tbody>
+        {% for r in board.rows %}{{ line(r) }}{% endfor %}
+        {% if board.unranked %}
+          <tr><th colspan="7">{{ 'Not yet this week' if period == 'week' else 'Still at the trailhead' }}</th></tr>
+          {% for r in board.unranked %}{{ line(r) }}{% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+  {% if period == 'week' %}<p class="hint">The weekly board starts again every Monday. Altitude is for good.</p>{% endif %}
+{% endblock %}

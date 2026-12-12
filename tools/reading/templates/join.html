@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block main %}
+  <div class="narrow topo">
+    <p class="eyebrow">Trailhead</p>
+    <h1>Read papers. Climb mountains.</h1>
+    <p class="task">Pick how many papers you want to read a week. Log each one with a short reflection, and every point you earn is {{ rules.FEET_PER_POINT }} feet climbed, measured against real mountains. The whole lab is on the same trail{% if readers %}: {{ readers }} {{ 'reader is' if readers == 1 else 'readers are' }} already up there{% endif %}.</p>
+
+    <section class="card pad">
+      <h2>How it works</h2>
+      <div class="prose">
+        <ul>
+          <li><b>{{ rules.PAPER }} points</b> for a paper with a reflection: three short answers, {{ min_words }} words in all. The first {{ rules.PAPERS_A_WEEK }} a week score.</li>
+          <li><b>+{{ rules.GOAL_MET }}</b> for meeting your own weekly goal, whatever its size. Meet it week after week and your streak grows.</li>
+          <li><b>+{{ rules.UNAIDED }}</b> for a paper you read and wrote up without GenAI.</li>
+          <li><b>+{{ rules.RECOMMENDED }}</b> when someone reads a paper you tagged them on or flagged as a must-read.</li>
+          <li>One <b>freeze</b> a month keeps your streak through a missed week.</li>
+        </ul>
+      </div>
+    </section>
+
+    <form method="post" action="{{ root }}/join" class="card pad">
+      <h2>Your weekly goal</h2>
+      <div class="choices" role="radiogroup" aria-label="Papers a week">
+        {% for n in range(rules.GOAL_MIN, rules.GOAL_MAX + 1) %}
+          <label class="choice"><input type="radio" name="goal" value="{{ n }}" {{ 'checked' if n == 2 }} required><span>{{ n }} a week</span></label>
+        {% endfor %}
+      </div>
+      <p class="hint">It starts this week. You can change it later; a change starts the next Monday.</p>
+      <label>Display name <small>shown to the lab and on the leaderboard</small>
+        <input name="display_name" maxlength="40" value="{{ user.email.split('@')[0] }}">
+      </label>
+      <button>Start climbing</button>
+    </form>
+  </div>
+{% endblock %}

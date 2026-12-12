@@ -1,0 +1,61 @@
+{# Imported "with context", so these see root, me and user. #}
+
+{% macro peak_link(p) -%}
+  <a href="{{ p.url }}" target="_blank" rel="noopener" {% if p.note %}title="{{ p.note }}"{% endif %}>{{ p.name }}</a>{{ ' (' ~ p.where ~ ')' if p.where }}
+{%- endmacro %}
+
+{# A paper's title and byline. p is a paper, or an entry joined to its paper. #}
+{% macro paper(p, href=none) %}
+  {% set link = p.url or ('https://doi.org/' ~ p.doi if p.doi else '') %}
+  <p class="paper__title">{% if href %}<a href="{{ root }}{{ href }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</p>
+  <p class="paper__by">{{ p.authors }}{{ ' · ' if p.authors and (p.venue or p.year) }}{{ p.venue }}{{ ' ' if p.venue and p.year }}{{ p.year or '' }}{% if link.startswith('https://') or link.startswith('http://') %} · <a href="{{ link }}" target="_blank" rel="noopener noreferrer">open</a>{% endif %}</p>
+{% endmacro %}
+
+{# The three answers, as the annotation bench shows a student's writing. #}
+{% macro reflection(e) %}
+  {% for key, question in prompts.items() %}
+    <figure class="item-text">
+      <figcaption class="eyebrow">{{ question }}</figcaption>
+      <blockquote>{{ e[key] }}</blockquote>
+    </figure>
+  {% endfor %}
+{% endmacro %}
+
+{# The reflection fields of a form. `v` is what to fill them with: a draft
+   being sent back, an entry being edited, or nothing. #}
+{% macro reflection_fields(v, people, ticked, locked=()) %}
+  <label>A line for the feed <small>optional: why you picked it, or who it is for</small>
+    <input name="note" maxlength="500" value="{{ v.get('note', '') if v else '' }}">
+  </label>
+  {% for key, question in prompts.items() %}
+    <label>{{ question }}
+      <textarea name="{{ key }}" required>{{ v.get(key, '') if v else '' }}</textarea>
+    </label>
+  {% endfor %}
+  <p class="hint">All three, {{ min_words }} words between them. The lab can read what you write.</p>
+
+  <fieldset>
+    <legend>Did you use GenAI on this paper?</legend>
+    {% set genai = v.get('genai', '') if v else '' %}
+    <label class="check"><input type="radio" name="genai" value="none" {{ 'checked' if genai == 'none' }} required> No. I read it and wrote this without it. <span class="badge badge--ok">+{{ rules.UNAIDED }}</span></label>
+    <label class="check"><input type="radio" name="genai" value="used" {{ 'checked' if genai == 'used' }}> Yes.</label>
+    <label>How? <small>optional</small>
+      <input name="genai_note" maxlength="500" value="{{ v.get('genai_note', '') if v else '' }}">
+    </label>
+    <p class="hint">Looking up a term afterwards does not count as using it. A summary of the paper, or a draft of this reflection, does.</p>
+    <p class="hint">Only you see your answer.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Pass it on</legend>
+    <label class="check"><input type="checkbox" name="must_read" value="1" {{ 'checked' if v and v.get('must_read') }}> Flag it as a must-read for the lab</label>
+    {% if people %}
+      <p class="hint">Who in particular should read it? Up to {{ max_tags }}. You earn +{{ rules.RECOMMENDED }} when someone you pointed at it writes their own reflection.</p>
+      <div class="choices">
+        {% for m in people %}
+          <label class="choice"><input type="checkbox" name="tag" value="{{ m.id }}" {{ 'checked' if (m.id | string) in ticked or m.id in locked }} {{ 'disabled' if m.id in locked }}><span>{{ m.display_name }}</span></label>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </fieldset>
+{% endmacro %}
