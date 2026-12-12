@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "_form.html" import fields %}
+{% block title %}Entry #{{ e.id }} · Participant compensation{% endblock %}
+{% block main %}
+  {% set confirms = needs_confirmation(e.comp_type) %}
+
+  {% macro upload(label) %}
+    <form method="post" action="{{ root }}/e/{{ e.id }}/upload" enctype="multipart/form-data">
+      <label>{{ label }}
+        <input type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg">
+        <small>A PDF, PNG or JPEG, up to 10 MB. Anything that shows the participant saying the funds arrived: a screenshot of their reply, a signed note.</small>
+      </label>
+      <button>Upload</button>
+    </form>
+  {% endmacro %}
+
+  <p class="crumb"><a href="{{ root }}/">← Entries</a></p>
+  <header class="head">
+    <div>
+      <p class="eyebrow">{{ e.project }}</p>
+      <h1>Entry #{{ e.id }}</h1>
+    </div>
+    <span class="badge badge--big {{ {'pending': 'badge--warn', 'awaiting_confirmation': 'badge--warn', 'closed': 'badge--ok'}.get(e.state, '') }}">
+      {{ {'pending': 'Waiting to be paid', 'awaiting_confirmation': 'Paid, needs confirmation', 'closed': 'Closed', 'void': 'Void'}[e.state] }}
+    </span>
+  </header>
+
+  <div class="card pad">
+    <dl class="facts">
+      <dt>Participant</dt><dd class="id">{{ e.participant_id }}</dd>
+      <dt>Amount</dt><dd>{{ e.amount_cents|money }}</dd>
+      <dt>Paid by</dt><dd>{{ types[e.comp_type] }}</dd>
+      <dt>Send to</dt><dd class="contact">{{ e.contact }}</dd>
+      <dt>Filed</dt><dd>{{ e.filed_by|who }}, {{ e.filed_at|when }}</dd>
+      {% if e.paid_at %}<dt>Paid</dt><dd>{{ e.paid_at|when }}</dd>{% endif %}
+      {% if e.state == 'void' %}<dt>Voided because</dt><dd>{{ e.void_reason }}</dd>{% endif %}
+    </dl>
+  </div>
+
+  {% if e.state == 'pending' %}
+    {% if user.pi %}
+      <form method="post" action="{{ root }}/e/{{ e.id }}/paid">
+        <button>Mark paid</button>
+        <span class="hint">
+          {% if confirms %}Then it waits for {{ e.filed_by|who }} to upload the participant's confirmation.
+          {% else %}That closes it.{% endif %}
+          {% if e.filed_by != user.email %}{{ e.filed_by|who }} is emailed.{% endif %}
+        </span>
+      </form>
+    {% else %}
+      <p class="note">On the PI's list. You get an email when it has been paid{% if confirms %}, and then upload the participant's confirmation here{% endif %}.</p>
+    {% endif %}
+    <details class="fold">
+      <summary>Change this entry</summary>
+      <form method="post" action="{{ root }}/e/{{ e.id }}/edit">
+        {{ fields({'project_id': e.project_id, 'participant_id': e.participant_id, 'amount': '%.2f'|format(e.amount_cents / 100), 'comp_type': e.comp_type, 'contact': e.contact}, projects) }}
+        <button>Save changes</button>
+      </form>
+    </details>
+    <details class="fold">
+      <summary>Void this entry</summary>
+      <form method="post" action="{{ root }}/e/{{ e.id }}/void">
+        <label>Why it should not be paid
+          <input type="text" name="reason" maxlength="300" required autocomplete="off">
+          <small>For example: filed twice, or the participant withdrew. Do not put how the participant is reached here.</small>
+        </label>
+        <button class="quiet danger">Void</button>
+      </form>
+    </details>
+  {% endif %}
+
+  {% if e.state == 'awaiting_confirmation' %}
+    <section class="card pad attention">
+      <h2>Upload the participant's confirmation</h2>
+      <p class="task">This has been paid. It stays open until the participant's confirmation that they received the funds is uploaded.</p>
+      {{ upload("The participant's confirmation") }}
+    </section>
+  {% endif %}
+
+  {% if documents %}
+    <section>
+      <h2>Confirmation</h2>
+      <ul class="files">
+        {% for d in documents %}
+          <li>
+            <a href="{{ root }}/e/{{ e.id }}/doc/{{ d.id }}">Download</a>
+            <span class="muted">{{ d.original_name or 'unnamed file' }} · {{ d.size|kb }} · uploaded by {{ d.uploaded_by|who }}, {{ d.uploaded_at|when }}</span>
+            {% if d.superseded_at %}<span class="badge">replaced</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if e.state == 'closed' and confirms %}
+    <details class="fold">
+      <summary>Replace the confirmation</summary>
+      {{ upload("The right file. The one above is kept, marked as replaced.") }}
+    </details>
+  {% endif %}
+
+  {% if user.pi and e.state in ('awaiting_confirmation', 'closed') %}
+    <details class="fold">
+      <summary>Marked paid by mistake?</summary>
+      <form method="post" action="{{ root }}/e/{{ e.id }}/unpaid">
+        <p class="task">This puts the entry back on the list to pay, where it can be changed or voided. {% if confirms %}A confirmation already uploaded stops counting. {% endif %}{% if e.filed_by != user.email %}{{ e.filed_by|who }} is emailed a correction.{% endif %}</p>
+        <button class="quiet danger">Set back to not paid</button>
+      </form>
+    </details>
+  {% endif %}
+
+  <section>
+    <h2>History</h2>
+    <ul class="files">
+      {% for ev in events %}
+        <li><span class="meta">{{ ev.at|when }}</span> {{ ev.actor|who }} {{ ev.action }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

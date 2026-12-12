@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}Must-reads · Reading goals{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">Flagged by the lab</p>
+      <h1>Must-reads</h1>
+    </div>
+  </header>
+  <p class="task">Papers someone thinks everyone should read. The ones you have not logged come first. Whoever flagged a paper earns +{{ rules.RECOMMENDED }} when you write your own reflection on it.</p>
+
+  {% if items %}
+    <ul class="feed">
+      {% for i in items %}
+        <li class="card">
+          {{ parts.paper(i.paper) }}
+          <p class="meta">
+            flagged by {% for f in i.flagged_by %}<a href="{{ root }}/entry/{{ f.entry_id }}">{{ f.name }}</a>{{ ', ' if not loop.last }}{% endfor %}
+            · {{ i.readers }} {{ 'reader' if i.readers == 1 else 'readers' }}
+          </p>
+          {% for f in i.flagged_by %}{% if f.note %}<p class="note">{{ f.name }}: {{ f.note }}</p>{% endif %}{% endfor %}
+          {% if i.mine %}
+            <a class="chip chip--done" href="{{ root }}/entry/{{ i.mine }}">read</a>
+          {% elif me %}
+            <a class="button quiet" href="{{ root }}/log?paper={{ i.paper.id }}">Log my read</a>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No must-reads yet. Flag one when you log a paper the lab should not miss.</p>
+  {% endif %}
+{% endblock %}

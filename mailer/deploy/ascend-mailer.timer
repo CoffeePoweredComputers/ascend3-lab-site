@@ -1,0 +1,13 @@
+[Unit]
+Description=Send queued lab mail once a minute
+
+[Timer]
+OnCalendar=*:*:00
+# The default accuracy is a minute, which would make "once a minute" mean
+# "within two".
+AccuracySec=10s
+# systemd never starts a oneshot while its last run is still going, so a slow
+# relay cannot stack passes up.
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}My week · Reading goals{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">Week of {{ this_week | week }}</p>
+      <h1>My week</h1>
+    </div>
+    <a class="button" href="{{ root }}/log">Log a paper</a>
+  </header>
+
+  <div class="duo">
+    {# The goal: how far, and what is riding on it. #}
+    <section class="card pad hero" aria-label="This week's goal">
+      {% if score.state == 'break' %}
+        <p class="hero__big">Break week</p>
+        <p class="muted">No goal this week and your streak is safe. Papers still score.</p>
+      {% else %}
+        <span class="steps" role="img" aria-label="{{ score.scoring }} of {{ score.goal }} papers">
+          {% for n in range(score.goal) %}<span class="{{ 'is-done' if n < score.scoring }}"></span>{% endfor %}
+        </span>
+        {% if score.met %}
+          <p class="hero__big">Goal met ✓</p>
+          <p class="muted">{{ score.papers }} {{ 'paper' if score.papers == 1 else 'papers' }} this week, goal of {{ score.goal }}.{% if score.scoring < rules.PAPERS_A_WEEK %} Up to {{ rules.PAPERS_A_WEEK - score.scoring }} more can still score.{% endif %}</p>
+        {% else %}
+          <p class="hero__big">{{ score.scoring }} of {{ score.goal }} {{ 'paper' if score.goal == 1 else 'papers' }}</p>
+          <p class="muted">{{ score.goal - score.scoring }} to go for +{{ rules.GOAL_MET }} pts{% if mine.streak %} and week {{ mine.streak + 1 }} of your streak{% endif %}.</p>
+        {% endif %}
+      {% endif %}
+      <ul class="chips">
+        <li class="chip {{ 'chip--hot' if mine.streak }}">{{ mine.streak }}-week streak</li>
+        <li class="chip {{ 'chip--ice' if mine.freeze }}" title="One freeze a month keeps your streak through a missed week.">{{ 'freeze ready' if mine.freeze else 'freeze used this month' }}</li>
+        <li class="chip">{{ mine.weeks_met }} {{ 'week' if mine.weeks_met == 1 else 'weeks' }} met</li>
+        <li class="chip">best streak {{ mine.best_streak }}</li>
+        <li class="chip chip--done">+{{ score.points }} pts this week</li>
+      </ul>
+    </section>
+
+    {# The climb: altitude, the last peak passed, the next one and how far. #}
+    {% set peak, next_peak, landmark = passed(mine.feet), ahead(mine.feet), landmark_ahead(mine.feet) %}
+    <section class="card pad alt" aria-label="Your altitude">
+      <p class="eyebrow">Altitude</p>
+      <p class="alt__feet">▲ {{ mine.feet | ft }} ft</p>
+      <p class="alt__title">{{ rank_title(mine.feet) }} · {{ mine.points | ft }} pts</p>
+      {% if next_peak %}
+        {% set floor = peak.feet if peak else 0 %}
+        <progress class="alt__bar" value="{{ mine.feet - floor }}" max="{{ next_peak.feet - floor }}">{{ mine.feet - floor }} of {{ next_peak.feet - floor }} ft</progress>
+        <p class="alt__ends">
+          <span>{% if peak %}past {{ parts.peak_link(peak) }}{% else %}in the foothills{% endif %}</span>
+          <span>{{ (next_peak.feet - mine.feet) | ft }} ft to {{ parts.peak_link(next_peak) }}</span>
+        </p>
+      {% else %}
+        <p class="muted">Past {{ parts.peak_link(peak) }}. There is nothing higher on the list.</p>
+      {% endif %}
+      {% if landmark and (not next_peak or landmark.feet != next_peak.feet) %}
+        <p class="meta">next landmark: {{ parts.peak_link(landmark) }}, {{ (landmark.feet - mine.feet) | ft }} ft up</p>
+      {% endif %}
+    </section>
+  </div>
+
+  {% if tagged %}
+    <section class="card pad">
+      <h2>Tagged for you</h2>
+      <ul class="list">
+        {% for t in tagged %}
+          <li>
+            {{ parts.paper(t) }}
+            <p class="meta">{{ t.display_name }} thinks you should read it{% if t.note %}: “{{ t.note }}”{% endif %} · <a href="{{ root }}/entry/{{ t.id }}">their reflection</a></p>
+            <a class="button quiet" href="{{ root }}/log?paper={{ t.paper_id }}">Log my read</a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <section class="card pad">
+    <h2>Read this week</h2>
+    {% if papers %}
+      <ul class="list">
+        {% for e in papers %}
+          <li>
+            {{ parts.paper(e, '/entry/' ~ e.id) }}
+            <p class="meta">{{ e.reflected_at | when }}{% if loop.index > rules.PAPERS_A_WEEK %} · past the weekly {{ rules.PAPERS_A_WEEK }}, so it is in the feed but does not score{% endif %}{% if e.must_read %} · must-read{% endif %}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Nothing yet. The first paper of the week is {{ rules.PAPER * rules.FEET_PER_POINT }} ft.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Latest from the lab</h2>
+    {% if latest %}
+      <ul class="list card pad">
+        {% for e in latest %}
+          <li>
+            {{ parts.paper(e, '/entry/' ~ e.id) }}
+            <p class="meta">{{ e.display_name }} · {{ e.reflected_at | when }}{% if e.must_read %} · must-read{% endif %}</p>
+          </li>
+        {% endfor %}
+      </ul>
+      <p><a href="{{ root }}/feed">The whole feed</a></p>
+    {% else %}
+      <p class="muted">Nobody has logged a paper yet. Be the first on the trail.</p>
+    {% endif %}
+  </section>
+{% endblock %}

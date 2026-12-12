@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Admin · Reading goals{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">PI</p>
+      <h1>Admin</h1>
+    </div>
+    <a class="button quiet" href="{{ root }}/admin/export.csv">Export entries (CSV)</a>
+  </header>
+
+  <section class="card pad">
+    <h2>Readers</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Reader</th><th>Goal</th><th>Last {{ grid.weeks | length }} weeks</th><th>Streak</th><th>Weeks met</th><th>Points</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for r in grid.rows %}
+            {% set now = r.standing.weeks.get(this_week) %}
+            <tr>
+              <td><b>{{ r.member.display_name }}</b><br><small>{{ r.member.email }}{{ ' · inactive' if not r.member.active }}</small></td>
+              <td>{{ now.goal if now else '' }}</td>
+              <td>
+                <span class="cells">
+                  {% for c in r.cells %}
+                    {% if not c %}<span class="cell cell--none"></span>
+                    {% else %}<span class="cell cell--{{ c.state }}" title="{{ c.week | week }}: {{ c.state }}, {{ c.scoring }} of {{ c.goal }}">{{ {'met': '✓', 'missed': '×', 'frozen': '❄', 'break': '~', 'joined': '·', 'open': c.scoring}[c.state] }}</span>{% endif %}
+                  {% endfor %}
+                </span>
+              </td>
+              <td>{{ r.standing.streak }}</td>
+              <td>{{ r.standing.weeks_met }}</td>
+              <td>{{ r.standing.points | ft }}</td>
+              <td>
+                <form method="post" action="{{ root }}/admin/member">
+                  <input type="hidden" name="id" value="{{ r.member.id }}">
+                  <input type="hidden" name="active" value="{{ '0' if r.member.active else '1' }}">
+                  <button class="link">{{ 'Set inactive' if r.member.active else 'Bring back' }}</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="muted">Nobody has joined yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">✓ met · × missed · ❄ missed, the monthly freeze kept the streak · ~ break week · a number is this week so far. An inactive reader is off the leaderboard; what they wrote stays in the feed.</p>
+  </section>
+
+  <section class="card pad">
+    <h2>Break weeks</h2>
+    <p class="task">A break week is off for everyone: no goal, no goal bonus, no streak change. Papers still score.</p>
+    <form method="post" action="{{ root }}/admin/break" class="row">
+      <label>Any day in the week
+        <input type="date" name="day" required>
+      </label>
+      <label>What for <small>optional</small>
+        <input name="label" maxlength="80" placeholder="Thanksgiving">
+      </label>
+      <button>Make it a break</button>
+    </form>
+    {% if breaks %}
+      <ul class="list">
+        {% for b in breaks %}
+          <li>
+            <form method="post" action="{{ root }}/admin/break/remove" class="row">
+              <input type="hidden" name="week" value="{{ b.week_start }}">
+              <span>{{ b.week_start | week }}{{ ' · ' ~ b.label if b.label }}</span>
+              <button class="link">Remove</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+
+  <section class="card pad">
+    <h2>The numbers nobody else sees</h2>
+    <p>{% if share is none %}No reflections yet.{% else %}<b>{{ share }}%</b> of the lab's reflections were answered “no GenAI”.{% endif %} <span class="muted">This is the only place that answer shows, and only as one number for the whole lab.</span></p>
+    <p>Bot API: {% if bot_on %}<span class="badge badge--ok">on</span>{% else %}<span class="badge badge--warn">off</span> <span class="muted">READING_BOT_TOKEN is not set on the server.</span>{% endif %} · last event #{{ last_event }}</p>
+    <p class="hint">To void an entry, open it from the feed.</p>
+  </section>
+{% endblock %}

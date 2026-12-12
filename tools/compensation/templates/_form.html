@@ -1,0 +1,39 @@
+{# The fields of an entry, for filing one and for changing one. `v` holds the
+   values to start from: what was typed last time, or the entry being changed. #}
+{% macro fields(v, projects, new_project='') %}
+  <div class="pair">
+    <label>Project
+      <select name="project_id">
+        <option value="">Choose…</option>
+        {% for p in projects %}
+          <option value="{{ p.id }}" {% if v.get('project_id')|string == p.id|string %}selected{% endif %}>{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>…or start a new project
+      <input type="text" name="new_project" maxlength="80" value="{{ new_project }}" autocomplete="off">
+    </label>
+  </div>
+  <div class="pair">
+    <label>Participant ID
+      <input type="text" name="participant_id" maxlength="64" required value="{{ v.get('participant_id', '') }}" autocomplete="off">
+    </label>
+    <label>Amount, in dollars
+      <input type="text" name="amount" inputmode="decimal" required value="{{ v.get('amount', '') }}" autocomplete="off">
+    </label>
+  </div>
+  <div class="pair">
+    <label>Paid by
+      <select name="comp_type" required>
+        <option value="">Choose…</option>
+        {% for key, name in types.items() %}
+          <option value="{{ key }}" {% if v.get('comp_type') == key %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Where to send it
+      <input type="text" name="contact" maxlength="200" required value="{{ v.get('contact', '') }}" autocomplete="off">
+      <small>The participant's email address, or their Zelle email or phone number. Only you and the PI see this.</small>
+    </label>
+  </div>
+{% endmacro %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Settings · Reading goals{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">{{ me.display_name }}</p>
+      <h1>Settings</h1>
+    </div>
+  </header>
+
+  <form method="post" action="{{ root }}/settings" class="card pad">
+    <fieldset>
+      <legend>Weekly goal</legend>
+      <div class="choices" role="radiogroup" aria-label="Papers a week">
+        {% for n in range(rules.GOAL_MIN, rules.GOAL_MAX + 1) %}
+          <label class="choice"><input type="radio" name="goal" value="{{ n }}" {{ 'checked' if n == next_goal }} required><span>{{ n }} a week</span></label>
+        {% endfor %}
+      </div>
+      <p class="hint">This week's goal is {{ score.goal }}{% if next_goal != score.goal %}, and {{ next_goal }} from Monday{% endif %}. A change starts next Monday, so this week stays as it is. Meeting your goal is +{{ rules.GOAL_MET }} whatever its size.</p>
+    </fieldset>
+    <label>Display name <small>shown to the lab and on the leaderboard</small>
+      <input name="display_name" maxlength="40" required value="{{ me.display_name }}">
+    </label>
+    <label>Discord user id <small>optional: lets the lab's bot mention you</small>
+      <input name="discord_id" inputmode="numeric" maxlength="22" value="{{ me.discord_id or '' }}">
+    </label>
+    <button>Save</button>
+  </form>
+{% endblock %}

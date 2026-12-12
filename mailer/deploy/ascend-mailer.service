@@ -1,0 +1,24 @@
+# Sends the mail lab tools and services have queued, as a systemd --user job.
+# Paired with the .timer, which runs it once a minute.
+#
+#   cp ~/ascend3-lab-site/mailer/deploy/ascend-mailer.* ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ascend-mailer.timer
+#   systemctl --user start ascend-mailer        # run one pass now
+#   journalctl --user -u ascend-mailer -n 50    # what it did
+#
+# The script runs from the checkout, so a merge to master updates it with no
+# restart. It reads its own settings from ~/.config/ascend-tools/mail.env
+# (chmod 600), so `python3 mailer/send.py --test you@vt.edu` by hand uses the
+# same ones. With no SMTP_HOST there it sends nothing (a dry run).
+#
+# A pass that cannot reach the relay exits 1 and leaves the mail queued; the
+# unit shows as failed until the next pass that gets through.
+
+[Unit]
+Description=Send queued mail for ASCEND lab tools and services
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/ascend3-lab-site/mailer/send.py
+NoNewPrivileges=true

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}Log a paper · Reading goals{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">+{{ rules.PAPER }} pts · +{{ rules.PAPER * rules.FEET_PER_POINT }} ft</p>
+      <h1>Log a paper</h1>
+    </div>
+  </header>
+
+  {% if not known %}
+    <form method="post" action="{{ root }}/log/lookup" class="card pad">
+      <p class="steps-n">Step 1 · find it</p>
+      <div class="row">
+        <label>DOI, arXiv id or link
+          <input name="identifier" value="{{ draft.get('identifier', '') }}" placeholder="10.1145/… or 2301.01234" size="40">
+        </label>
+        <button class="quiet">Look up</button>
+      </div>
+      <p class="hint">Or skip this and type the details below.{% if looked %} Found: check the details, then write your reflection.{% endif %}</p>
+    </form>
+  {% endif %}
+
+  {% if mine_already %}
+    <section class="card pad">
+      {{ parts.paper(known) }}
+      <p>You have already logged this paper. <a href="{{ root }}/entry/{{ mine_already.id }}">Your reflection</a></p>
+    </section>
+  {% else %}
+    <form method="post" action="{{ root }}/log" class="card pad">
+      <p class="steps-n">{{ 'The paper' if known else 'Step 2 · the paper and what you made of it' }}</p>
+      {% if known %}
+        {# Already in the lab's list: the paper is settled, only the reflection is yours. #}
+        <input type="hidden" name="paper_id" value="{{ known.id }}">
+        {{ parts.paper(known) }}
+        <p class="meta">
+          {% if readers %}Already read by {% for r in readers %}<a href="{{ root }}/entry/{{ r.id }}">{{ r.display_name }}</a>{{ ', ' if not loop.last }}{% endfor %}.{% endif %}
+          <a href="{{ root }}/log">A different paper</a>
+        </p>
+      {% else %}
+        <input type="hidden" name="doi" value="{{ draft.get('doi', '') or '' }}">
+        <input type="hidden" name="arxiv_id" value="{{ draft.get('arxiv_id', '') or '' }}">
+        <input type="hidden" name="meta_source" value="{{ draft.get('meta_source', '') or '' }}">
+        <label>Title
+          <input name="title" maxlength="300" required value="{{ draft.get('title', '') or '' }}">
+        </label>
+        <label>Authors
+          <input name="authors" maxlength="500" value="{{ draft.get('authors', '') or '' }}">
+        </label>
+        <div class="row">
+          <label>Year
+            <input name="year" inputmode="numeric" maxlength="4" size="6" value="{{ draft.get('year', '') or '' }}">
+          </label>
+          <label>Venue
+            <input name="venue" maxlength="200" size="30" value="{{ draft.get('venue', '') or '' }}">
+          </label>
+        </div>
+        <label>Link <small>optional</small>
+          <input name="url" maxlength="500" value="{{ draft.get('url', '') or '' }}">
+        </label>
+        {% if draft.get('doi') or draft.get('arxiv_id') %}<p class="meta">{{ 'doi ' ~ draft.get('doi') if draft.get('doi') else 'arXiv ' ~ draft.get('arxiv_id') }}</p>{% endif %}
+      {% endif %}
+
+      {{ parts.reflection_fields(draft, people, ticked) }}
+      <button>Log it</button>
+    </form>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}Feed · Reading goals{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">What the lab is reading</p>
+      <h1>Feed</h1>
+    </div>
+    {% if me %}<a class="button" href="{{ root }}/log">Log a paper</a>{% endif %}
+  </header>
+
+  <nav class="pills" aria-label="Show">
+    <a href="{{ root }}/feed" {% if show == 'all' %}aria-current="page"{% endif %}>Everything</a>
+    <a href="{{ root }}/feed?show=mustreads" {% if show == 'mustreads' %}aria-current="page"{% endif %}>Must-reads</a>
+    {% if me %}<a href="{{ root }}/feed?show=tagged" {% if show == 'tagged' %}aria-current="page"{% endif %}>Tagged for me</a>{% endif %}
+  </nav>
+
+  {% if entries %}
+    <ul class="feed">
+      {% for e in entries %}
+        <li class="card">
+          {{ parts.paper(e, '/entry/' ~ e.id) }}
+          <p class="meta">
+            {{ e.display_name }} · {{ e.reflected_at | when }}
+            {% if e.must_read %}<span class="badge badge--ok">must-read</span>{% endif %}
+            {% for t in tags.get(e.id, []) %}<span class="badge">for {{ t.display_name }}</span> {% endfor %}
+          </p>
+          {% if e.note %}<p class="note">{{ e.note }}</p>{% endif %}
+          <details class="fold">
+            <summary>Reflection</summary>
+            {{ parts.reflection(e) }}
+          </details>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">Nothing here yet.</p>
+  {% endif %}
+{% endblock %}
