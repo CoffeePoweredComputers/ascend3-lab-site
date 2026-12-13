@@ -16,6 +16,10 @@
       </form>
     {% endif %}
   </header>
+  {# Cards flagged from a deck wait for the lead whatever stage the team is at. #}
+  {% if me.role == 'lead' and flagged and stage.key != 'triage' %}
+    <p class="flash flash--error"><a href="{{ root }}/t/{{ track.id }}/triage?status=pii_hold">{{ flagged }} flagged card{{ 's' if flagged != 1 }} waiting for you</a></p>
+  {% endif %}
 {% endmacro %}
 
 {# Back and Next for a card deck. Both are always drawn, in the same place;
@@ -29,19 +33,40 @@
       <span class="button quiet is-off" aria-disabled="true"><kbd>←</kbd> Back</span>
     {% endif %}
     {% if forward %}
-      <a class="button" href="{{ root }}{{ forward }}" data-key="ArrowRight">{{ forward_label }} <kbd>→</kbd></a>
+      <a class="button quiet" href="{{ root }}{{ forward }}" data-key="ArrowRight">{{ forward_label }} <kbd>→</kbd></a>
     {% elif stage_next %}
-      <a class="button" href="{{ root }}/t/{{ track.id }}/{{ stage_next.path }}" data-key="ArrowRight">Next: {{ stage_next.title }} <kbd>→</kbd></a>
+      <a class="button quiet" href="{{ root }}/t/{{ track.id }}/{{ stage_next.path }}" data-key="ArrowRight">Next: {{ stage_next.title }} <kbd>→</kbd></a>
     {% else %}
-      <span class="button is-off" aria-disabled="true">{{ forward_label }} <kbd>→</kbd></span>
+      <span class="button quiet is-off" aria-disabled="true">{{ forward_label }} <kbd>→</kbd></span>
     {% endif %}
   </nav>
 {% endmacro %}
 
+{# The top of a card: what it is, large (a deliverable such as "D4 Second
+   prototype" is split into its number and its stage), its short id, and
+   Back and Next in the top right. `note` goes after the id; badges given
+   with {% call %} go beside the title. #}
+{% macro card_head(item, back=none, forward=none, forward_label='Next', nav=true, note='') %}
+  {% set hw = item.homework or '' %}
+  {% set split = hw.split(' ', 1) if hw[:1] == 'D' and ' ' in hw and hw.split(' ', 1)[0][1:].isdigit() else none %}
+  <header class="deck__head">
+    <div class="deck__title">
+      <h2 class="deck__what">
+        {% if split %}<span class="deck__num">{{ split[0] }}</span>&nbsp;{{ split[1] }}{% else %}{{ hw }}{% endif %}
+        {% if item.project %}<span class="deck__project">{{ item.project | replace('_', ' ') }}</span>{% endif %}
+        {{ caller() if caller is defined }}
+      </h2>
+      <p class="deck__id"><span class="id">{{ item.token[:6] }}</span>{% if note %} · {{ note }}{% endif %}</p>
+    </div>
+    {% if nav %}{{ deck_nav(back, forward, forward_label) }}{% endif %}
+  </header>
+{% endmacro %}
+
 {# What a coder is shown of an item. The hash and submission id are not in the
    row at all (see ITEM_COLUMNS in repo.py), so they cannot be rendered here. #}
-{% macro show(item) %}
-  <p class="task">{{ item.project | replace('_', ' ') }} · {{ item.homework }}</p>
+{# `meta` off where card_head() already says the project and homework. #}
+{% macro show(item, meta=true) %}
+  {% if meta %}<p class="task">{{ item.project | replace('_', ' ') }} · {{ item.homework }}</p>{% endif %}
   {# In a list of cards the prompt stays folded; one card on its own gets prompt() at the top. #}
   {% set p = task_prompt(study.kind, item.project) %}
   {% if p %}
@@ -90,7 +115,7 @@
    source, `jots` ({part: text}) and `needs` (the sources that take one) put
    each part's jot box straight under it. #}
 {% macro texts(item, jots=none, needs=(), form=none, required=false, frozen=false) %}
-  {% if study.pages %}{{ deck_card(item) }}{% else %}
+  {% if study.pages %}{{ deck_card(item) }}{% elif study.kind == 'genai' %}{{ genai_sources(item, jots, needs, form, required, frozen) }}{% else %}
   {% for t in item.texts %}
     <figure class="item-text">
       <figcaption class="eyebrow">{{ t.part }}</figcaption>
@@ -153,6 +178,7 @@
 {# A study that takes a jot per source, laid out as the sources side by side:
    the diagram, then each written part, each with its jot straight under it. #}
 {% macro sources(item, jots, needs, form=none, required=false, frozen=false) %}
+  {% if study.kind == 'genai' %}{{ genai_sources(item, jots, needs, form, required, frozen) }}{% else %}
   {% set written = {} %}
   {% for t in item.texts %}{% set _ = written.update({t.part: t.text}) %}{% endfor %}
   <div class="sources">
@@ -166,6 +192,78 @@
       </section>
     {% endfor %}
   </div>
+  {% endif %}
+{% endmacro %}
+
+{# A genai card: what the student said they used, then their reflection
+   beside their chats, each with its jot under it when `jots` is given. A
+   student who handed in no chat, or used no AI, gets a line saying which. #}
+{% macro genai_sources(item, jots=none, needs=(), form=none, required=false, frozen=false) %}
+  {% set written = {} %}
+  {% for t in item.texts %}{% set _ = written.update({t.part: t.text}) %}{% endfor %}
+  {% set reported = (written.get('reported') or '') | lower %}
+  {% set chats = chat_view(written.get('chats')) %}
+  <p class="genai-report">
+    {% if reported == 'yes' %}<span class="badge badge--ai">Reported using AI</span>
+    {% elif reported == 'no' %}<span class="badge badge--noai">Reported no AI use</span>
+    {% else %}<span class="badge badge--warn">AI use not stated</span>{% endif %}
+    {% if written.get('tools') %}<span class="genai-report__fact">Named: <b>{{ written['tools'] }}</b></span>{% endif %}
+    <span class="genai-report__fact"><b>{{ chats | length }}</b> chat{{ '' if chats | length == 1 else 's' }} handed in</span>
+  </p>
+  <div class="sources sources--genai">
+    <section class="sourcecol" aria-label="The reflection">
+      <h2 class="eyebrow">reflection</h2>
+      {# A reflection cut from several files has a "From file n:" line before each passage (import_genai.py): shown as a heading. #}
+      {% if (written.get('reflection') or '').strip() %}<figure class="item-text"><blockquote>
+        {%- for line in written['reflection'].split('\n') -%}
+          {%- if line.startswith('From file ') and line.endswith(':') and line[10:-1].isdigit() %}<b class="passage">{{ line[:-1] }}</b>
+          {%- else %}{{ line }}{{ '\n' if not loop.last }}{% endif -%}
+        {%- endfor -%}
+      </blockquote></figure>
+      {% else %}<p class="chat-missing">No reflection found.</p>{% endif %}
+      {% if jots is not none and 'reflection' in needs %}{{ jot_box('reflection', jots.get('reflection', ''), form, required, frozen) }}{% endif %}
+    </section>
+    <section class="sourcecol sourcecol--chats" aria-label="The chats">
+      <h2 class="eyebrow">chats</h2>
+      {% if chats %}
+        <div class="chats">{% for c in chats %}{{ chat(c, loop.index, chats | length) }}{% endfor %}</div>
+      {% elif reported == 'yes' %}<p class="chat-missing">No chat handed in.</p>
+      {% else %}<p class="chat-missing">No chats: the student did not report using AI.</p>{% endif %}
+      {% if jots is not none and 'chats' in needs %}{{ jot_box('chats', jots.get('chats', ''), form, required, frozen) }}{% endif %}
+    </section>
+  </div>
+{% endmacro %}
+
+{# One conversation: who and how it was handed in, then the turns, the
+   student's on the right and the assistant's on the left. A chat that could
+   not be read, or only partly, says so at the top. #}
+{% macro chat(c, n, total) %}
+  {% set how = {'shared_link': 'shared link', 'private_link': 'private link', 'pasted': 'pasted', 'image': 'screenshot'} %}
+  <details class="chat" open>
+    <summary class="chat__head">
+      <b>Chat {{ n }}{% if total > 1 %} of {{ total }}{% endif %}</b>
+      <span>{{ c.platform or 'Tool not known' }}{% if c.model %} · {{ c.model }}{% endif %}</span>
+      <span>{{ c.turns | length }} turn{{ '' if c.turns | length == 1 else 's' }}{% if c.source %} · {{ how.get(c.source, c.source) }}{% endif %}</span>
+      {% if c.status == 'partial' %}<span class="badge badge--warn">incomplete</span>
+      {% elif c.status == 'unreadable' %}<span class="badge badge--stop">could not be read</span>{% endif %}
+    </summary>
+    {% if c.title %}<p class="chat__title">{{ c.title }}</p>{% endif %}
+    {% if c.problem %}<p class="chat__problem">{{ c.problem }}</p>{% endif %}
+    {% if c.turns %}
+      {# Unnamed checkboxes: they change only what is shown, never the form. #}
+      {% if c.turns | length > 4 %}<label class="chat__only"><input type="checkbox"> Only the student's turns</label>{% endif %}
+      <ol class="turns">
+        {% for t in c.turns %}
+          {% set long = t.text | length > 3000 %}
+          <li class="turn turn--{{ 'student' if t.role == 'user' else 'ai' }}{{ ' turn--long' if long }}{{ ' turn--runs-on' if t.role != 'user' and not t.run }}">
+            <p class="turn__who">{{ 'Student' if t.role == 'user' else (c.platform or 'Assistant') }}{% if t.run %}<span class="turn__run"> · {{ t.run }} {{ 'reply' if t.run == 1 else 'replies' }}</span>{% endif %}{% if t.note %} <span class="turn__note">· {{ t.note }}</span>{% endif %}</p>
+            <div class="turn__body">{{ t.html }}</div>
+            {% if long %}<label class="turn__more"><input type="checkbox"> Show the whole turn ({{ '{:,}'.format(t.text.split() | length) }} words)</label>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+  </details>
 {% endmacro %}
 
 {# One source's jot, under that source: its first letter puts the cursor in it.

@@ -11,9 +11,10 @@
   <form method="post" class="deck {{ 'deck--sources' if side_by_side else ('deck--photo' if study.has_image) }}">
     {% if mode == 'clean' %}<input type="hidden" name="mode" value="clean">{% endif %}
     <section class="deck__card submission">
-      <p class="deck__id"><span class="id">{{ item.token[:6] }}</span> · {{ item.project | replace('_', ' ') }} · {{ item.homework }}
+      {% call parts.card_head(item, back, forward, nav=mode != 'resolve') %}
         {% if mode == 'clean' %}<span class="badge badge--warn">needs cleaning</span>{% endif %}
-        {% if mode == 'resolve' %}<span class="badge badge--warn">{{ 'with the lead' if item.status == 'pii_hold' else item.status }}</span>{% endif %}</p>
+        {% if mode == 'resolve' %}<span class="badge badge--warn">{{ 'with the lead' if item.status == 'pii_hold' else item.status }}</span>{% endif %}
+      {% endcall %}
       {% if mode == 'resolve' and item.note %}<p class="note">{{ item.note }}</p>{% endif %}
       {% if item.raw_path and mode != 'read' %}
         {# The whole photo, to be turned and cropped. Everyone after sees only the crop. #}
@@ -42,7 +43,6 @@
 
     <section class="deck__play">
       {# Either side of this card, saved or not: a card passed by mistake is one key away. #}
-      {% if mode != 'resolve' %}{{ parts.deck_nav(back, forward) }}{% endif %}
       {# With a photo on the left, what the student wrote goes here on the right. #}
       {% if study.has_image and not side_by_side %}
         <div class="submission__texts">{{ parts.texts(item) }}</div>
