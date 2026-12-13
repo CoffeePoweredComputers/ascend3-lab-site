@@ -1,6 +1,6 @@
 """The dashboard's small mountain: each study's trail, drawn on the lab's peak."""
 
-from annotate import db, main, repo, seed
+from annotate import db, importer, main, repo, seed
 from annotate.auth import User
 
 from conftest import LEAD
@@ -60,3 +60,25 @@ def test_the_dashboard_draws_a_mountain_on_every_card(client):
     assert page.count('<svg class="peak"') == page.count('class="card track"') >= 1
     assert 'class="peak__rock"' in page and "pk__name" in page and ">Export</text>" in page
     assert "style=" not in page and "data:" not in page
+
+
+def test_the_ring_is_on_the_teams_stage_even_before_you_start():
+    # Onboarding not done for you (not started), but the team has finished stages 1-3.
+    stages = rows(9, done=4)
+    stages[0] = {**stages[0], "done": False, "part": 0.0}
+    here = [m["title"] for m in main.peak(stages, "trail-1")["marks"] if m["here"]]
+    assert here == ["Stage 4"]
+    assert [m["title"] for m in main.peak(rows(9), "trail-1")["marks"] if m["here"]] == ["Stage 0"]
+
+
+def test_a_long_list_of_studies_gets_a_box_to_find_one(client, data_dir):
+    page = client.get("/", headers=LEAD).text
+    cards = page.count('class="card track"')
+    assert ('data-find-cards="tracks"' in page) == (cards > 5)
+    with db.db() as conn:
+        for n in range(6):
+            _, tid = importer.ensure_dataset(conn, f"extra{n}", f"Extra study {n}", "ethics")
+            repo.add_roster(conn, tid, "lead@example.edu", "lead")
+    page = client.get("/", headers=LEAD).text
+    assert 'data-find-cards="tracks"' in page and 'data-find="extra study 0 ethics"' in page
+    assert 'class="find-none" hidden' in page

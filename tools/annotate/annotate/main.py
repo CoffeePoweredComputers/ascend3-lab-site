@@ -505,7 +505,6 @@ def peak(rows, seed):
         reach.append(reach[-1] + length)
         samples_all.append(seg)
 
-    here = next((s for s in rows if not s["done"]), rows[-1])
     mine = gain(rows)
     whole, part = int(mine), mine - int(mine)
     climbed = reach[whole] + part * (reach[min(whole + 1, n - 1)] - reach[whole])
@@ -519,6 +518,11 @@ def peak(rows, seed):
                 you = (x0 + (x1 - x0) * want / d, y0 + (y1 - y0) * want / d) if d else (x0, y0)
                 break
             want -= d
+    # The ring marks where the team is: the first stage after the last one
+    # finished. Someone who has not pressed Start yet still sees the team's
+    # stage ringed, not the trailhead under stages already done.
+    last = max((i for i, s in enumerate(rows) if s["done"]), default=-1)
+    here = next((s for s in rows[last + 1:] if not s["done"]), rows[-1])
     marks = [{"x": round(x, 1), "y": round(y, 1), "label_x": round(_edge(PEAK_RIGHT, y) + 9, 1),
               "title": s["title"], "done": s["done"], "here": s is here and not s["done"], "locked": s["locked"]}
              for s, (x, y) in zip(rows, pts)]

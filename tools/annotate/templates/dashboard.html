@@ -4,12 +4,17 @@
     <p class="eyebrow">Annotation bench</p>
     <h1>Your hikes</h1>
 
-    <div class="tracks">
+    {# With many studies, a box filters the cards by title and kind as you type. #}
+    {% if cards | length > 5 %}
+      <label class="picker__find find-study" data-key="/"><kbd>/</kbd><input type="search" data-find-cards="tracks" placeholder="Find a study by title or kind" aria-label="Find a study" autocomplete="off"></label>
+    {% endif %}
+    <div class="tracks" id="tracks">
+      <p class="find-none" hidden>No study matches.</p>
       {% for card in cards %}
         {% set t = card.track %}
         {% set next = card.stages | rejectattr('done') | first %}
         {# The title's link covers the whole card, so the peak can be a link of its own. #}
-        <div class="card track">
+        <div class="card track" data-find="{{ t.dataset_title | lower }} {{ t.dataset_kind }}">
           <div class="track__body">
             <a class="track__title" href="{{ root }}/t/{{ t.id }}/{{ next.path if next else 'items' }}" {% if loop.first %}data-key="Enter"{% endif %}>{{ t.dataset_title }}</a>
             <span class="steps" role="img" aria-label="{{ card.stages | selectattr('done') | list | length }} of {{ card.stages | length }} waypoints reached">

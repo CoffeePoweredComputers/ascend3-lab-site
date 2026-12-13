@@ -536,6 +536,13 @@ label.choice { margin: 0; font-weight: 500; }
 /* Open coding: your codes and the candidates as a table, one row each, with a search box over it. It scrolls in its own box so the buttons stay in reach. */
 .picker__find { display: flex; align-items: center; margin: 0 0 0.5rem; }
 .picker__find input[type="search"] { flex: 1; max-width: none; margin: 0; }
+::placeholder { color: var(--text-muted); opacity: 1; }  /* never the browser's gray */
+.find-study { margin: 1.25rem 0 0; }
+.find-none { margin: 0; color: var(--text-muted); }
+.track[hidden] { display: none; }
+/* Wide screens: two hike cards to a row, so a long list is half the scrolling.
+   The page widens for it: in the usual 68rem a card is too narrow for its mountain. */
+@media (min-width: 1500px) { main:has(.tracks) { max-width: 92rem; } .narrow:has(> .tracks) { max-width: none; } .tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .find-study { max-width: 44rem; } }
 .picker { max-height: 22rem; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
 label.picker__row {
   display: grid; grid-template-columns: auto minmax(7rem, 2fr) 3fr; align-items: baseline; column-gap: 0.5rem;
