@@ -79,7 +79,7 @@
         <form method="post" action="{{ root }}/t/{{ track.id }}/batches" class="stack">
           <input type="hidden" name="kind" value="starter">
           <input type="hidden" name="title" value="Open coding">
-          <label>Cards <small>the same ones for all {{ members }} of you · {{ unused }} kept · calibration rounds need cards this deck has not used</small>
+          <label>Cards <small>the same ones for all {{ members }} of you · {{ unused }} kept{% if not study.rounds_unread %} · calibration rounds need cards this deck has not used{% endif %}</small>
             <input name="n_items" type="number" min="1" max="200" value="{{ [40, unused] | min }}" required>
           </label>
           <button>Deal</button>

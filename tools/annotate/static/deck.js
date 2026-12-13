@@ -76,8 +76,109 @@
   // Has anything on this card been changed and not saved? A box with no name
   // is not sent, so typing in it changes nothing.
   let dirty = false;
-  document.addEventListener('input', (event) => { if (event.target.form && event.target.name) dirty = true; });
+  let dirtyForm = null;  // the form the unsaved typing belongs to
+  let dirtyBox = null;   // and the box it was typed in, where Stay puts the cursor back
+  document.addEventListener('input', (event) => {
+    if (event.target.form && event.target.name) { dirty = true; dirtyForm = event.target.form; dirtyBox = event.target; }
+  });
   document.addEventListener('submit', () => { dirty = false; });
+
+  // One message at a time, fixed at the foot of the page. Given `ms`, it is
+  // fleeting: it goes after that long, or at the next thing typed. Without,
+  // it stays until replaced.
+  let noteTimer = 0;
+  const say = (text, ms) => {
+    let note = document.querySelector('.leave-note');
+    if (!note) {
+      note = document.createElement('p');
+      note.className = 'flash flash--error leave-note';
+      note.setAttribute('role', 'alert');
+      document.body.append(note);
+    }
+    note.textContent = text;
+    note.dataset.fleeting = ms ? 'yes' : '';
+    clearTimeout(noteTimer);
+    if (ms) noteTimer = setTimeout(() => note.remove(), ms);
+  };
+  document.addEventListener('input', () => {
+    const note = document.querySelector('.leave-note[data-fleeting="yes"]');
+    if (note) { clearTimeout(noteTimer); note.remove(); }
+  });
+
+  // Leaving a page with unsaved typing asks first, on every page of the bench:
+  // a link (Back, Next, the trail, Esc) opens this dialog, and closing or
+  // reloading the tab gets the browser's own warning. Stay is the default.
+  let leaveDialog = null;
+  const stay = () => {
+    leaveDialog.close();
+    if (dirtyBox && dirtyBox.isConnected) dirtyBox.focus({ preventScroll: true });
+  };
+  const askToLeave = (go) => {
+    if (!leaveDialog) {
+      leaveDialog = document.createElement('dialog');
+      leaveDialog.className = 'leave';
+      leaveDialog.setAttribute('aria-labelledby', 'leave-title');
+      leaveDialog.innerHTML = '<h2 id="leave-title">Leave without saving?</h2>'
+        + '<p>You have typed something here that is not saved yet.</p>'
+        + '<div class="leave__actions">'
+        + '<button type="button" class="quiet" data-act="stay">Stay</button>'
+        + '<button type="button" class="leave__save" data-act="save"></button>'
+        + '<button type="button" class="leave__go" data-act="leave">Leave without saving</button></div>';
+      document.body.append(leaveDialog);
+      // Stay, Esc and a click on the dark backdrop all close it and put the
+      // cursor back in the box with the typing. Esc is handled here rather
+      // than left to the browser, so the focus goes there and not to the link, and
+      // it stops here: the page's own Esc link must not see it once this is shut.
+      leaveDialog.addEventListener('click', (event) => { if (event.target === leaveDialog) stay(); });
+      leaveDialog.addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); stay(); } });
+    }
+    // form.elements, not querySelector: the button can be outside the form, tied to it by form="…".
+    const save = dirtyForm && [...dirtyForm.elements].find((el) => el.dataset.key === 'Enter' && !el.disabled);
+    const saveButton = leaveDialog.querySelector('[data-act="save"]');
+    saveButton.hidden = !save;
+    // The save button's own words, without its key: "Save and next", "Save jots".
+    const words = save && [...(save.querySelector('b') || save).childNodes].filter((n) => n.nodeName !== 'KBD').map((n) => n.textContent).join('').trim();
+    if (save) saveButton.textContent = words || 'Save';
+    saveButton.onclick = () => { leaveDialog.close(); save.click(); };
+    leaveDialog.querySelector('[data-act="stay"]').onclick = stay;
+    leaveDialog.querySelector('[data-act="leave"]').onclick = () => { dirty = false; leaveDialog.close(); go(); };
+    leaveDialog.showModal();
+    leaveDialog.querySelector('[data-act="stay"]').focus();
+  };
+  document.addEventListener('click', (event) => {
+    if (!dirty || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest && event.target.closest('a[href]');
+    if (!link || link.target === '_blank' || link.hasAttribute('download') || link.closest('dialog')) return;
+    const href = link.getAttribute('href');
+    if (href.startsWith('#') || new URL(link.href, location.href).origin !== location.origin) return;
+    event.preventDefault();
+    askToLeave(() => { location.href = link.href; });
+  }, true);
+  window.addEventListener('beforeunload', (event) => {
+    if (dirty) { event.preventDefault(); event.returnValue = ''; }
+  });
+
+  // Saving with a required jot left empty: the browser would only focus the
+  // box, which can be off screen below a long chat, and seem to do nothing.
+  // Bring the box into view, mark it, and say what is missing. Flag and
+  // exclude buttons skip validation (formnovalidate), so they never get here.
+  let checking = false;  // one save fires `invalid` on every empty box; only the first counts
+  document.addEventListener('invalid', (event) => {
+    const box = event.target;
+    const jot = /^jot(_|$)/.test(box.name || '');
+    if (checking) { if (jot) event.preventDefault(); return; }
+    checking = true;
+    setTimeout(() => { checking = false; });
+    if (!jot) return;  // any other field keeps the browser's own message
+    event.preventDefault();  // our message stands in for the browser's bubble
+    const part = box.name === 'jot' ? 'card' : box.name.slice(4).replace(/_/g, ' ');
+    const marked = [box, box.closest('label')].filter(Boolean);
+    marked.forEach((el) => el.classList.add('is-missing'));
+    box.addEventListener('input', () => marked.forEach((el) => el.classList.remove('is-missing')), { once: true });
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.focus({ preventScroll: true });
+    say(`Write a jot on the ${part} before saving, or flag the card with X.`, 6000);
+  }, true);
 
   // A deck of slides: one shown big over a strip of them all. A click on the
   // strip, or the , and . buttons, changes which one is shown. `turn` is kept
@@ -200,7 +301,8 @@
 
   document.addEventListener('keydown', (event) => {
     // The enlarged diagram has its own keys; nothing goes to the card behind it.
-    if (document.querySelector('dialog.zoomed[open]')) return;
+    // A dialog that is open (the enlarged picture, Leave without saving) has its own keys.
+    if (document.querySelector('dialog[open]')) return;
     const active = document.activeElement;
     // Ctrl+Enter from a text box is the card's main button.
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && typing(active) && active.form) {
@@ -223,8 +325,7 @@
     event.preventDefault();
     // A key on a label puts the cursor in its box.
     if (target.tagName === 'LABEL' && target.control) { target.control.focus(); return; }
-    // A key never walks away from a card with unsaved changes on it.
-    if (target.tagName === 'A' && dirty && target.target !== '_blank') return;
+    // A key on a link is a click, so unsaved typing gets the same dialog.
     target.click();
   });
 })();

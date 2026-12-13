@@ -6,6 +6,7 @@
   <title>{% block title %}Annotation bench{% endblock %}</title>
   <script src="{{ root }}/static/theme.js"></script>
   <link rel="stylesheet" href="{{ root }}/static/app.css">
+  {% if study and study.kind == 'genai' %}<link rel="stylesheet" href="{{ root }}/static/genai.css">{% endif %}
   {% block head %}{% endblock %}
 </head>
 {% macro peak_link(p) -%}
@@ -156,5 +157,6 @@
     </footer>
   {% endif %}
   <script src="{{ root }}/static/deck.js"></script>
+  {% if study and study.kind == 'genai' %}<script src="{{ root }}/static/genai.js"></script>{% endif %}
 </body>
 </html>

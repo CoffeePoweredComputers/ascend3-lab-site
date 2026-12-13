@@ -1,0 +1,56 @@
+/* The genai card's resizable split and openable reply runs (genai.js). */
+
+/* The line between the reflection and the chats, on a wide screen. */
+.split-handle { display: none; }
+@media (min-width: 1000px) {
+  .sources--genai { grid-template-columns: minmax(14rem, calc(var(--split, 0.4) * 100%)) 0.9rem minmax(16rem, 1fr); column-gap: 0.2rem; }
+  .split-handle { display: block; position: relative; align-self: stretch; cursor: col-resize; touch-action: none; border-radius: 9999px; outline-offset: -2px; }
+  .split-handle::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 3.5rem; transform: translate(-50%, -50%);
+    border-radius: 9999px; background: var(--border); transition: height 0.15s, background 0.15s;
+  }
+  .split-handle:hover::after, .split-handle:focus-visible::after, .is-resizing > .split-handle::after { height: 6rem; background: var(--primary); }
+  .sources--genai.is-resizing { cursor: col-resize; user-select: none; }
+}
+
+/* A run of replies, with only the student's turns shown: a line that opens. */
+.chat:has(.chat__only input:checked) .turn--ai:not(.turn--runs-on) > .turn__who { cursor: pointer; user-select: none; }
+.chat:has(.chat__only input:checked) .turn--ai:not(.turn--runs-on) > .turn__who::before { content: "▸ "; color: var(--primary); }
+.chat:has(.chat__only input:checked) .turn--ai.is-open:not(.turn--runs-on) > .turn__who::before { content: "▾ "; }
+.chat:has(.chat__only input:checked) .turn--ai > .turn__who:hover { color: var(--primary); }
+.chat:has(.chat__only input:checked) .turn--ai.is-open { padding-block: 0.5rem; }
+.chat:has(.chat__only input:checked) .turn--ai.is-open > .turn__body { display: block; }
+.chat:has(.chat__only input:checked) .turn--ai.is-open > .turn__more { display: inline-flex; }
+.chat:has(.chat__only input:checked) .turn--runs-on.is-open { display: list-item; }
+
+/* The bar under the split view: drag it to make the view taller or shorter. */
+.height-handle { display: none; }
+@media (min-width: 1000px) {
+  .height-handle { display: block; position: relative; height: 0.9rem; margin: 0.15rem 0 0.35rem; cursor: row-resize; touch-action: none; border-radius: 9999px; outline-offset: -2px; }
+  .height-handle::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 3.5rem; height: 4px; transform: translate(-50%, -50%);
+    border-radius: 9999px; background: var(--border); transition: width 0.15s, background 0.15s;
+  }
+  .height-handle:hover::after, .height-handle:focus-visible::after, .is-resizing-height + .height-handle::after { width: 6rem; background: var(--primary); }
+  .sources--genai.is-resizing-height { user-select: none; }
+}
+
+/* Pop out: the button in the chats header, the note left in the card, and the window itself. */
+.sourcecol--chats > h2 { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.popout-button { margin: 0; padding: 0.15rem 0.6rem; font-family: var(--font-body); font-size: 0.8rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.chats-away { display: none; }
+.chats-popped .sourcecol--chats .chats { display: none; }
+.chats-popped .chats-away {
+  display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem;
+  padding: 1.5rem; text-align: center; color: var(--text); border: 1px dashed var(--border); border-radius: var(--radius-md);
+}
+.chats-popped .chats-away p { margin: 0; }
+.chats-popped .popout-button { display: none; }
+body.popout { margin: 0; padding: 1rem 1.25rem 2rem; background: var(--surface-page); color: var(--text); }
+.popout__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0 0 1rem; }
+.popout__head button { margin: 0; }
+.popout .chats { max-height: none; overflow: visible; }
+/* With the chats in their own window, the reflection takes the room. */
+@media (min-width: 1000px) {
+  .sources--genai.chats-popped { grid-template-columns: minmax(0, 1fr) 0.9rem minmax(14rem, 22rem) !important; }
+}

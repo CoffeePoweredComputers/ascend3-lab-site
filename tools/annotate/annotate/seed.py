@@ -13,6 +13,10 @@ directory first.
 With --projects there is a third, "projects-demo": eight invented team
 project submissions, each a few drawn slides (one is only a repository), with
 the same three people on it and the team at the trailhead.
+
+With --genai, "genai-demo": seven invented reflections on AI use, with chats
+that read, one that only partly did, one that did not, and students who
+handed in no chat or used no AI. The team is on the reading.
 """
 
 from __future__ import annotations
@@ -222,6 +226,215 @@ def projects() -> bool:
     return True
 
 
+CODE_ANSWER = """You're getting `NullPointerException` because `current.next` is read after `current` has
+already become `null` on the last pass. Check `current` itself in the loop condition:
+
+```java
+public boolean contains(T item) {
+    Node<T> current = head;
+    while (current != null) {
+        if (current.data.equals(item)) {
+            return true;
+        }
+        current = current.next;
+    }
+    return false;
+}
+```
+
+Two things to test:
+
+1. an empty list (`head == null`)
+2. the item in the **last** node"""
+
+PLAN_ANSWER = """## A plan for the scope document
+
+| Section | What to write |
+| --- | --- |
+| Problem | Who has it and why it matters |
+| Users | Two or three kinds of user |
+| Must have | The three features you will build first |
+
+### Choosing *exceeds* goals
+
+Pick one stretch feature per person, such as saving the board to a file. <b>Keep it small.</b>"""
+
+# (deliverable, reported, tools, reflection, chats): an invented card of each kind.
+GENAI = [
+    ("D3 First prototype", "Yes", "ChatGPT",
+     "I used ChatGPT when my contains method kept crashing. It explained the null check and I rewrote the loop myself. I tested it after with an empty list.",
+     [{"title": "Linked list contains crashes", "platform": "ChatGPT", "model": "gpt-6", "source": "shared_link", "status": "complete", "problem": "",
+       "turns": [{"role": "user", "text": "my contains method throws a null pointer on the last node, here is the loop\n\n    while (current.next != null)"},
+                 {"role": "assistant", "text": CODE_ANSWER},
+                 {"role": "user", "text": "ok that worked, why does the empty list case matter"},
+                 {"role": "assistant", "text": "With an empty list `head` is `null`, so the loop body never runs and the method returns `false` straight away, which is right."}]}]),
+    ("D2 Specification", "Yes", "Claude, Gemini",
+     "Claude helped me word the user stories. I tried Gemini for the UML but it did not understand our classes so I drew it by hand.",
+     [{"title": "User stories for a game", "platform": "Claude", "model": "", "source": "pasted", "status": "complete", "problem": "",
+       "turns": [{"role": "user", "text": "turn these into user stories: save game, undo, two players"},
+                 {"role": "assistant", "text": "- As a player, I want to **save** the game so I can finish it later.\n- As a player, I want to **undo** my last move.\n- As two players, we want to take turns on one screen."}]},
+      {"title": "", "platform": "Gemini", "model": "3.8 Flash", "source": "image", "status": "partial", "problem": "only the student's side could be read from the screenshot",
+       "turns": [{"role": "user", "text": "draw a uml diagram for a Board, Piece and Player class"}]}]),
+    ("D1 Scope", "Yes", "Claude",
+     "I asked Claude to help me understand what an exceeds goal was supposed to be.",
+     [{"title": "", "platform": "Claude", "model": "", "source": "shared_link", "status": "unreadable",
+       "problem": "login required (the chat was shared only inside the student's account)", "turns": []}]),
+    ("D4 Second prototype and tests", "Yes", "Copilot",
+     "I used Copilot in the editor to fill in some of the test methods. I did not save the chats because it was autocomplete.",
+     []),
+    ("D5 Final build", "No", "",
+     "We did not use AI for the final build. Most of the work was fixing bugs our tests found and we did that as a team.",
+     []),
+    ("D1 Scope", "Yes", "ChatGPT",
+     "ChatGPT gave me a table for planning the scope doc. I changed most of it because our project is smaller.",
+     [{"title": "Scope document plan", "platform": "ChatGPT", "model": "gpt-6-thinking", "source": "shared_link", "status": "complete", "problem": "",
+       "turns": [{"role": "user", "text": "how should i plan a scope doc for a java project, we have to say what exceeds means"},
+                 {"role": "assistant", "text": PLAN_ANSWER}]}]),
+    ("D2 Specification", "No", "", "No AI.", []),
+]
+
+
+# Cards that stress the page the way the real chats do: long agent runs,
+# wide tables, long unbroken lines, nested lists, several reflection passages,
+# a chat that starts with the assistant, emoji and non-Latin scripts. All invented.
+def _agent_reply(n: int) -> str:
+    """A long assistant turn in the shapes models write: headings, bold,
+    lists, a table, a java fence, unfenced indented code, a rule, a quote."""
+    steps = "\n".join(f"{k}. **Step {k}.** Read `Board.java` again and check the {w} before moving on."
+                      for k, w in enumerate(("constructor", "bounds check", "undo stack", "save format", "tests"), 1))
+    body = "\n".join(f"        board.place(piece{k}, {k}, {k + 1});" for k in range(8))
+    rows = "\n".join(f"| `test{k}` | {'pass' if k % 3 else 'fail'} | {k * 7} ms | moved a piece off the edge on row {k} |" for k in range(6))
+    para = ("The agent opened the file, ran the tests, and changed only the lines it needed to. "
+            "It kept the public methods the same so the rest of the team's code still compiles. ") * (2 + (n % 5) * 3)
+    return f"""## Pass {n}: what I changed
+
+{para}
+
+### Plan
+
+{steps}
+
+---
+
+### Code
+
+```java
+public void undo() {{
+    if (history.isEmpty()) {{
+        throw new IllegalStateException("nothing to undo on turn " + turn);
+    }}
+    Move last = history.pop();
+    grid[last.row()][last.col()] = null;
+    turn--;
+}}
+```
+
+The old version, as it was in the file:
+
+    public void undo() {{
+        Move last = history.pop();
+{body}
+    }}
+
+| Test | Result | Time | Note |
+| --- | --- | --- | --- |
+{rows}
+
+> Running `./gradlew test` again: {5 - n % 3} of 6 pass.
+
+- **Done:** undo, bounds
+  - checked against the spec
+    - and the two edge cases in the brief
+- **Next:** save format"""
+
+
+def _agent_chat() -> dict:
+    turns = [{"role": "user", "text": "fix the failing tests in Board and dont change the public methods"}]
+    for n in range(1, 40):
+        if n % 9 == 0:
+            turns.append({"role": "user", "text": "keep going, but explain the undo change in plain words first"})
+        elif n % 4 == 0:
+            turns.append({"role": "assistant", "text": f"Running tests ({n})..."})
+        else:
+            turns.append({"role": "assistant", "text": _agent_reply(n)})
+    return {"title": "Agent session in the editor: fix Board tests, keep the public API, then write the save format",
+            "platform": "Claude Code", "model": "agent mode, long context preview build 2026-11", "source": "pasted",
+            "status": "complete", "problem": "", "turns": turns}
+
+
+WIDE_TABLE = "| " + " | ".join(f"Column {k}" for k in range(1, 15)) + " |\n|" + " --- |" * 14 + "\n" + "\n".join(
+    "| " + " | ".join(f"row {r} value {k}" for k in range(1, 15)) + " |" for r in range(1, 5))
+LONG_URL = "https://docs.example.org/" + "/".join(f"segment-{k}-of-a-very-long-path" for k in range(12)) + "?query=" + "x" * 120
+NESTED = """Here is how the classes fit:
+
+- **Game**
+  - holds a `Board`
+    - which holds `Piece[][]`
+      - each `Piece` knows its `Player`
+  - holds two `Player`s
+1. Start with `Board`
+   1. write the constructor
+   2. then `place`
+2. Then `Game`"""
+REFLECTION_PASSAGES = "\n\n".join(
+    f"From file {k}:\n" + " ".join(
+        f"In part {k} we used the assistant to {verb}, and then checked what it said against the slides and our tests."
+        for verb in ("explain an error", "sketch a class diagram", "write a first test", "suggest names", "review a loop", "shorten a method"))
+    for k in range(1, 5))
+
+GENAI += [
+    ("D3 First prototype", "Yes", "Claude Code, ChatGPT",
+     "We let an agent run in the editor to fix our failing tests. It went on for a long time and I mostly read what it did.",
+     [_agent_chat(),
+      {"title": "", "platform": "ChatGPT", "model": "", "source": "private_link", "status": "partial",
+       "problem": "the link needed a login; only the first page of the chat was saved", "turns": [
+           {"role": "user", "text": "what does IllegalStateException mean"},
+           {"role": "assistant", "text": "It means a method was called when the object was not ready for it."}]}]),
+    ("D2 Specification", "Yes", "ChatGPT",
+     REFLECTION_PASSAGES,
+     [{"title": "Comparing designs", "platform": "ChatGPT", "model": "gpt-6", "source": "shared_link", "status": "complete", "problem": "",
+       "turns": [{"role": "user", "text": "compare our three designs in one table, every column we discussed"},
+                 {"role": "assistant", "text": WIDE_TABLE},
+                 {"role": "user", "text": f"the guide is at {LONG_URL}"},
+                 {"role": "assistant", "text": NESTED + "\n\n" + "averyveryverylongidentifierwithoutanybreaks" * 6},
+                 {"role": "user", "text": "ok"},
+                 {"role": "assistant", "text": "Good luck with the specification."}]}]),
+    ("D4 Second prototype and tests", "Yes", "Gemini, DeepSeek",
+     "I asked in my first language when I got stuck, then in English. 我用它来解释错误信息。Я проверял ответы сам. 🙂",
+     [{"title": "Explicación del error 🐞 — エラーの説明", "platform": "Gemini", "model": "3.8 Pro", "source": "shared_link", "status": "complete", "problem": "",
+       "turns": [{"role": "assistant", "text": "Hi! 👋 How can I help with your code today?"},
+                 {"role": "user", "text": "为什么我的测试失败了？ assertEquals(3, board.count())"},
+                 {"role": "assistant", "text": "**原因：** `count()` 在放置之前被调用。\n\n- Проверьте порядок вызовов.\n- 確認してください ✅", "note": "markup from the chat page removed"},
+                 {"role": "user", "text": "شكرا 🙏"}]},
+      {"title": "", "platform": "DeepSeek", "model": "", "source": "pasted", "status": "complete", "problem": "",
+       "turns": [{"role": "user", "text": "short question"}, {"role": "assistant", "text": "Short answer."}]},
+      {"title": "", "platform": "", "model": "", "source": "image", "status": "complete", "problem": "",
+       "turns": [{"role": "user", "text": "screenshot of a question about loops"}]}]),
+]
+
+
+def genai() -> bool:
+    """The synthetic genai study, with its team already on the reading. Returns
+    False if it was already there."""
+    db.init()
+    study = studies.get("genai")
+    with db.db() as conn:
+        if conn.execute("SELECT 1 FROM dataset WHERE slug = 'genai-demo'").fetchone():
+            return False
+        dataset_id, track_id = importer.ensure_dataset(conn, "genai-demo", "AI use in a team project (synthetic)", "genai")
+        for n, (homework, reported, tools, reflection, chats) in enumerate(GENAI):
+            source_id = importer.ensure_source(conn, dataset_id, (f"S{n:03d}", homework, "Project_3"))
+            parts = [("reported", reported, False), ("tools", tools, False), ("reflection", reflection, False)]
+            if chats:
+                parts.append(("chats", json.dumps(chats), False))
+            importer.add_item(conn, track_id, source_id, "genai-demo", study, None, parts)
+        for email, role in PEOPLE:
+            repo.add_roster(conn, track_id, email, role)
+            repo.start(conn, dataset_id, email)
+        conn.execute("INSERT INTO stage_done (track_id, stage, done_by, done_at) VALUES (?, 0, 'seed', ?)", (track_id, repo.now()))
+    return True
+
+
 def _team_and_codebook(conn, track_id: int, study: studies.Study, codebook) -> None:
     for email, role in PEOPLE:
         repo.add_roster(conn, track_id, email, role)
@@ -253,3 +466,5 @@ if __name__ == "__main__":
     print("Seeded the demo dataset." if run() else "The demo dataset is already there.")
     if "--projects" in sys.argv:
         print("Seeded the projects study." if projects() else "The projects study is already there.")
+    if "--genai" in sys.argv:
+        print("Seeded the genai study." if genai() else "The genai study is already there.")

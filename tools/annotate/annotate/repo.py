@@ -148,6 +148,27 @@ def set_roster(conn: sqlite3.Connection, track_id: int, roster_id: int, role: st
     )
     if locked and before and before["active"] and not active:
         divide_cleaning(conn, track_id)  # their photos go to the people still on the team
+        _hand_on(conn, track_id, roster_id)
+
+
+def _hand_on(conn: sqlite3.Connection, track_id: int, roster_id: int) -> None:
+    """Someone taken off the team while the final pass is open: the cards they
+    had not coded go to the people still on it. A doubled card the other
+    person still holds is left to them alone."""
+    deck = production(conn, track_id)
+    if not deck or deck["status"] != "open":
+        return
+    undone = [r["item_id"] for r in conn.execute(
+        "SELECT item_id FROM assignment WHERE batch_id = ? AND roster_id = ? AND done_at IS NULL", (deck["id"], roster_id)
+    )]
+    conn.execute(
+        "DELETE FROM annotation WHERE assignment_id IN"
+        " (SELECT id FROM assignment WHERE batch_id = ? AND roster_id = ? AND done_at IS NULL)",
+        (deck["id"], roster_id),
+    )
+    conn.execute("DELETE FROM assignment WHERE batch_id = ? AND roster_id = ? AND done_at IS NULL", (deck["id"], roster_id))
+    for item_id in undone:
+        _into_final_pass(conn, track_id, item_id)
 
 
 def leads_whole_dataset(conn: sqlite3.Connection, dataset_id: int, email: str) -> bool:
@@ -183,11 +204,13 @@ def start(conn: sqlite3.Connection, dataset_id: int, email: str) -> None:
 
 def triage_counts(conn: sqlite3.Connection, track_id: int, reading: bool = False) -> dict[str, int]:
     """How many items are in each status. With `reading`, only the items of
-    the reading pass: one loaded only to be coded is not read or jotted."""
+    the reading pass: one loaded only to be coded is not read or jotted, but
+    once flagged from a deck it waits for the lead like any other."""
     counts = dict.fromkeys(STATUSES, 0)
+    only = " AND (i.coding_only = 0 OR st.status IN ('pii_hold', 'excluded'))" if reading else ""
     for row in conn.execute(
         "SELECT st.status, COUNT(*) AS n FROM item i JOIN item_state st ON st.item_id = i.id"
-        f" WHERE i.track_id = ?{' AND i.coding_only = 0' if reading else ''} GROUP BY st.status",
+        f" WHERE i.track_id = ?{only} GROUP BY st.status",
         (track_id,),
     ):
         counts[row["status"]] = row["n"]
@@ -245,12 +268,18 @@ def cleaning_left(conn: sqlite3.Connection, track_id: int) -> dict[int, int]:
     )}
 
 
-def left_out(conn: sqlite3.Connection, track_id: int) -> tuple[int, ...]:
-    """The stages this track's kind of study does not go through."""
+def study_of(conn: sqlite3.Connection, track_id: int) -> Optional[studies.Study]:
+    """The kind of study this track belongs to."""
     row = conn.execute(
         "SELECT d.kind FROM track t JOIN dataset d ON d.id = t.dataset_id WHERE t.id = ?", (track_id,)
     ).fetchone()
-    return studies.get(row["kind"]).no_stages if row else ()
+    return studies.get(row["kind"]) if row else None
+
+
+def left_out(conn: sqlite3.Connection, track_id: int) -> tuple[int, ...]:
+    """The stages this track's kind of study does not go through."""
+    study = study_of(conn, track_id)
+    return study.no_stages if study else ()
 
 
 def team_stages(conn: sqlite3.Connection, track_id: int) -> tuple[int, ...]:
@@ -401,6 +430,8 @@ def save_triage(
     )
     if status != "cleared":
         _pull_from_open_batches(conn, item["id"])
+    elif item["status"] != "cleared":
+        _into_final_pass(conn, item["track_id"], item["id"])
     return status
 
 
@@ -418,6 +449,28 @@ def _pull_from_open_batches(conn: sqlite3.Connection, item_id: int) -> None:
         (item_id,),
     )
     conn.execute(f"DELETE FROM assignment WHERE item_id = ? AND batch_id IN ({open_batches})", (item_id,))
+
+
+def _into_final_pass(conn: sqlite3.Connection, track_id: int, item_id: int) -> None:
+    """A card kept while the final pass is open goes to whoever still on that
+    deck has the fewest cards left. Their submit is undone, so the deck waits
+    for them to code it."""
+    deck = production(conn, track_id)
+    if not deck or deck["status"] != "open":
+        return
+    if conn.execute("SELECT 1 FROM assignment WHERE batch_id = ? AND item_id = ?", (deck["id"], item_id)).fetchone():
+        return
+    coder = conn.execute(
+        "SELECT bc.roster_id FROM batch_coder bc JOIN roster r ON r.id = bc.roster_id AND r.active = 1"
+        " WHERE bc.batch_id = ?"
+        " ORDER BY (SELECT COUNT(*) FROM assignment a WHERE a.batch_id = bc.batch_id AND a.roster_id = bc.roster_id"
+        "           AND a.done_at IS NULL), r.coder_code LIMIT 1",
+        (deck["id"],),
+    ).fetchone()
+    if not coder:
+        return
+    conn.execute("INSERT INTO assignment (batch_id, item_id, roster_id) VALUES (?, ?, ?)", (deck["id"], item_id, coder["roster_id"]))
+    conn.execute("UPDATE batch_coder SET submitted_at = NULL WHERE batch_id = ? AND roster_id = ?", (deck["id"], coder["roster_id"]))
 
 
 PASS = ("untriaged", "cleared")  # what a person's own pass goes through
@@ -1387,19 +1440,30 @@ def batch_coders(conn: sqlite3.Connection, batch_id: int) -> list[sqlite3.Row]:
     ).fetchall()
 
 
-def unused_cleared(conn: sqlite3.Connection, track_id: int) -> list[int]:
+def unused_cleared(conn: sqlite3.Connection, track_id: int, unread: bool = False) -> list[int]:
     """Cleared items no batch has used: what a new batch can draw from. An
-    item loaded only to be coded waits for the final pass."""
+    item loaded only to be coded waits for the final pass, unless `unread`
+    asks for those instead."""
     return [
         r["id"]
         for r in conn.execute(
             "SELECT i.id FROM item i JOIN item_state st ON st.item_id = i.id"
-            " WHERE i.track_id = ? AND st.status = 'cleared' AND i.coding_only = 0"
+            " WHERE i.track_id = ? AND st.status = 'cleared' AND i.coding_only = ?"
             " AND i.id NOT IN (SELECT a.item_id FROM assignment a JOIN batch b ON b.id = a.batch_id"
             "                  WHERE b.track_id = ?)",
-            (track_id, track_id),
+            (track_id, int(unread), track_id),
         )
     ]
+
+
+def round_pool(conn: sqlite3.Connection, track_id: int) -> list[int]:
+    """What a calibration round can draw from. A study that tries its
+    codebook on unread cards takes those while any are left, then the read ones."""
+    study = study_of(conn, track_id)
+    if study and study.rounds_unread:
+        if pool := unused_cleared(conn, track_id, unread=True):
+            return pool
+    return unused_cleared(conn, track_id)
 
 
 def production(conn: sqlite3.Connection, track_id: int) -> Optional[sqlite3.Row]:
@@ -1455,7 +1519,7 @@ def create_batch(
             raise Refused("A batch holds between 1 and 200 items.")
         # Fresh items each round: recoding ones the team has already discussed
         # would flatter the agreement figures.
-        pool = unused_cleared(conn, track_id)
+        pool = round_pool(conn, track_id) if kind == "calibration" else unused_cleared(conn, track_id)
         if n_items > len(pool):
             raise Refused(f"Only {len(pool)} cleared item(s) are left that have not already been in a batch.")
         chosen = random.sample(pool, n_items)
@@ -1549,6 +1613,9 @@ def submit(conn: sqlite3.Connection, batch_id: int, roster_id: int) -> None:
 def close_batch(conn: sqlite3.Connection, batch: sqlite3.Row, force: bool) -> None:
     if batch["status"] == "closed":
         return
+    if batch["kind"] == "production" and (held := triage_counts(conn, batch["track_id"])["pii_hold"]):
+        # A card the lead keeps goes back into this deck, so the pass waits.
+        raise Refused(f"{held} flagged card(s) are waiting for you. Keep or exclude them first.")
     # Open coding has no submit: codes stay editable until the close, so it
     # waits on unfinished cards. Someone taken off the roster is not waited for.
     starter_deck = batch["kind"] == "starter"

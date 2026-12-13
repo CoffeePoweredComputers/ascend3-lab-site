@@ -7,7 +7,9 @@ links are rendered with the prefix (the `root` template variable).
 
 from __future__ import annotations
 
+import json
 import random
+import re
 from contextlib import asynccontextmanager
 from urllib.parse import quote, urlsplit
 
@@ -16,7 +18,7 @@ from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 from annotate import agreement, assist, auth, config, db, export, images, llm, peaks, repo, stages, stats, studies
 
@@ -37,6 +39,8 @@ if config.dev_user() and _site_fonts.is_dir():
 templates = Jinja2Templates(directory=config.APP_DIR / "templates")
 # Briefs are files in this repository, so their markdown is trusted. Raw HTML
 # in them is still off, and nothing a user types is ever rendered as markdown.
+# The one other markdown is imported chat turns (chat_view below), with raw
+# HTML and images off.
 markdown = MarkdownIt("commonmark", {"html": False}).enable("table")
 # People are shown to their team by the name part of their email.
 templates.env.filters["who"] = lambda email: str(email).split("@")[0]
@@ -56,6 +60,223 @@ def task_prompt(kind: str, project: str) -> dict | None:
 
 templates.env.globals["task_prompt"] = task_prompt
 
+# A chat's turns are markdown written by a model or pasted by a student. Raw
+# HTML stays text, and images are not fetched: a picture in a chat would be a
+# request to somebody else's server every time a card is opened.
+chat_markdown = MarkdownIt("commonmark", {"html": False}).enable("table").disable("image")
+
+# Math in a model's reply: $$...$$ and \[...\] are display math, \(...\) and
+# $...$ inline. There is no TeX engine here (no script, nothing fetched): the
+# source is shown with its delimiters removed and common commands turned into
+# Unicode, sup and sub. Everything taken from the text is escaped; the only
+# markup is our own tags. Code spans and code blocks are parsed before these
+# rules ever see them, so math in code stays as written. An inline $...$ must
+# not have a space just inside either dollar, nor a digit right after the
+# closing one, so "$5 and $10" stays text.
+_TEX_SYMBOLS = {
+    "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "varepsilon": "ε", "zeta": "ζ",
+    "eta": "η", "theta": "θ", "vartheta": "ϑ", "iota": "ι", "kappa": "κ", "lambda": "λ", "mu": "μ", "nu": "ν",
+    "xi": "ξ", "pi": "π", "rho": "ρ", "sigma": "σ", "tau": "τ", "upsilon": "υ", "phi": "φ", "varphi": "φ",
+    "chi": "χ", "psi": "ψ", "omega": "ω", "Gamma": "Γ", "Delta": "Δ", "Theta": "Θ", "Lambda": "Λ", "Xi": "Ξ",
+    "Pi": "Π", "Sigma": "Σ", "Phi": "Φ", "Psi": "Ψ", "Omega": "Ω",
+    "times": "×", "cdot": "·", "div": "÷", "pm": "±", "mp": "∓", "le": "≤", "leq": "≤", "ge": "≥", "geq": "≥",
+    "ne": "≠", "neq": "≠", "approx": "≈", "equiv": "≡", "sim": "∼", "propto": "∝", "infty": "∞", "sum": "∑",
+    "prod": "∏", "int": "∫", "partial": "∂", "nabla": "∇", "to": "→", "rightarrow": "→", "leftarrow": "←",
+    "gets": "←", "Rightarrow": "⇒", "Leftarrow": "⇐", "leftrightarrow": "↔", "Leftrightarrow": "⇔",
+    "implies": "⟹", "iff": "⟺", "mapsto": "↦", "in": "∈", "notin": "∉", "subset": "⊂", "subseteq": "⊆",
+    "supset": "⊃", "cup": "∪", "cap": "∩", "emptyset": "∅", "varnothing": "∅", "forall": "∀", "exists": "∃",
+    "neg": "¬", "land": "∧", "wedge": "∧", "lor": "∨", "vee": "∨", "oplus": "⊕", "circ": "∘", "ldots": "…",
+    "dots": "…", "cdots": "⋯", "lfloor": "⌊", "rfloor": "⌋", "lceil": "⌈", "rceil": "⌉", "langle": "⟨",
+    "rangle": "⟩", "mid": "∣", "prime": "′", "ell": "ℓ", "degree": "°", "lt": "<", "gt": ">",
+    ",": " ", ";": " ", ":": " ", " ": " ", "quad": " ", "qquad": "  ", "!": "", "left": "", "right": "",
+    "displaystyle": "", "limits": "",
+}
+_TEX_WORDS = {"log", "ln", "exp", "sin", "cos", "tan", "max", "min", "lim", "det", "gcd", "mod", "arg", "sup", "inf"}
+_TEX_ARG = {"text", "textbf", "textit", "mathrm", "mathbf", "mathit", "mathsf", "mathtt", "operatorname", "boldsymbol", "mathcal"}
+_TEX_BB = {"R": "ℝ", "N": "ℕ", "Z": "ℤ", "Q": "ℚ", "C": "ℂ"}
+
+
+def _tex_arg(s: str, i: int) -> tuple[str, int]:
+    """One argument at s[i:]: a {group}'s inside, a \\command, or a character."""
+    while i < len(s) and s[i] == " ":
+        i += 1
+    if i >= len(s):
+        return "", i
+    if s[i] == "{":
+        depth, j = 0, i
+        while j < len(s):
+            if s[j] == "\\":
+                j += 2
+                continue
+            depth += {"{": 1, "}": -1}.get(s[j], 0)
+            if depth == 0:
+                return s[i + 1 : j], j + 1
+            j += 1
+        return s[i + 1 :], len(s)
+    if s[i] == "\\" and i + 1 < len(s):
+        m = re.match(r"\\([A-Za-z]+|.)", s[i:], re.S)
+        return m.group(0), i + len(m.group(0))
+    return s[i], i + 1
+
+
+def _tex_wrap(arg: str) -> str:
+    """A fraction's or root's argument, bracketed when it is more than one thing."""
+    out = _tex(arg)
+    return out if len(re.sub(r"\s", "", arg)) <= 1 or re.fullmatch(r"\s*\\[A-Za-z]+\s*", arg) else f"({out})"
+
+
+def _tex(s: str) -> str:
+    """TeX source as escaped HTML, legible without a TeX engine."""
+    out, i = [], 0
+    while i < len(s):
+        c = s[i]
+        if c == "\\" and i + 1 < len(s):
+            m = re.match(r"\\([A-Za-z]+|.)", s[i:], re.S)
+            name, i = m.group(1), i + len(m.group(0))
+            if name in _TEX_SYMBOLS:
+                out.append(escape(_TEX_SYMBOLS[name]))
+            elif name in _TEX_WORDS:
+                out.append(name)
+            elif name in _TEX_ARG:
+                arg, i = _tex_arg(s, i)
+                out.append(escape(arg) if name.startswith("text") else _tex(arg))
+            elif name == "mathbb":
+                arg, i = _tex_arg(s, i)
+                out.append(escape(_TEX_BB.get(arg.strip(), arg)))
+            elif name in ("frac", "dfrac", "tfrac"):
+                top, i = _tex_arg(s, i)
+                bottom, i = _tex_arg(s, i)
+                out.append(f"{_tex_wrap(top)}/{_tex_wrap(bottom)}")
+            elif name == "sqrt":
+                arg, i = _tex_arg(s, i)
+                out.append("√" + _tex_wrap(arg))
+            elif name in ("begin", "end"):
+                _, i = _tex_arg(s, i)
+            elif name == "\\":
+                out.append("<br>")
+            elif not name.isalpha():
+                out.append(escape(name))  # \{ \} \$ \% \& \_ \#
+            else:
+                out.append(escape("\\" + name))
+        elif c in "^_":
+            arg, i = _tex_arg(s, i + 1)
+            tag = "sup" if c == "^" else "sub"
+            out.append(f"<{tag}>{_tex(arg)}</{tag}>")
+        elif c == "{":
+            arg, i = _tex_arg(s, i)
+            out.append(_tex(arg))
+        elif c == "&":
+            out.append(" ")
+            i += 1
+        else:
+            out.append(escape(c))
+            i += 1
+    return "".join(out)
+
+
+def _math_html(source: str, display: bool, tag: str) -> str:
+    kind = "display" if display else "inline"
+    return f'<{tag} class="math math--{kind}" title="{escape(source.strip())}">{_tex(source.strip())}</{tag}>'
+
+
+def _looks_like_math(tex: str) -> bool:
+    return not re.search(r"['\"`]|(?:^|\s)--?[a-zA-Z]|\|\s*\w|[;&]\s*$", tex)
+
+
+def _math_inline(state, silent: bool) -> bool:
+    s, pos, end = state.src, state.pos, state.posMax
+    if s.startswith(("\\(", "\\["), pos):
+        close = "\\)" if s[pos + 1] == "(" else "\\]"
+        stop = s.find(close, pos + 2, end)
+        start, after = pos + 2, stop + 2
+    elif s.startswith("$$", pos):
+        close = "$$"
+        stop = s.find(close, pos + 2, end)
+        start, after = pos + 2, stop + 2
+    elif s.startswith("$", pos):
+        close, start, stop = "$", pos + 1, -1
+        if start < end and not s[start].isspace():
+            j = start
+            while (j := s.find("$", j, end)) != -1:
+                if j > start and not s[j - 1].isspace() and s[j - 1] != "\\" and not (j + 1 < end and s[j + 1].isdigit()):
+                    stop = j
+                    break
+                j += 1
+        after = stop + 1
+    else:
+        return False
+    if stop == -1 or not s[start:stop].strip():
+        return False
+    # Shell commands escape brackets too: find . \( -name 'a' -o -name 'b' \).
+    # Quotes or a command-line flag mean it is not math.
+    if not _looks_like_math(s[start:stop]):
+        return False
+    if not silent:
+        token = state.push("math_inline", "span", 0)
+        token.content, token.info = s[start:stop], "inline" if close == "$" or close == "\\)" else "display"
+    state.pos = after
+    return True
+
+
+def _math_block(state, startLine: int, endLine: int, silent: bool) -> bool:
+    """A $$ or \\[ at the start of a line, closed at the end of the same line or a later one."""
+    if state.sCount[startLine] - state.blkIndent >= 4:
+        return False
+    begin = state.bMarks[startLine] + state.tShift[startLine]
+    first = state.src[begin : state.eMarks[startLine]]
+    if not first.startswith(("$$", "\\[")):
+        return False
+    close = "$$" if first[0] == "$" else "\\]"
+    first = first[2:]
+    for line in range(startLine, endLine):
+        text = first if line == startLine else state.src[state.bMarks[line] + state.tShift[line] : state.eMarks[line]]
+        at = text.find(close)
+        if at != -1:
+            if text[at + len(close) :].strip():
+                return False  # more text after it on the line: inline math in a paragraph
+            break
+        if line > startLine and state.isEmpty(line):
+            return False
+    else:
+        return False
+    body = state.getLines(startLine, line + 1, state.sCount[startLine], False).strip()[2:]
+    body = body[: body.find(close)]
+    if not body.strip():
+        return False
+    if silent:
+        return True
+    token = state.push("math_block", "div", 0)
+    token.content, token.map = body, [startLine, line + 1]
+    state.line = line + 1
+    return True
+
+
+chat_markdown.inline.ruler.before("escape", "math_inline", _math_inline)
+chat_markdown.block.ruler.before("fence", "math_block", _math_block, {"alt": ["paragraph", "reference", "blockquote", "list"]})
+chat_markdown.add_render_rule("math_inline", lambda self, tokens, idx, options, env: _math_html(tokens[idx].content, tokens[idx].info == "display", "span"))
+chat_markdown.add_render_rule("math_block", lambda self, tokens, idx, options, env: _math_html(tokens[idx].content, True, "div") + "\n")
+
+
+def chat_view(text: str) -> list[dict]:
+    """The "chats" part of a genai item (a JSON list of conversations, see
+    import_genai.py), with each turn's markdown rendered for the page."""
+    try:
+        chats = json.loads(text or "[]")
+    except ValueError:
+        return []
+    for chat in chats:
+        turns = chat.get("turns", [])
+        for n, turn in enumerate(turns):
+            turn["html"] = Markup(chat_markdown.render(str(turn.get("text", ""))))
+            # How many assistant turns run on from here, on the first of a run:
+            # with only the student's turns shown, a run is one line.
+            if turn.get("role") != "user" and (n == 0 or turns[n - 1].get("role") != turn.get("role")):
+                turn["run"] = next((k for k, t in enumerate(turns[n:]) if t.get("role") != turn.get("role")), len(turns) - n)
+    return chats
+
+
+templates.env.globals["chat_view"] = chat_view
+
 
 def page(request: Request, name: str, status_code: int = 200, **context) -> Response:
     """Render a template. On a track's pages this also builds the sidebar (the
@@ -71,6 +292,8 @@ def page(request: Request, name: str, status_code: int = 200, **context) -> Resp
             mates = team_positions(conn, track, user.email)
             if context.get("me"):
                 context["climb"] = repo.trail_stats(conn, track["id"], context["me"])
+                if context["me"]["role"] == "lead":
+                    context["flagged"] = repo.triage_counts(conn, track["id"])["pii_hold"]
         context["trail"] = trail(context["nav"], f"trail-{track['id']}", mates)
         stage = next((s for s in context["nav"] if s["key"] == context.get("at")), None)
         context["stage"] = stage
@@ -320,6 +543,12 @@ def chosen_codes(form, tree) -> dict[str, list[str]]:
 # ------------------------------------------------------------------- dashboard
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    """Browsers ask for this on every first page load; nothing to send."""
+    return Response(status_code=204)
+
+
 @app.get("/healthz", response_class=PlainTextResponse)
 def healthz():
     return "ok"
@@ -464,6 +693,19 @@ def triage_item(request: Request, tid: int, token: str):
         needs=studies.get(track["dataset_kind"]).jots_needed(item) if mode == "read" else (),
         back=f"/t/{tid}/triage/{back}" if back else None, forward=f"/t/{tid}/triage/{forward}" if forward else None,
     )
+
+
+@app.get("/t/{tid}/chats/{token}")
+def chats_popout(request: Request, tid: int, token: str):
+    """A genai card's chats on their own, for a second window or screen. The
+    card page tells this window which card is open (genai.js), so it follows
+    the coder from card to card. Same roster and item checks as the card."""
+    with db.db() as conn:
+        user, track, me = auth.require(conn, request, tid)
+        item = own_item(conn, tid, token, me["role"])
+    if track["dataset_kind"] != "genai":
+        raise HTTPException(404, "This study has no chats.")
+    return page(request, "chats_popout.html", user=user, track=track, me=me, item=item)
 
 
 @app.post("/t/{tid}/triage/{token}")
@@ -953,7 +1195,7 @@ def batch_list(request: Request, tid: int):
             batches=rows,
             people=repo.roster(conn, tid, active_only=True),
             published=repo.latest_published(conn, tid),
-            unused=len(repo.unused_cleared(conn, tid)),
+            unused=len(repo.round_pool(conn, tid)),
             weak=repo.weak_codes(conn, tid),
         )
     return page(request, "batches.html", user=user, track=track, me=me, at="calibration", **context)
@@ -1035,6 +1277,19 @@ async def code_save(request: Request, bid: int, token: str):
             raise repo.Refused("The lead closed this deck. This card was not saved.")
         if submitted:
             raise repo.Refused("You have submitted this batch, so your codes are locked.")
+        reason = str(form.get("exclude") or "")
+        if reason:
+            # Flagged from the deck: it leaves everyone's cards until the lead
+            # keeps or excludes it. A kept card comes back into the final pass.
+            label = dict(studies.get(track["dataset_kind"]).exclude_reasons).get(reason)
+            if not label:
+                raise repo.Refused("Pick one of the reasons.")
+            note = str(form.get("note") or "").strip()
+            repo.flag_item(conn, item, me["email"], reason, f"{label}. {note}".strip())
+            following = next((m["token"] for m in repo.my_assignments(conn, bid, me["id"]) if not m["done_at"]), None)
+            if following:
+                return go(f"/b/{bid}/code/{following}", ok="Sent to the lead")
+            return go(f"/b/{bid}", ok="Sent to the lead")
         if batch["kind"] == "starter":
             parts = studies.get(track["dataset_kind"]).parts
             name = str(form.get("new_name") or "").strip()

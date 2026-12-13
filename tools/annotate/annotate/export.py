@@ -18,11 +18,12 @@ ITEM_KEYS = "i.token, s.hash, s.homework, s.project"
 ITEM_JOIN = "JOIN item i ON i.id = {on} JOIN source s ON s.id = i.source_id JOIN track t ON t.id = i.track_id"
 
 QUERIES = {
+    # coding_only = 1: a card nobody read in the first stage, only coded.
     "items.csv": f"""
         SELECT {ITEM_KEYS}, s.submission_id, i.raw_path IS NOT NULL AS has_diagram,
-               (SELECT COALESCE(SUM(n_words), 0) FROM item_text x WHERE x.item_id = i.id) AS reflection_words,
+               (SELECT COALESCE(SUM(n_words), 0) FROM item_text x WHERE x.item_id = i.id AND x.hidden = 0) AS reflection_words,
                st.status, st.legible, st.off_task, st.pii_visible, st.low_content, st.rotation,
-               st.crop_w IS NOT NULL AS cropped, st.note
+               st.crop_w IS NOT NULL AS cropped, st.note, i.coding_only
         FROM item_state st {ITEM_JOIN.format(on="st.item_id")}
         WHERE t.dataset_id = :dataset ORDER BY s.hash, s.homework
     """,

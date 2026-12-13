@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chats · {{ item.token[:6] }} · Annotation bench</title>
+  <script src="{{ root }}/static/theme.js"></script>
+  <link rel="stylesheet" href="{{ root }}/static/app.css">
+  <link rel="stylesheet" href="{{ root }}/static/genai.css">
+</head>
+{% import "_parts.html" as parts with context %}
+{% set written = {} %}
+{% for t in item.texts %}{% set _ = written.update({t.part: t.text}) %}{% endfor %}
+{% set chats = chat_view(written.get('chats')) %}
+{# The chats of one card in their own window. genai.js on the card tells
+   this window when the coder moves to another card; "Put back" returns the
+   chats to the card. #}
+<body class="popout" data-popout data-track="{{ track.id }}" data-token="{{ item.token }}" data-base="{{ root }}/t/{{ track.id }}/chats/">
+  <header class="popout__head">
+    <h1 class="deck__what">{{ item.homework }}<span class="deck__project">{{ item.token[:6] }}</span></h1>
+    <button type="button" class="quiet" data-putback>Put back in the card</button>
+  </header>
+  <main class="popout__main">
+    {% if chats %}
+      <div class="chats">{% for c in chats %}{{ parts.chat(c, loop.index, chats | length) }}{% endfor %}</div>
+    {% else %}
+      <p class="chat-missing">This card has no chats.</p>
+    {% endif %}
+  </main>
+  <script src="{{ root }}/static/genai.js"></script>
+</body>
+</html>

@@ -28,7 +28,8 @@
   --accent: #D97706;
   --danger: #DC2626;
   --text: #0F172A;
-  --text-muted: #64748B;
+  /* Secondary text: a muted indigo, never gray (AA on every light surface). */
+  --text-muted: #4B5694;
   --border: #CBD5E1;
   --shadow: 0 1px 3px rgba(15, 23, 42, 0.07), 0 4px 14px rgba(15, 23, 42, 0.04);
   --font-heading: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
@@ -51,7 +52,7 @@
   --accent: #FBBF24;
   --danger: #F87171;
   --text: #F1F5F9;
-  --text-muted: #94A3B8;
+  --text-muted: #93B8E8;
   --border: #334155;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.15);
 }
@@ -305,7 +306,7 @@ details > summary { cursor: pointer; }
 /* ── The hike ─────────────────────────────────────────────────────────────
    The main site's navigation is a trail with waypoints; so is this one. */
 .topo {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='600'%3E%3Cpath d='M-20 100 Q60 60 150 80 Q240 100 320 70' fill='none' stroke='%232563EB' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Cpath d='M-20 180 Q80 140 150 160 Q220 180 320 140' fill='none' stroke='%232563EB' stroke-opacity='0.08' stroke-width='0.8'/%3E%3Cpath d='M-20 260 Q70 220 150 240 Q230 260 320 230' fill='none' stroke='%232563EB' stroke-opacity='0.06' stroke-width='0.8'/%3E%3Cpath d='M-20 340 Q90 300 150 320 Q210 340 320 300' fill='none' stroke='%232563EB' stroke-opacity='0.1' stroke-width='0.8'/%3E%3Cpath d='M-20 420 Q50 380 150 400 Q250 420 320 390' fill='none' stroke='%232563EB' stroke-opacity='0.07' stroke-width='0.8'/%3E%3Cpath d='M-20 500 Q80 460 150 480 Q220 500 320 460' fill='none' stroke='%232563EB' stroke-opacity='0.05' stroke-width='0.8'/%3E%3C/svg%3E");
+  background-image: url("topo.svg");
   background-size: 340px 600px;
 }
 .side.topo { background-color: var(--surface-base); }
@@ -403,12 +404,15 @@ progress::-moz-progress-bar { background: linear-gradient(90deg, var(--secondary
 /* A photo card: the right column holds the writing and then the buttons, so it scrolls with the page. */
 .deck--photo { grid-template-columns: minmax(0, 1fr) minmax(20rem, 1fr); }
 .deck--photo .deck__play { position: static; }
+/* A phone has no room for the photo beside the writing: one column. */
+@media (max-width: 700px) { .deck--photo { grid-template-columns: minmax(0, 1fr); } }
 .deck__play fieldset { margin: 0; background: var(--surface-base); }
 .deck__play .fold { border: 0; padding: 0; font-size: 0.85rem; color: var(--text-muted); }
 .deck__nav, .stagenav { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 0; }
 .deck__nav .button, .stagenav .button { margin: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stagenav { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
-.is-off, .is-off:hover { opacity: 0.4; cursor: default; filter: none; background: var(--surface-base); color: var(--text-muted); border-color: var(--border); }
+/* Off: a dashed outline, its text still readable (no fading to gray). */
+.is-off, .is-off:hover, .button.quiet.is-off, .dark .button.quiet.is-off { cursor: default; filter: none; background: var(--surface-base); color: var(--text-muted); border-color: var(--text-muted); border-style: dashed; }
 .dark .button.is-off { color: var(--text-muted); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; }
 .tools button { margin: 0; }
@@ -422,7 +426,7 @@ kbd {
 .big {
   display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 0.75rem; width: 100%; margin: 0;
   padding: 0.8rem 1rem; text-align: left; font-size: 1rem; border-width: 2px; border-radius: var(--radius-lg);
-  color: var(--text); background: var(--surface-base); border-color: var(--border); transition: transform 0.08s, border-color 0.15s;
+  color: var(--text); background: var(--surface-base); border-color: var(--border); border-style: solid; transition: transform 0.08s, border-color 0.15s;
 }
 .dark .big { color: var(--text); }
 .big:hover { filter: none; transform: translateY(-1px); }
@@ -554,3 +558,158 @@ label.picker__row {
 /* Waypoint cards stay out of the way until the waypoint is pointed at; the page you are on keeps its card. */
 .wp foreignObject { opacity: 0; transition: opacity 0.15s; }
 .wp:hover foreignObject, .wp:focus-visible foreignObject, .wp[aria-current] foreignObject { opacity: 1; }
+
+/* ── genai: a reflection beside the chats ── */
+.genai-report { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; margin: 0 0 0.9rem; font-size: 1.05rem; color: var(--text); }
+.badge--ai { color: var(--primary); border-color: currentColor; }
+.badge--noai { color: var(--secondary); border-color: currentColor; }
+.badge--stop { color: var(--danger); border-color: currentColor; }
+.sources--genai { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+@media (max-width: 1000px) { .sources--genai { grid-template-columns: minmax(0, 1fr); } }
+.sourcecol--chats { border-top-color: var(--accent); }
+/* The chats scroll in their own pane, sized to the window so the jot under it stays in view. */
+.chats {
+  max-height: max(20rem, calc(100vh - 23rem)); overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-gutter: stable; padding-right: 0.25rem; border-bottom: 1px solid var(--border);
+}
+.chat { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-base); }
+.chat + .chat { margin-top: 0.75rem; }
+.chat__head {
+  display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem; align-items: center; padding: 0.5rem 0.75rem; cursor: pointer;
+  position: sticky; top: 0; z-index: 1; background: var(--surface-base); border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-md) var(--radius-md) 0 0; font-size: 0.85rem; color: var(--text);
+}
+.chat__title { margin: 0.6rem 0.75rem 0; font-weight: 600; color: var(--text); }
+.chat__problem { margin: 0.6rem 0.75rem; color: var(--danger); font-size: 0.9rem; }
+.turns { list-style: none; margin: 0; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.turn { max-width: 92%; padding: 0.5rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text); }
+.turn--student { align-self: flex-end; background: var(--primary-light); border-color: var(--primary); }
+.turn--ai { align-self: flex-start; background: var(--surface); }
+.turn__who { margin: 0 0 0.2rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text); }
+.turn--student .turn__who { color: var(--primary); }
+.turn__body { overflow-wrap: anywhere; font-size: 0.92rem; line-height: 1.5; }
+.turn__body > :first-child { margin-top: 0; }
+.turn__body > :last-child { margin-bottom: 0; }
+.turn__body h1, .turn__body h2, .turn__body h3, .turn__body h4 { font-size: 0.95rem; margin: 0.8rem 0 0.3rem; }
+.turn__body pre { overflow-x: auto; margin: 0.5rem 0; padding: 0.6rem 0.75rem; background: var(--surface-alt); border-radius: var(--radius-sm); white-space: pre; }
+.turn__body code, .turn__body pre { font-family: var(--font-mono); font-size: 0.85em; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.turn__body table { border-collapse: collapse; margin: 0.5rem 0; }
+.turn__body th, .turn__body td { border: 1px solid var(--border); padding: 0.2rem 0.45rem; }
+.chat-missing { margin: 0; padding: 1.5rem; text-align: center; color: var(--text); border: 1px dashed var(--border); border-radius: var(--radius-md); }
+/* Said when Back or Next is pressed on a card with an unsaved jot. */
+.leave-note { position: fixed; left: 50%; bottom: 2.5rem; transform: translateX(-50%); z-index: 20; max-width: min(40rem, calc(100% - 2rem)); color: var(--text); box-shadow: var(--shadow); }
+.turn__note { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--accent); }
+/* A long turn shows its first screenful, faded, until it is opened. */
+.turn--long .turn__body { max-height: 22rem; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.turn--long:has(.turn__more input:checked) .turn__body { max-height: none; -webkit-mask-image: none; mask-image: none; }
+.turn__more { display: inline-flex; gap: 0.4rem; align-items: center; margin-top: 0.4rem; font-size: 0.8rem; font-weight: 600; color: var(--primary); cursor: pointer; }
+/* Only the student's turns: the assistant's shrink to their label, so the shape of the chat stays. */
+.chat__only { display: flex; gap: 0.4rem; align-items: center; margin: 0.6rem 0.75rem 0; font-size: 0.85rem; color: var(--text); cursor: pointer; }
+.chat:has(.chat__only input:checked) .turn--ai .turn__body,
+.chat:has(.chat__only input:checked) .turn--ai .turn__more { display: none; }
+.chat:has(.chat__only input:checked) .turn--ai { padding-block: 0.25rem; }
+.chat:has(.chat__only input:checked) .turn--ai .turn__who { margin: 0; }
+/* On a wide screen the card is a split view: the reflection and the chats each
+   scroll in their own column, and both jots stay on screen under them. */
+@media (min-width: 1000px) {
+  /* 26.5rem is what is above and below it: the deck bar, the card's head and report line, the
+     height bar under it (genai.js), and the Save row with its hint, so Save and next is on
+     screen without scrolling from 720px up. A height dragged with the bar overrides this. */
+  .sources--genai { height: max(18rem, calc(100vh - 26.5rem)); }
+  .sources--genai > .sourcecol { height: 100%; min-height: 0; }
+  .sources--genai .item-text { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  .sources--genai .chats { flex: 1 1 auto; min-height: 0; max-height: none; }
+  .sources--genai .chat-missing { flex: 1 1 auto; }
+}
+/* With only the student's turns shown, a run of assistant turns is one line saying how many. */
+.turn__run { display: none; }
+.chat:has(.chat__only input:checked) .turn__run { display: inline; }
+.chat:has(.chat__only input:checked) .turn--runs-on { display: none; }
+/* Model output, shaped like a chat page: tables and code scroll inside
+   their bubble, lists and quotes are indented less, a right-to-left line
+   reads right to left. */
+.turn__body table { display: block; max-width: 100%; overflow-x: auto; }
+/* A cell breaks between words only, so a wide table scrolls rather than crushing its columns. */
+.turn__body :is(th, td) { overflow-wrap: normal; min-width: 4rem; max-width: 22rem; }
+.turn__body th { font: inherit; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text); white-space: normal; }
+.turn__body ul, .turn__body ol { margin: 0.4rem 0; padding-left: 1.3rem; }
+/* A turn is itself a list item, so a reply's own list would start at the nested marker. */
+.turn__body ul { list-style: disc; } .turn__body ul ul { list-style: circle; } .turn__body ul ul ul { list-style: square; }
+.turn__body blockquote { margin: 0.5rem 0; padding-left: 0.75rem; border-left: 3px solid var(--border); }
+.turn__body hr { margin: 0.75rem 0; border: 0; border-top: 1px solid var(--border); }
+.turn__body :not(pre) > code { padding: 0 0.25em; background: var(--surface-alt); border-radius: var(--radius-sm); }
+.turn--student .turn__body :not(pre) > code { background: var(--surface-base); }
+.turn__body :is(p, li, h1, h2, h3, h4, td, th, blockquote), .sources--genai .item-text blockquote { unicode-bidi: plaintext; }
+.chat__head:focus-visible { outline-offset: -2px; }
+/* A reflection cut from several files: a heading before each passage. */
+.passage { display: block; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.passage:not(:first-child) { margin-top: 0.4rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
+.sources--genai .jot-part textarea { max-width: none; }
+@media (min-width: 1000px) {
+  /* The split view and the buttons under it fit one screen: the buttons in
+     one row, the reflection only as tall as it is, both jots at the bottom. */
+  .sources--genai .jot-part { margin-top: auto; }
+  /* Back and Next are in the card's header; here Save is wide and first, Flag beside it.
+     The reading card only: a coding card's form keeps its one column. */
+  .deck:has(.sources--genai) > section.deck__play { grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr); column-gap: 1rem; row-gap: 0.4rem; }
+  .deck:has(.sources--genai) > section.deck__play > .big,
+  .deck:has(.sources--genai) > section.deck__play > .why { grid-row: 1; }
+  .deck:has(.sources--genai) > section.deck__play > .hint,
+  .deck:has(.sources--genai) > section.deck__play > .muted { grid-column: 1 / -1; grid-row: 2; }
+}
+/* A narrow screen keeps the chats in their own box: with the chats part of
+   the page, a long agent run put the jot on the chats tens of screens down. */
+@media (max-width: 600px) {
+  .chat__head { gap: 0.1rem 0.6rem; padding: 0.4rem 0.6rem; font-size: 0.8rem; }
+  .turns { padding: 0.5rem; }
+  .turn { max-width: 96%; padding: 0.45rem 0.6rem; }
+}
+
+/* A required jot left empty when Save was pressed (deck.js). */
+.jot.is-missing textarea, textarea.is-missing { outline: 2px solid var(--danger); outline-offset: 2px; }
+.jot.is-missing { color: var(--danger); }
+
+/* Math in chat turns (main.py: _math_inline, _math_block). The TeX source is in the title. */
+.math { font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', Cambria, Georgia, serif; color: var(--text); font-style: normal; white-space: normal; }
+.math sup, .math sub { font-size: 0.75em; line-height: 0; }
+.math--inline { padding: 0 0.2em; border-radius: 3px; background: var(--surface-alt); }
+.math--display { display: block; margin: 0.6em 0; padding: 0.5em 0.8em; border-radius: 4px; background: var(--surface-alt); text-align: center; font-size: 1.05em; overflow-x: auto; }
+
+/* ── The top of a card: what it is, large, with Back and Next in the corner ── */
+.deck__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.6rem 1rem; margin: 0 0 0.9rem; }
+.deck__title { min-width: 0; }
+/* The title is a line of text, not a flex row: a long stage name wraps word by
+   word beside its number, and the tag and badges follow it on the line. */
+.deck__what { margin: 0; font-size: 1.45rem; line-height: 1.4; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.deck__num { display: inline-block; padding: 0 0.5rem; border-radius: var(--radius-md); background: var(--primary); color: var(--surface-base); font-size: 1.3rem; line-height: 1.35; }
+.deck__project { display: inline-block; margin-left: 0.5rem; padding: 0.1rem 0.6rem; border: 1px solid var(--border); border-radius: 9999px; font-size: 0.95rem; font-weight: 600; line-height: 1.4; white-space: nowrap; vertical-align: 0.2em; color: var(--text); }
+.deck__what .badge { margin-left: 0.5rem; vertical-align: 0.3em; }
+@media (max-width: 600px) { .deck__what { font-size: 1.25rem; } .deck__num { font-size: 1.15rem; } }
+.deck__head .deck__id { margin: 0.3rem 0 0; }
+.deck__head .deck__nav { display: flex; gap: 0.5rem; flex: 0 0 auto; }
+.deck__head .deck__nav .button { padding: 0.4rem 0.85rem; font-size: 0.9rem; }
+
+/* What the student reported, big enough to read at a glance. */
+.genai-report .badge { padding: 0.25rem 0.85rem; font-family: var(--font-body); font-size: 1rem; font-weight: 700; border-width: 2px; }
+.genai-report .badge--ai { background: var(--primary-light); }
+.genai-report__fact b { font-weight: 700; }
+
+/* Save and next is the button to press: filled. Flag stays an outline. */
+.big--go { background: var(--secondary); border-color: var(--secondary); padding-block: 0.95rem; }
+.big--go b, .big--go small { color: var(--surface-base); }
+.big--go b { font-size: 1.15rem; }
+.big--go kbd { color: var(--text); }
+.big--go:hover { box-shadow: var(--shadow); }
+
+/* Leave without saving? (deck.js) */
+dialog.leave { max-width: min(28rem, calc(100% - 2rem)); padding: 1.25rem 1.4rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-base); color: var(--text); box-shadow: var(--shadow); }
+dialog.leave::backdrop { background: rgba(15, 23, 42, 0.5); }
+dialog.leave h2 { margin: 0 0 0.4rem; font-size: 1.15rem; color: var(--text); }
+dialog.leave p { margin: 0 0 1.1rem; color: var(--text); }
+.leave__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.leave__actions button { margin: 0; }
+/* dialog.leave in front: `.dark button` would otherwise paint these dark-on-dark. */
+dialog.leave .leave__save { background: var(--secondary); border-color: var(--secondary); color: var(--surface-base); }
+dialog.leave .leave__go { background: var(--surface-base); border: 1px solid var(--danger); color: var(--danger); }
+.dark dialog.leave { border-color: var(--text-muted); }
+.dark dialog.leave::backdrop { background: rgba(0, 0, 0, 0.65); }

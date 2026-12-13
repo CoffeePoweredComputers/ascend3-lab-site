@@ -5,16 +5,15 @@
   {{ parts.prompt(item) }}
   <div class="deck {{ 'deck--sources' if study.jot_parts else ('deck--photo' if study.has_image) }}">
     <section class="deck__card">
-      <p class="deck__id"><span class="id">{{ item.token[:6] }}</span></p>
+      {{ parts.card_head(item, '/t/' ~ track.id ~ '/items/' ~ previous if previous, '/t/' ~ track.id ~ '/items/' ~ following if following) }}
       {% if study.jot_parts %}{{ parts.sources(item, part_jots, needs, 'jotform', frozen=frozen) }}
-      {% elif study.has_image %}{{ parts.picture(item) }}{% else %}{{ parts.show(item) }}{% endif %}
+      {% elif study.has_image %}{{ parts.picture(item) }}{% else %}{{ parts.show(item, meta=false) }}{% endif %}
     </section>
 
     <section class="deck__play">
       {% if study.has_image and not study.jot_parts %}
         <div class="submission__texts">{{ parts.texts(item) }}</div>
       {% endif %}
-      {{ parts.deck_nav('/t/' ~ track.id ~ '/items/' ~ previous if previous, '/t/' ~ track.id ~ '/items/' ~ following if following) }}
       {% if study.jot_parts %}
         {% if frozen %}
           <p class="muted">Your jots are closed: you have generated your candidate codes.</p>

@@ -58,6 +58,9 @@ class Study:
     # After the final pass the team writes themes over the codes. Without
     # this, that stage is only the count of items under each code.
     themes: bool = True
+    # Calibration rounds are drawn from the cards nobody read, while there are
+    # any: the codebook is tried on cards its writers have not seen.
+    rounds_unread: bool = False
 
     @property
     def jots_shared(self) -> bool:
@@ -129,6 +132,30 @@ STUDIES = {
         no_stages=(2, 3),
         stage_titles=((1, "Read"), (7, "Counts")),
         themes=False,
+    ),
+    # One student's work on one deliverable of a project where AI use was
+    # allowed: what they wrote about their AI use (the reflection) and, where
+    # they handed them in, their chats with an assistant. "chats" is a JSON
+    # list of conversations (see import_genai.py); it is missing when the
+    # student handed in none. "reported" and "tools" are what the student said
+    # they used, shown at the top of the card, never jotted or coded on.
+    # Loaded by annotate/import_genai.py.
+    "genai": Study(
+        kind="genai",
+        track_title="Deliverables",
+        parts=("reflection", "chats"),
+        has_image=False,
+        main_parts=("reflection",),
+        exclude_reasons=(
+            ("identifying", "Identifying information left in"),
+            ("off_task", "Not about AI use"),
+            ("unreadable", "Nothing readable"),
+        ),
+        about="Each item is one programming student's reflection on their use of generative AI for one deliverable of a team project and, where they handed them in, their chats with an AI assistant.",
+        jot_required=True,
+        jot_parts=("reflection", "chats"),
+        stage_titles=((1, "Read and jot"),),
+        rounds_unread=True,
     ),
 }
 

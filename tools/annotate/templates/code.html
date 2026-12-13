@@ -6,8 +6,8 @@
   <div class="deck {{ 'deck--photo' if study.has_image }}">
     <div class="deck__side">
       <section class="deck__card">
-        <p class="deck__id"><span class="id">{{ item.token[:6] }}</span> · card {{ position }} of {{ total }}</p>
-        {% if study.has_image %}{{ parts.picture(item) }}{% else %}{{ parts.show(item) }}{% endif %}
+        {{ parts.card_head(item, '/b/' ~ batch.id ~ '/code/' ~ previous if previous, '/b/' ~ batch.id ~ ('/code/' ~ following if following else ''), 'Forward' if following else 'Finish', note='card ' ~ position ~ ' of ' ~ total) }}
+        {% if study.has_image %}{{ parts.picture(item) }}{% else %}{{ parts.show(item, meta=false) }}{% endif %}
       </section>
       {% if batch.kind == 'starter' %}
         {# Every code has a line here; only the ones ticked on this card show. #}
@@ -29,7 +29,6 @@
 
     <form method="post" class="deck__play">
       {% if study.has_image %}<div class="submission__texts">{{ parts.texts(item) }}</div>{% endif %}
-      {{ parts.deck_nav('/b/' ~ batch.id ~ '/code/' ~ previous if previous, '/b/' ~ batch.id ~ ('/code/' ~ following if following else ''), 'Forward' if following else 'Finish') }}
       {% if batch.kind == 'starter' %}
         {# Your own codebook, built as you go, then the candidates. Number keys
            are your codes, in the order you made them, so a code keeps its key.
@@ -87,6 +86,16 @@
         {# First in the form, so Enter in the name box means this and not "add". #}
         <button class="big big--go" data-key="Enter"><kbd>Enter</kbd><b>Next card</b></button>
         {% if batch.kind == 'starter' %}<button name="action" value="add" class="quiet">Add the new code and stay on this card</button>{% endif %}
+        {# Opens the reasons; picking one is what sends it. No keys: letters
+           and digits are the codes' keys here. #}
+        <details class="why">
+          <summary class="big big--stop"><b>Flag for the lead</b><small>then say why; it leaves the deck</small></summary>
+          <div class="why__reasons">
+            {% for value, label in study.exclude_reasons %}
+              <button name="exclude" value="{{ value }}" class="quiet" formnovalidate>{{ label }}</button>
+            {% endfor %}
+          </div>
+        </details>
       {% endif %}
     </form>
   </div>

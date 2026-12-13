@@ -22,6 +22,7 @@ for spreadsheet data, which column is which part.
 | `decomp` | a student's diagram photo with their written approach and challenges | questions about the diagram, and about the reflection |
 | `ethics` | a student's topic and ethics question; the lens they ticked is stored but hidden | questions about the question |
 | `projects` | a team's project submission: its slides, one at a time, with the links in it and its repository's README and file list | questions about the project |
+| `genai` | one student's reflection on their AI use for one deliverable and, where they handed them in, their chats with an assistant; the kind of card is stored but hidden | questions about the reflection, and about the chats |
 
 The stage guides people follow are in [`briefs/`](briefs/). A study's own
 version in `briefs/<kind>/` wins over the shared one.
@@ -90,6 +91,13 @@ are shown side by side on the Codebook page, where the team writes the draft
 directly. One blind round, then the final pass. Its stage 7 is Counts: items
 per code, by project, with no themes to write and no model.
 
+`genai` keeps every stage, but the team reads a sample, not every card (stage
+1 is called Read and jot). The importer marks the cards outside the sample
+`coding_only`; open coding is dealt from the sample. Its calibration rounds
+are drawn from the cards nobody read (`Study.rounds_unread`), so coders are
+tested on cards they meet cold, as in the final pass, which codes every kept
+card.
+
 ## What it guarantees
 
 - **Raw data is never in git or in the image.** It is copied into `/data` on
@@ -114,20 +122,24 @@ per code, by project, with no themes to write and no model.
   prints no team number and no submitter id.
 - **Published codebook versions do not change**, and a deck is pinned to one.
 - **Agreement is frozen when a deck closes.**
+- **Any card can be flagged from any deck.** It goes to the lead; a card the
+  lead keeps during the final pass is dealt back into it, and the pass does
+  not close while a flag waits.
 - **Elevation rewards work, not speed or agreement.** A person sees their own
   figure and the team total.
 
 ## Run it locally
 
 No real data is needed. The seed script makes a synthetic `decomp` study and a
-synthetic `ethics` study; add `--projects` for a `projects` one as well.
+synthetic `ethics` study; add `--projects` for a `projects` one as well, and
+`--genai` for a `genai` one.
 
 ```bash
 cd tools/annotate
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 ANNOTATE_DATA_DIR=./data .venv/bin/python -m annotate.seed      # add --reset to start over
-ANNOTATE_DATA_DIR=./data ANNOTATE_DEV_USER=lead@example.edu PORT=8080 .venv/bin/python -m annotate
+ANNOTATE_DATA_DIR=./data ANNOTATE_DEV_USER=lead@example.edu HOST=127.0.0.1 PORT=8080 .venv/bin/python -m annotate
 ```
 
 Open <http://127.0.0.1:8080/>. `ANNOTATE_DEV_USER` stands in for the gate's
@@ -258,6 +270,23 @@ dealt in the final pass. Anything loaded after the lead has ended the reading
 is treated the same way. Load every project before the final pass is dealt:
 the deal is made once, and the importer refuses after it.
 
+**A project's AI-use dataset** (`genai`): a folder with `d1` to `d5`, each
+holding `submissions.json`, `conversations.json` and `statements/<pid>.txt`,
+and a consent file. Only students marked yes are loaded.
+
+```bash
+docker exec ascend-tool-annotate python -m annotate.import_genai /data/incoming/p3 \
+    --consent /data/incoming/p3/consent.csv --dataset p3-genai --title "Project 3: AI use" \
+    --read 120 --seed 1 --lead you@vt.edu --dry-run
+```
+
+Run it with `--dry-run` first, then without. `--read 120` marks 120 cards to
+be read, the same number from each kind of card and deliverable, one card a
+student; the rest are loaded to be coded only. Keep what it prints: the seed
+and the counts are how you report the sample. The same command run again
+changes nothing; a larger `--read` keeps the cards already in the sample.
+It refuses to take a card out of the reading once someone has seen it.
+
 ## Add a kind of study
 
 1. Add a `Study` to `annotate/studies.py`.
@@ -282,6 +311,7 @@ the deal is made once, and the importer refuses after it.
 | `annotate/merge.py` | grouping personal codes, pure functions |
 | `annotate/images.py` | rotate, crop, strip, cache |
 | `annotate/importer.py`, `import_table.py`, `tabular.py` | real data in |
+| `annotate/import_genai.py` | a project's AI-use reflections and chats in, consenting students only, with the reading sample |
 | `annotate/prepare_projects.py`, `import_projects.py`, `add-projects.sh` | project submissions in: converted on a developer's machine, loaded on the server |
 | `annotate/seed.py` | synthetic data in |
 | `annotate/export.py` | CSVs out |
