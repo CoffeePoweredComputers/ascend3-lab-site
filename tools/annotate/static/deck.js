@@ -60,6 +60,26 @@
     });
   });
 
+  // The dashboard's box: a study card that does not mention every word typed
+  // (its title or kind) is hidden. Enter opens the first card left.
+  document.querySelectorAll('[data-find-cards]').forEach((box) => {
+    const list = document.getElementById(box.dataset.findCards);
+    const cards = [...list.querySelectorAll('[data-find]')];
+    const none = list.querySelector('.find-none');
+    const shown = () => cards.filter((card) => !card.hidden);
+    box.addEventListener('input', () => {
+      const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+      cards.forEach((card) => { card.hidden = !words.every((word) => card.dataset.find.includes(word)); });
+      none.hidden = shown().length > 0;
+    });
+    box.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      const first = shown()[0];
+      if (first) first.querySelector('.track__title').click();
+    });
+  });
+
   // The codes ticked on this card are listed under it. Every code has a line
   // there, shown only while its box is ticked; "Take off" unticks the box.
   const applied = document.querySelector('[data-applied]');

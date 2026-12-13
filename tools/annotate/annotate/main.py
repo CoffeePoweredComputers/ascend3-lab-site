@@ -432,6 +432,108 @@ def trail(rows: list[dict], seed: str, mates: list[dict] = ()) -> dict:
     }
 
 
+# The dashboard's small mountain, one on each card: the lab logo's (the "A" in
+# Navigation.astro and favicon.svg), as drawn there.
+PEAK_D = ("M79.026 131.622h14.115a2.283 2.283 121.312 0 0 2.027-3.333L64.563 69.183a6.83 6.83 31.312 0 0-6.065-3.69"
+          " 8.56 8.56 150.78 0 0-7.278 4.072L39.862 87.98A11.55 11.55 135.28 0 1 36 91.804l-.73.441a25.3 25.3 133.708 0 0-9.158 9.58"
+          "l-14.433 26.561a2.254 2.254 59.14 0 0 1.99 3.33l22.426-.094h12.049z"
+          "m-11.975-28.996-8.63-8.598a2.96 2.96 24.826 0 0-1.84-.852l-6.734-.56a1.616 1.616 62.067 0 1-1.274-2.403l8.98-15.95"
+          "a1.498 1.498 1.582 0 1 2.648.073l9.932 20.17a.41.41 138.309 0 1-.59.526l-2.639-1.703a.59.59 144.689 0 0-.893.633"
+          "l1.95 8.154a.542.542 150.72 0 1-.91.51")
+# Its two slopes as (y, x) corners in the logo's own units, top to bottom.
+PEAK_LEFT = [(65.5, 58.5), (69.6, 51.2), (88.0, 39.9), (91.8, 36.0), (101.8, 26.1), (128.4, 11.7), (131.7, 11.7)]
+PEAK_RIGHT = [(65.5, 58.5), (69.2, 64.6), (128.3, 95.2), (131.7, 95.2)]
+PEAK_X0, PEAK_Y0, PEAK_SCALE, PEAK_PAD = 11.4, 65.5, 2.3, 4
+PEAK_H = round(66.2 * PEAK_SCALE + 2 * PEAK_PAD)
+
+
+def _edge(corners, y):
+    """A slope's x at height y (both in pixels of the small drawing)."""
+    ly = (y - PEAK_PAD) / PEAK_SCALE + PEAK_Y0
+    for (y0, x0), (y1, x1) in zip(corners, corners[1:]):
+        if ly <= y1:
+            lx = x0 + (x1 - x0) * (max(ly, y0) - y0) / (y1 - y0)
+            break
+    else:
+        lx = corners[-1][1]
+    return (lx - PEAK_X0) * PEAK_SCALE + PEAK_PAD
+
+
+def peak(rows, seed):
+    """The sidebar's trail (see trail()), small and on the lab's mountain: the
+    waypoints switch back between the two slopes and close in on the summit."""
+    rng = random.Random(seed)
+    n = len(rows)
+    base, top = PEAK_H - PEAK_PAD - 11, PEAK_PAD + 10
+
+    def band(y, m):
+        """The room between the slopes at this height, m pixels in from each."""
+        return _edge(PEAK_LEFT, y) + m, _edge(PEAK_RIGHT, y) - m
+
+    pts = []
+    for s in rows:
+        y = base - s["no"] * (base - top) / (n - 1)
+        lo, hi = band(y, 12)
+        w = max(hi - lo, 0)
+        if s["no"] == n - 1:
+            x = (lo + hi) / 2                     # the summit
+        elif s["no"] % 2 == 0:
+            x = lo + rng.uniform(0, 0.28) * w     # same sides as the sidebar
+        else:
+            x = hi - rng.uniform(0, 0.28) * w
+        pts.append((x, y))
+
+    path = f"M {pts[0][0]:.1f} {pts[0][1]:.1f}"
+    reach, samples_all = [0.0], [[pts[0]]]
+    for a, b in zip(pts, pts[1:]):
+        stops = [a]
+        for k in (1, 2):
+            y = a[1] + (b[1] - a[1]) * k / 3
+            lo, hi = band(y, 6)
+            x = a[0] + (b[0] - a[0]) * k / 3 + rng.uniform(-0.16, 0.16) * (hi - lo)
+            stops.append((min(max(x, lo), hi), y))
+        stops.append(b)
+        length, seg = 0.0, []
+        for p0, p1 in zip(stops, stops[1:]):
+            mid = (p0[1] + p1[1]) / 2
+            jitter = rng.uniform(-0.12, 0.12) * (p1[1] - p0[1])
+            c0, c1 = (p0[0], mid + jitter), (p1[0], mid - jitter)
+            path += f" C {c0[0]:.1f} {c0[1]:.1f}, {c1[0]:.1f} {c1[1]:.1f}, {p1[0]:.1f} {p1[1]:.1f}"
+            sm = [_cubic(p0, c0, c1, p1, i / 12) for i in range(13)]
+            length += sum(((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5 for (x0, y0), (x1, y1) in zip(sm, sm[1:]))
+            seg += sm
+        reach.append(reach[-1] + length)
+        samples_all.append(seg)
+
+    mine = gain(rows)
+    whole, part = int(mine), mine - int(mine)
+    climbed = reach[whole] + part * (reach[min(whole + 1, n - 1)] - reach[whole])
+    # Where you are: walk the samples of the stretch you are on.
+    you = pts[whole]
+    if part and whole + 1 < n:
+        want, seg = part * (reach[whole + 1] - reach[whole]), samples_all[whole + 1]
+        for (x0, y0), (x1, y1) in zip(seg, seg[1:]):
+            d = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
+            if d >= want:
+                you = (x0 + (x1 - x0) * want / d, y0 + (y1 - y0) * want / d) if d else (x0, y0)
+                break
+            want -= d
+    # The ring marks where the team is: the first stage after the last one
+    # finished. Someone who has not pressed Start yet still sees the team's
+    # stage ringed, not the trailhead under stages already done.
+    last = max((i for i, s in enumerate(rows) if s["done"]), default=-1)
+    here = next((s for s in rows[last + 1:] if not s["done"]), rows[-1])
+    marks = [{"x": round(x, 1), "y": round(y, 1), "label_x": round(_edge(PEAK_RIGHT, y) + 9, 1),
+              "title": s["title"], "done": s["done"], "here": s is here and not s["done"], "locked": s["locked"]}
+             for s, (x, y) in zip(rows, pts)]
+    return {
+        "height": PEAK_H, "width": round(max(m["label_x"] + 7.8 * len(m["title"]) for m in marks) + 2),
+        "d": PEAK_D, "rock": f"translate({PEAK_PAD - PEAK_X0 * PEAK_SCALE:.2f} {PEAK_PAD - PEAK_Y0 * PEAK_SCALE:.2f}) scale({PEAK_SCALE})",
+        "path": path, "length": round(reach[-1], 1), "climbed": round(climbed, 1),
+        "you": (round(you[0], 1), round(you[1], 1)), "marks": marks, "base": base, "top": top,
+    }
+
+
 def own_item(conn, track_id: int, token: str, role: str):
     item = repo.item_by_token(conn, token)
     if not item or item["track_id"] != track_id:
@@ -567,14 +669,16 @@ def dashboard(request: Request):
                 "No study has been loaded yet. Import a dataset on the server; the commands are in the tool's README."
                 if user.admin else "You are not on the roster for any study here. Ask the project lead to add you.",
             )
-        cards = [
-            {
+        cards = []
+        for t in tracks:
+            rows = stage_rows(conn, t, user)
+            cards.append({
                 "track": t,
-                "stages": stage_rows(conn, t, user),
+                "stages": rows,
+                # The same seed as the sidebar's trail, so a study keeps its shape.
+                "peak": peak(rows, f"trail-{t['id']}"),
                 "climb": repo.trail_stats(conn, t["id"], {"id": t["roster_id"], "email": user.email}),
-            }
-            for t in tracks
-        ]
+            })
     return page(request, "dashboard.html", user=user, cards=cards)
 
 
