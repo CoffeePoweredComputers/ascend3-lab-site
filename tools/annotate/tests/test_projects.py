@@ -11,7 +11,7 @@ from helpers import batch_tokens, new_batch, roster_ids, tokens, track_id
 from annotate import db, import_projects, repo, seed, stages, studies
 
 PEOPLE = {"lead@example.edu": LEAD, "coder1@example.edu": CODER1, "coder2@example.edu": CODER2}
-LATER = [("Project 3", 1, 2, False), ("Project 3", 2, 0, True)]
+LATER = [("Project 3", 1, 2, False), ("Project 3", 2, 1, True)]
 
 
 @pytest.fixture()
@@ -181,23 +181,36 @@ def test_the_reading_card_shows_one_slide_over_a_strip_of_them(client, study):
     assert "Class design" in page  # the concepts the project covered
 
 
-def test_a_submission_that_is_only_a_repository_opens_on_it(client, study):
+def test_a_submission_that_is_only_a_repository_is_not_loaded(client, study, tmp_path):
+    report = load(tmp_path, seed.SUBMISSIONS + [("Project 3", 7, 0, True)])
+    assert (report["items_new"], report["no_slides_skipped"]) == (0, 1)
+    with db.db() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM item WHERE track_id = ? AND n_pages = 0", (study,)).fetchone()[0] == 0
+
+
+def test_links_are_loaded_hidden_and_are_on_no_card(client, study):
     lock_team(client, study)
     with db.db() as conn:
-        token = conn.execute("SELECT token FROM item WHERE track_id = ? AND n_pages = 0", (study,)).fetchone()["token"]
-    page = client.get(f"/t/{study}/triage/{token}", headers=CODER1).text
-    assert "No slides handed in." in page and "data-pages" not in page
-    assert '<details class="fold repo" open>' in page
-    assert "src/Main.java" in page and "Run Main." in page
+        item = conn.execute(
+            "SELECT i.id, i.token FROM item i JOIN item_text t ON t.item_id = i.id AND t.part = 'links'"
+            " WHERE i.track_id = ? LIMIT 1", (study,)).fetchone()
+        assert conn.execute("SELECT COUNT(*) FROM item_text t JOIN item i ON i.id = t.item_id"
+                            " WHERE i.track_id = ? AND t.part = 'links' AND t.hidden = 0", (study,)).fetchone()[0] == 0
+        links = conn.execute("SELECT text FROM item_text WHERE item_id = ? AND part = 'links'", (item["id"],)).fetchone()[0]
+    page = client.get(f"/t/{study}/triage/{item['token']}", headers=CODER1).text
+    assert links.split()[0] not in page and 'class="links"' not in page
 
 
 def test_only_a_web_address_becomes_a_link(client, study, tmp_path):
     """What a team typed is never trusted to be a link."""
     lock_team(client, study)
     with db.db() as conn:
-        item = conn.execute("SELECT id, token FROM item WHERE track_id = ? AND n_pages = 0", (study,)).fetchone()
+        item = conn.execute(
+            "SELECT i.id, i.token FROM item i JOIN item_text t ON t.item_id = i.id AND t.part = 'links'"
+            " WHERE i.track_id = ? LIMIT 1", (study,)).fetchone()
+        # Links are loaded hidden; one shown again (scrub text --restore) is still escaped.
         conn.execute(
-            "UPDATE item_text SET text = ? WHERE item_id = ? AND part = 'links'",
+            "UPDATE item_text SET hidden = 0, text = ? WHERE item_id = ? AND part = 'links'",
             ('https://example.org/ok\njavascript:alert(1)\n"><script>alert(2)</script>\nhttps://example.org/a"onmouseover="x', item["id"]),
         )
         conn.execute("UPDATE item_text SET text = ? WHERE item_id = ? AND part = 'readme'", ("<img src=x onerror=alert(3)>", item["id"]))
@@ -402,3 +415,39 @@ def test_a_later_project_is_coded_but_not_read(client, study, tmp_path):
     assert client.post(f"/t/{study}/themes/save", headers=LEAD, data={"name": "A theme"}).status_code == 404
     assert client.post(f"/t/{study}/themes/propose", headers=LEAD).status_code == 404
     assert client.get(f"/t/{study}/themes/code/type/game", headers=CODER1).text.count("<h2>Item ") == 2
+
+
+def test_with_hold_for_scrub_new_submissions_wait_until_their_pages_are_reviewed(client, study, tmp_path):
+    from annotate import config, scrub
+
+    report = load(tmp_path, seed.SUBMISSIONS + LATER, hold_for_scrub=True)
+    assert report["items_new"] == 2
+    with db.db() as conn:
+        held = conn.execute(
+            "SELECT i.token FROM item i JOIN item_state st ON st.item_id = i.id WHERE i.track_id = ? AND st.status = 'pii_hold'"
+            " AND st.note = ?", (study, scrub.HELD_FOR_SCRUB)).fetchall()
+        assert len(held) == 2
+        # The ones already there are not held again.
+        assert conn.execute("SELECT COUNT(*) FROM item_state st JOIN item i ON i.id = st.item_id"
+                            " WHERE i.track_id = ? AND st.status = 'cleared'", (study,)).fetchone()[0] == 8
+    page_url = lambda token: f"/img/{token}/1"
+    assert client.get(page_url(held[0]["token"]), headers=CODER1).status_code == 403
+
+    data = config.data_dir()
+    places = scrub.Places(data, "projects-demo", tmp_path / "work")
+    scrub.main(["--data", str(data), "--dataset", "projects-demo", "--work", str(places.work), "propose", "--no-ocr"])
+    assert scrub.release(places, data, "projects-demo") == {"released": 0, "waiting": 2, "pages_to_review": 3}
+
+    boxes = scrub.load_boxes(places)
+    for key in boxes:
+        boxes[key]["reviewed"] = key.split("/")[0] in {h["token"] for h in held}
+    first = f"{held[0]['token']}/p01"
+    boxes[first]["boxes"] = [{"x": 0, "y": 0, "w": 1, "h": 1, "why": "hand"}]
+    scrub.save_boxes(places, boxes)
+    assert scrub.release(places, data, "projects-demo")["released"] == 2
+    with db.db() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM item_state st JOIN item i ON i.id = st.item_id"
+                            " WHERE i.track_id = ? AND st.status = 'pii_hold'", (study,)).fetchone()[0] == 0
+    served = client.get(page_url(held[0]["token"]), headers=CODER1)
+    assert served.status_code == 200 and served.content == scrub._live(places, first).read_bytes()
+    assert served.content != places.original(first).read_bytes()  # the covered page, not the original

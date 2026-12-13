@@ -246,6 +246,14 @@ sheet adds only what is new. Slides behind a link that needs signing in are
 held back and listed; export each as `<key>.pdf` into
 `data/incoming/<dataset>/overrides/` and run it again.
 
+A submission with no slides (only a repository link) is not loaded, and links
+are loaded hidden. Each new submission is held for a lead until its slides
+are reviewed: after loading, the script runs the scrub pipeline
+(`annotate.scrub run`) on the server, which needs the names list at
+`~/ascend-tools-data/scrub-names.txt` (or `SCRUB_NAMES`) and refuses to load
+without it. Then review the new pages (below); each submission is let in
+once all its pages are reviewed.
+
 A project that arrives after the codebook is written is loaded to be coded,
 not read:
 
@@ -257,6 +265,61 @@ Its submissions are in no reading pass and no calibration round, and are
 dealt in the final pass. Anything loaded after the lead has ended the reading
 is treated the same way. Load every project before the final pass is dealt:
 the deal is made once, and the importer refuses after it.
+
+### Black out names on a projects study's slides
+
+`annotate.scrub` covers identifiers on the slides in place, on the server's
+host, and masks them in the links, README and file list. A page is
+overwritten by a copy of the same name and size and an item keeps its page
+count, so jots, codes and every other row are untouched: they are keyed by
+the item, not by a page's bytes.
+
+Run it in your own terminal: the pages and names are not for anyone else's
+eyes, a model's included.
+
+```bash
+cd tools/annotate
+.venv/bin/pip install rapidocr_onnxruntime                     # once; OCR, not needed by the app
+.venv/bin/python -m annotate.scrub start ~/ascend-tools-data/scrub-names.txt
+.venv/bin/python -m annotate.scrub status                      # step, counts, minutes left
+.venv/bin/python -m annotate.scrub review                      # http://127.0.0.1:8765
+```
+
+`start` runs the pipeline (`run`) as a user service, at low priority, so it
+goes on after you log out. It backs up every page once, reads every page once
+with OCR into a private cache, covers what it finds on the live pages, hides
+the links and masks the README and file list (`[NAME]`), and flags pages for
+review: every page with a box, and each submission's first and last slide.
+Only first and last slides are boxed automatically (`--all-pages` boxes the
+middle ones too): middle slides hold the work, and a match there is almost
+always an ordinary word.
+It picks up where it stopped, and a run again does only what is new; matching
+works from the cache in seconds, so a longer names list or a keep-list needs
+no new OCR. `systemctl --user stop scrub-<dataset>` stops it.
+
+`names.txt` has a line per person: their name, then any emails or usernames,
+comma-separated. `scrub-keep.txt` beside it lists words never to take for a
+name. Matched: emails, VT ID numbers, `@handles`, GitHub owners and listed
+usernames in any case; listed name words only where capitalized, also where
+OCR lost a space (`byWill`). A name that is also an English word (Will, Max,
+Long) counts only beside another name, on a line with a name that is not a
+word, or on a line about people (team, by, members). On slides every web
+address is covered whole. `text-report.txt` in the work folder lists what
+the text step masked; read it yourself.
+
+The review page shows the flagged pages in a grid, boxes drawn on. Enter
+marks a screen reviewed; click a slide to fix it. Every save goes live at
+once, and a reviewed page is never matched again. OCR reads typed text only:
+handwriting and names in images are found by the review.
+
+Everything is kept in `~/ascend-tools-data/scrub/<dataset>/`, outside the
+folder the container sees: the originals, the OCR cache, `boxes.json`
+(positions only), the text as loaded, and a database backup before each text
+change. `restore` puts every original page back; `text --restore` the text.
+
+Submissions loaded later by `add-projects.sh` are held from coders; the
+script runs the pipeline, and the review page lets each one in once all its
+pages are reviewed.
 
 ## Add a kind of study
 

@@ -17,6 +17,12 @@ puts that project's submissions in the final pass only: nobody is asked to
 read and jot them, and no calibration round draws them. A submission loaded
 after the reading has been finished is treated the same way. Once the final
 pass has been dealt nothing more can be loaded, because the deal is made once.
+
+A submission with no slides (only a repository link) is not loaded: the study
+is of the slides. Links are loaded hidden: a repository or a shared document
+shows who made it. With --hold-for-scrub, as add-projects.sh loads, each new
+submission is held for a lead until annotate.scrub has covered the names on
+its slides and released it.
 """
 
 from __future__ import annotations
@@ -33,6 +39,7 @@ from pathlib import Path
 from typing import Optional
 
 from annotate import config, db, importer, repo, studies
+from annotate.scrub import HELD_FOR_SCRUB
 
 KIND = "projects"
 KEY = re.compile(r"^p\d{1,2}-g\d{3}$")
@@ -101,6 +108,12 @@ def texts(entry: dict) -> list[importer.Part]:
     return [(part, written[part], False) for part in PARTS if written[part]]
 
 
+def stored_texts(entry: dict) -> list[importer.Part]:
+    """The parts as they are put in the database: links hidden. The
+    fingerprint is taken from texts(), so it is the same as before."""
+    return [(part, text, part in ("links", "readme", "files")) for part, text, _ in texts(entry)]
+
+
 def digest(bundle: Path, entry: dict) -> str:
     """One fingerprint for a submission's pages and written parts, so a later
     run can tell whether what is in the bundle is what was loaded."""
@@ -117,12 +130,15 @@ def source_key(entry: dict, term: str) -> importer.Key:
     return (f"group{entry['group']}", term, entry["project"].replace(" ", "_"))
 
 
-def run(bundle: Path, dataset: str, title: str, term: str, coding_only: tuple[str, ...] = (), dry_run: bool = False) -> dict:
+def run(bundle: Path, dataset: str, title: str, term: str, coding_only: tuple[str, ...] = (), dry_run: bool = False,
+        hold_for_scrub: bool = False) -> dict:
     entries = read_bundle(bundle)
-    loading = [e for e in entries if not e.get("held")]
+    no_slides = [e for e in entries if not e.get("held") and not e.get("pages")]
+    loading = [e for e in entries if not e.get("held") and e.get("pages")]
     report: dict = {
         "in_bundle": len(entries),
-        "held_back": len(entries) - len(loading),
+        "held_back": len(entries) - len(loading) - len(no_slides),
+        "no_slides_skipped": len(no_slides),
         "items_new": 0, "items_kept": 0, "items_changed": 0, "new_coding_only": 0,
         "held": [f"{e['key']}: {e['held']}" for e in entries if e.get("held")],
         "changed": [],
@@ -209,13 +225,19 @@ def run(bundle: Path, dataset: str, title: str, term: str, coding_only: tuple[st
                 raise repo.Refused("The final pass was dealt while this was loading. Nothing was added.")
             for e in new:
                 source_id = importer.ensure_source(conn, dataset_id, source_key(e, term))
-                if importer.add_item(conn, track_id, source_id, dataset, study, None, texts(e)) != "new":
+                if importer.add_item(conn, track_id, source_id, dataset, study, None, stored_texts(e)) != "new":
                     raise RuntimeError(f"{e['key']} appeared in the database while this was loading.")
                 item = conn.execute("SELECT id, token FROM item WHERE track_id = ? AND source_id = ?", (track_id, source_id)).fetchone()
                 conn.execute(
                     "UPDATE item SET n_pages = ?, sha256 = ?, coding_only = ? WHERE id = ?",
                     (e["pages"], prints[e["key"]], int(e["key"] in only_coded), item["id"]),
                 )
+                if hold_for_scrub:
+                    conn.execute(
+                        "UPDATE item_state SET status = 'pii_hold', note = ?, updated_by = 'import', updated_at = ?"
+                        " WHERE item_id = ?",
+                        (HELD_FOR_SCRUB, repo.now(), item["id"]),
+                    )
                 target = home / item["token"]
                 os.rename(staging / e["key"], target)
                 placed.append(target)
@@ -238,9 +260,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--coding-only", action="append", default=[], metavar="PROJECT",
                         help='a project whose submissions are only coded, e.g. "Project 3"; may be given more than once')
     parser.add_argument("--dry-run", action="store_true", help="count what would be loaded, write nothing")
+    parser.add_argument("--hold-for-scrub", action="store_true",
+                        help="hold each new submission for a lead until annotate.scrub releases it")
     args = parser.parse_args(argv)
     try:
-        report = run(args.bundle, args.dataset, args.title or args.dataset, args.term, tuple(args.coding_only), args.dry_run)
+        report = run(args.bundle, args.dataset, args.title or args.dataset, args.term, tuple(args.coding_only), args.dry_run,
+                     args.hold_for_scrub)
     except (repo.Refused, ValueError) as refused:
         print(f"Not loaded: {refused}", file=sys.stderr)
         return 1

@@ -162,7 +162,7 @@ def run() -> bool:
 BUILT = ("a card game", "a budget tracker", "a playlist manager", "a pet shelter log", "a quiz app", "a recipe box")
 # (project, team, slides, has a repository): what the synthetic projects study holds.
 SUBMISSIONS = [
-    ("Project 1", 1, 3, False), ("Project 1", 2, 4, True), ("Project 1", 3, 0, True), ("Project 1", 4, 3, False),
+    ("Project 1", 1, 3, False), ("Project 1", 2, 4, True), ("Project 1", 3, 2, True), ("Project 1", 4, 3, False),
     ("Project 1", 5, 2, False), ("Project 2", 1, 3, True), ("Project 2", 2, 3, False), ("Project 2", 4, 2, False),
 ]
 

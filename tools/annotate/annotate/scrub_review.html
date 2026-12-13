@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scrub review</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --auto: #e0a100; --hand: #d0342c; --ok: #2a8a3a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: Canvas; display: flex; gap: 10px; align-items: center;
+    flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  header .hint { margin-left: auto; opacity: .7; font-size: 12px; }
+  button, select { font: inherit; padding: 4px 10px; }
+  button.go { font-weight: 600; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; padding: 14px; }
+  .tile { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: pointer; }
+  .tile:hover { outline: 2px solid #8888; }
+  .tile.done { opacity: .55; }
+  .cap { display: flex; justify-content: space-between; gap: 8px; font: 12px ui-monospace, monospace; padding: 4px 8px; }
+  .cap .ok { color: var(--ok); font-weight: 700; }
+  .frame { position: relative; user-select: none; }
+  .frame img { display: block; width: 100%; }
+  .box { position: absolute; border: 2px solid var(--hand); background: #d0342c33; }
+  .box.auto { border-color: var(--auto); background: #e0a10033; }
+  .solid .box { background: #000; border-color: #000; }
+  #editor { padding: 14px; display: grid; place-items: start center; }
+  #editor .frame { cursor: crosshair; max-width: 100%; }
+  #editor .frame img { width: auto; max-width: 100%; max-height: calc(100vh - 90px); }
+  #editor .box { cursor: pointer; }
+  .empty { padding: 40px; text-align: center; opacity: .8; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header id="gridbar">
+  <strong>Scrub review</strong>
+  <select id="filter">
+    <option value="flagged">Flagged, not reviewed</option>
+    <option value="unreviewed">Every page not reviewed</option>
+    <option value="all">Every page</option>
+    <option value="reviewed">Reviewed</option>
+  </select>
+  <span id="count"></span>
+  <button id="prevScreen">← Screen</button>
+  <button id="nextScreen">Screen →</button>
+  <button id="markAll" class="go">Mark these reviewed (Enter)</button>
+  <label><input type="checkbox" class="solidToggle"> As it will look (S)</label>
+  <span class="hint">Click a slide to fix it · every save goes live at once · yellow = found, red = drawn</span>
+</header>
+<header id="editbar" hidden>
+  <button id="back">← Grid (Esc)</button>
+  <button id="prev">← Back</button>
+  <button id="next">Forward →</button>
+  <span id="where"></span>
+  <button id="ok" class="go">Reviewed, next (Enter)</button>
+  <button id="whole">Cover the whole page</button>
+  <button id="clear">Remove all boxes</button>
+  <label><input type="checkbox" class="solidToggle"> As it will look (S)</label>
+  <span class="hint">Drag to draw a box · click a box to remove it</span>
+</header>
+<main id="grid"></main>
+<section id="editor" hidden><div class="frame" id="frame"><img id="img" alt="" draggable="false"></div></section>
+<script>
+const PER_SCREEN = 24;
+let pages = {}, keys = [], screen = 0, current = null;
+const $ = id => document.getElementById(id);
+
+async function load() {
+  pages = await (await fetch("/api/pages")).json();
+  keys = Object.keys(pages).sort();
+}
+
+function list() {
+  const f = $("filter").value;
+  return keys.filter(k => {
+    const p = pages[k];
+    if (f === "flagged") return p.flags.length && !p.reviewed;
+    if (f === "unreviewed") return !p.reviewed;
+    if (f === "reviewed") return p.reviewed;
+    return true;
+  });
+}
+
+function overlay(frame, key, editable) {
+  frame.querySelectorAll(".box").forEach(b => b.remove());
+  pages[key].boxes.forEach((b, n) => {
+    const d = document.createElement("div");
+    d.className = "box" + (b.why === "auto" ? " auto" : "");
+    Object.assign(d.style, { left: b.x * 100 + "%", top: b.y * 100 + "%", width: b.w * 100 + "%", height: b.h * 100 + "%" });
+    if (editable) {
+      d.onmousedown = e => e.stopPropagation();
+      d.onclick = e => { e.stopPropagation(); pages[key].boxes.splice(n, 1); save(key); overlay(frame, key, true); };
+    }
+    frame.appendChild(d);
+  });
+}
+
+function showGrid() {
+  current = null;
+  $("editor").hidden = $("editbar").hidden = true;
+  $("grid").hidden = $("gridbar").hidden = false;
+  const all = list();
+  screen = Math.max(0, Math.min(screen, Math.ceil(all.length / PER_SCREEN) - 1));
+  const shown = all.slice(screen * PER_SCREEN, (screen + 1) * PER_SCREEN);
+  const flaggedLeft = keys.filter(k => pages[k].flags.length && !pages[k].reviewed).length;
+  $("count").textContent = `${all.length} here · ${flaggedLeft} flagged left · screen ${all.length ? screen + 1 : 0}/${Math.ceil(all.length / PER_SCREEN)}`;
+  $("markAll").disabled = !shown.some(k => !pages[k].reviewed);
+  if (!shown.length) {
+    $("grid").innerHTML = `<p class="empty">Nothing here. ${$("filter").value === "flagged" ? "Every flagged page is reviewed." : ""}</p>`;
+    return;
+  }
+  $("grid").replaceChildren(...shown.map(k => {
+    const t = document.createElement("div");
+    t.className = "tile" + (pages[k].reviewed ? " done" : "");
+    t.dataset.key = k;
+    t.innerHTML = `<div class="frame"><img loading="lazy" alt=""></div><div class="cap"><span></span><span></span></div>`;
+    t.querySelector("img").src = "/img/" + k;
+    t.querySelector(".cap span").textContent = k;
+    const right = t.querySelector(".cap span:last-child");
+    right.textContent = pages[k].flags.join(" · ") + (pages[k].reviewed ? "  ✓" : "");
+    if (pages[k].reviewed) right.className = "ok";
+    overlay(t.querySelector(".frame"), k, false);
+    t.onclick = () => edit(k);
+    return t;
+  }));
+  window.scrollTo(0, 0);
+}
+
+async function markScreen() {
+  const all = list();
+  const shown = all.slice(screen * PER_SCREEN, (screen + 1) * PER_SCREEN).filter(k => !pages[k].reviewed);
+  if (!shown.length) return;
+  $("markAll").disabled = true;
+  await fetch("/api/reviewed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keys: shown }) });
+  shown.forEach(k => pages[k].reviewed = true);
+  // In the to-review lists the marked pages drop out, so the same screen
+  // number now shows the next ones; elsewhere, move on a screen.
+  if ($("filter").value === "all" || $("filter").value === "reviewed") screen++;
+  showGrid();
+}
+
+function edit(k) {
+  current = k;
+  $("grid").hidden = $("gridbar").hidden = true;
+  $("editor").hidden = $("editbar").hidden = false;
+  $("img").src = "/img/" + k;
+  const all = list();
+  $("where").textContent = `${k}  ${pages[k].flags.join(" · ")}  ${pages[k].reviewed ? "✓ reviewed" : ""}  (${all.indexOf(k) + 1}/${all.length})`;
+  overlay($("frame"), k, true);
+}
+
+async function save(k) {
+  await fetch("/api/page/" + k, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ boxes: pages[k].boxes, reviewed: pages[k].reviewed }) });
+}
+
+function step(d) {
+  const all = list();
+  const at = all.indexOf(current);
+  const target = at < 0 ? all[0] : all[at + d];
+  if (target) edit(target); else showGrid();
+}
+
+// Draw a box by dragging over the page in the editor.
+let start = null, ghost = null;
+$("frame").onmousedown = e => {
+  const r = $("img").getBoundingClientRect();
+  start = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, r };
+  ghost = document.createElement("div");
+  ghost.className = "box";
+  $("frame").appendChild(ghost);
+};
+window.onmousemove = e => {
+  if (!start) return;
+  const x = Math.min(1, Math.max(0, (e.clientX - start.r.left) / start.r.width));
+  const y = Math.min(1, Math.max(0, (e.clientY - start.r.top) / start.r.height));
+  start.box = { x: Math.min(x, start.x), y: Math.min(y, start.y), w: Math.abs(x - start.x), h: Math.abs(y - start.y), why: "hand" };
+  Object.assign(ghost.style, { left: start.box.x * 100 + "%", top: start.box.y * 100 + "%", width: start.box.w * 100 + "%", height: start.box.h * 100 + "%" });
+};
+window.onmouseup = () => {
+  if (!start) return;
+  ghost.remove();
+  if (start.box && start.box.w > 0.005 && start.box.h > 0.005) {
+    pages[current].boxes.push(start.box);
+    save(current);
+    overlay($("frame"), current, true);
+  }
+  start = null;
+};
+
+$("filter").onchange = () => { screen = 0; showGrid(); };
+$("prevScreen").onclick = () => { screen--; showGrid(); };
+$("nextScreen").onclick = () => { screen++; showGrid(); };
+$("markAll").onclick = markScreen;
+$("back").onclick = showGrid;
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+$("ok").onclick = async () => {
+  const k = current;
+  pages[k].reviewed = true;
+  await save(k);
+  const all = list();  // in the to-review lists k has just dropped out
+  const next = all.find(x => x > k) || null;
+  if (next) edit(next); else showGrid();
+};
+$("whole").onclick = () => { pages[current].boxes = [{ x: 0, y: 0, w: 1, h: 1, why: "hand" }]; save(current); overlay($("frame"), current, true); };
+$("clear").onclick = () => { if (confirm("Remove every box on this page?")) { pages[current].boxes = []; save(current); overlay($("frame"), current, true); } };
+document.querySelectorAll(".solidToggle").forEach(c => c.onchange = () => {
+  document.body.classList.toggle("solid", c.checked);
+  document.querySelectorAll(".solidToggle").forEach(o => o.checked = c.checked);
+});
+window.onkeydown = e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.key === "s" || e.key === "S") { const c = document.querySelector(".solidToggle"); c.checked = !c.checked; c.onchange(); return; }
+  if (current) {
+    if (e.key === "Escape") showGrid();
+    else if (e.key === "ArrowRight") step(1);
+    else if (e.key === "ArrowLeft") step(-1);
+    else if (e.key === "Enter") $("ok").click();
+  } else if (e.key === "Enter") markScreen();
+};
+load().then(showGrid);
+</script>
+</body>
+</html>
