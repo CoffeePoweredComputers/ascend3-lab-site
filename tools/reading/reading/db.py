@@ -108,6 +108,16 @@ MIGRATIONS = [
         payload    TEXT NOT NULL
     );
     """,
+    """
+    -- Papers a reader means to read. No reflection, no points, nothing for
+    -- the bot: logging the paper is what counts, and takes it off this list.
+    CREATE TABLE to_read (
+        member_id INTEGER NOT NULL REFERENCES member(id),
+        paper_id  INTEGER NOT NULL REFERENCES paper(id),
+        added_at  TEXT NOT NULL,
+        PRIMARY KEY (member_id, paper_id)
+    );
+    """,
 ]
 
 

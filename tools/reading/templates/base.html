@@ -75,14 +75,13 @@
         {% endif %}
         <li><a class="side__link" href="{{ root }}/feed" {% if at == 'feed' %}aria-current="page"{% endif %}>Feed</a></li>
         <li><a class="side__link" href="{{ root }}/must-reads" {% if at == 'mustreads' %}aria-current="page"{% endif %}>Must-reads</a></li>
-        <li><a class="side__link" href="{{ root }}/board" {% if at == 'board' %}aria-current="page"{% endif %}>Leaderboard</a></li>
         {% if me %}<li><a class="side__link" href="{{ root }}/settings" {% if at == 'settings' %}aria-current="page"{% endif %}>Settings</a></li>{% endif %}
         {% if user.pi %}<li><a class="side__link" href="{{ root }}/admin" {% if at == 'admin' %}aria-current="page"{% endif %}>Admin</a></li>{% endif %}
       </ul>
 
       <div class="side__who">
         {% if mine %}
-          <p class="climb"><b>▲ {{ mine.feet | ft }} ft</b> climbed{% if mine.streak > 1 %} · {{ mine.streak }} weeks running{% endif %}</p>
+          <p class="climb"><b>▲ {{ mine.feet | ft }} ft</b> climbed · <span title="One freeze a month keeps your streak through a missed week.">{{ mine.streak }}-week streak, {{ 'freeze ready' if mine.freeze else 'freeze used this month' }}</span></p>
           {# The real mountain that high, and the next one up. #}
           {% set peak, next_peak = passed(mine.feet), ahead(mine.feet) %}
           <p class="climb__peak">

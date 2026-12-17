@@ -29,6 +29,8 @@
     </section>
   {% else %}
     <form method="post" action="{{ root }}/log" class="card pad">
+      {# First in the form, so Enter in a field means Log it, not Save to my list. #}
+      <button hidden tabindex="-1" aria-hidden="true"></button>
       <p class="steps-n">{{ 'The paper' if known else 'Step 2 · the paper and what you made of it' }}</p>
       {% if known %}
         {# Already in the lab's list: the paper is settled, only the reflection is yours. #}
@@ -60,6 +62,15 @@
           <input name="url" maxlength="500" value="{{ draft.get('url', '') or '' }}">
         </label>
         {% if draft.get('doi') or draft.get('arxiv_id') %}<p class="meta">{{ 'doi ' ~ draft.get('doi') if draft.get('doi') else 'arXiv ' ~ draft.get('arxiv_id') }}</p>{% endif %}
+      {% endif %}
+
+      {% if listed %}
+        <p class="meta">On your to-read list. Logging it takes it off.</p>
+      {% else %}
+        <p class="row">
+          <span>Not read it yet?</span>
+          <button class="quiet" formaction="{{ root }}/to-read" formnovalidate>Save to my list</button>
+        </p>
       {% endif %}
 
       {{ parts.reflection_fields(draft, people, ticked) }}

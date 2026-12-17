@@ -178,6 +178,7 @@ button, .button {
   color: #fff; background: var(--primary); border: 1px solid var(--primary); border-radius: var(--radius-md);
 }
 .dark button, .dark .button { color: #0F172A; }
+button[hidden] { display: none; }
 button:hover, .button:hover { filter: brightness(1.08); text-decoration: none; }
 button.quiet, .button.quiet, .dark button.quiet, .dark .button.quiet { color: var(--text); background: var(--surface-base); border-color: var(--text-muted); font-weight: 500; }
 button.quiet:hover, .button.quiet:hover { background: var(--surface); filter: none; }
@@ -399,3 +400,22 @@ textarea { max-width: 46rem; min-height: 6.5rem; resize: vertical; }
 .cell--missed { background: color-mix(in srgb, var(--danger) 22%, var(--surface-base)); color: var(--danger); }
 .cell--frozen { background: var(--primary-light); color: var(--primary); }
 .cell--none { background: none; }
+
+/* ── My week: the goal beside one mountain ── */
+.week { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem 2.5rem; align-items: center; }
+.week__goal p { margin: 0.3rem 0 0; }
+.week__goal .week__big { margin: 0; font-family: var(--font-heading); font-weight: 700; font-size: 1.6rem; line-height: 1.2; }
+.week .steps { margin-top: 0.9rem; }
+.week .steps span { height: 0.6rem; border-radius: 9999px; }
+.mtn { display: block; width: 100%; max-width: 25rem; height: auto; justify-self: end; }
+.mtn text { font-family: var(--font-body); font-size: 13px; fill: var(--text); }
+.mtn .mtn__b { font-weight: 600; }
+.mtn text a { fill: var(--text); text-decoration: underline dotted; text-underline-offset: 2px; }
+.mtn text a:hover { fill: var(--primary); }
+.mtn__rest { fill: var(--surface-alt); }
+.mtn__done { fill: var(--secondary); }
+.mtn__level { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 4; }
+@media (max-width: 760px) {
+  .week { grid-template-columns: minmax(0, 1fr); }
+  .mtn { justify-self: start; }
+}

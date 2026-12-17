@@ -10,54 +10,51 @@
     <a class="button" href="{{ root }}/log">Log a paper</a>
   </header>
 
-  <div class="duo">
-    {# The goal: how far, and what is riding on it. #}
-    <section class="card pad hero" aria-label="This week's goal">
+  {# The week in one card: the goal in words, the climb as one mountain. The
+     mountain is the leg you are on: the last peak passed at its foot, the
+     next one at its summit, filled to where you stand. #}
+  {% set peak, next_peak = passed(mine.feet), ahead(mine.feet) %}
+  {% set floor = peak.feet if peak else 0 %}
+  {% set done = ((mine.feet - floor) / (next_peak.feet - floor)) if next_peak else 1 %}
+  {% set level = (196 - 170 * done) | round(1) %}
+  <section class="card pad week" aria-label="This week">
+    <div class="week__goal">
       {% if score.state == 'break' %}
-        <p class="hero__big">Break week</p>
-        <p class="muted">No goal this week and your streak is safe. Papers still score.</p>
+        <p class="week__big">Break week</p>
+        <p>No goal this week and your streak is safe. Papers still score.</p>
       {% else %}
+        {% if score.met %}
+          <p class="week__big">Goal met</p>
+          <p>{{ score.papers }} {{ 'paper' if score.papers == 1 else 'papers' }} this week, goal of {{ score.goal }}.{% if score.scoring < rules.PAPERS_A_WEEK %} Up to {{ rules.PAPERS_A_WEEK - score.scoring }} more can still score.{% endif %}</p>
+        {% else %}
+          <p class="week__big">{{ score.scoring }} of {{ score.goal }} {{ 'paper' if score.goal == 1 else 'papers' }}</p>
+          <p>{{ score.goal - score.scoring }} to go for +{{ rules.GOAL_MET }} pts{% if mine.streak %} and week {{ mine.streak + 1 }} of your streak{% endif %}.</p>
+        {% endif %}
         <span class="steps" role="img" aria-label="{{ score.scoring }} of {{ score.goal }} papers">
           {% for n in range(score.goal) %}<span class="{{ 'is-done' if n < score.scoring }}"></span>{% endfor %}
         </span>
-        {% if score.met %}
-          <p class="hero__big">Goal met ✓</p>
-          <p class="muted">{{ score.papers }} {{ 'paper' if score.papers == 1 else 'papers' }} this week, goal of {{ score.goal }}.{% if score.scoring < rules.PAPERS_A_WEEK %} Up to {{ rules.PAPERS_A_WEEK - score.scoring }} more can still score.{% endif %}</p>
-        {% else %}
-          <p class="hero__big">{{ score.scoring }} of {{ score.goal }} {{ 'paper' if score.goal == 1 else 'papers' }}</p>
-          <p class="muted">{{ score.goal - score.scoring }} to go for +{{ rules.GOAL_MET }} pts{% if mine.streak %} and week {{ mine.streak + 1 }} of your streak{% endif %}.</p>
-        {% endif %}
       {% endif %}
-      <ul class="chips">
-        <li class="chip {{ 'chip--hot' if mine.streak }}">{{ mine.streak }}-week streak</li>
-        <li class="chip {{ 'chip--ice' if mine.freeze }}" title="One freeze a month keeps your streak through a missed week.">{{ 'freeze ready' if mine.freeze else 'freeze used this month' }}</li>
-        <li class="chip">{{ mine.weeks_met }} {{ 'week' if mine.weeks_met == 1 else 'weeks' }} met</li>
-        <li class="chip">best streak {{ mine.best_streak }}</li>
-        <li class="chip {{ 'chip--done' if score.points }}">+{{ score.points }} pts this week</li>
-      </ul>
-    </section>
+    </div>
 
-    {# The climb: altitude, the last peak passed, the next one and how far. #}
-    {% set peak, next_peak, landmark = passed(mine.feet), ahead(mine.feet), landmark_ahead(mine.feet) %}
-    <section class="card pad alt" aria-label="Your altitude">
-      <p class="eyebrow">Altitude</p>
-      <p class="alt__feet">▲ {{ mine.feet | ft }} ft</p>
-      <p class="alt__title">{{ rank_title(mine.feet) }} · {{ mine.points | ft }} pts</p>
+    <svg class="mtn" viewBox="0 0 400 232" role="img" aria-label="You are at {{ mine.feet | ft }} ft{% if next_peak %}, {{ (next_peak.feet - mine.feet) | ft }} ft below {{ next_peak.name }}{% endif %}{% if peak %}, past {{ peak.name }}{% endif %}.">
+      <defs><clipPath id="mtn-done"><rect x="0" y="{{ level }}" width="400" height="232"/></clipPath></defs>
+      <path class="mtn__rest" d="M0,100 L18,62 L26,70 L50,0 L64,38 L72,30 L100,100 Z" transform="translate(40,26) scale(2.8,1.7)"/>
+      <g clip-path="url(#mtn-done)"><path class="mtn__done" d="M0,100 L18,62 L26,70 L50,0 L64,38 L72,30 L100,100 Z" transform="translate(40,26) scale(2.8,1.7)"/></g>
       {% if next_peak %}
-        {% set floor = peak.feet if peak else 0 %}
-        <progress class="alt__bar" value="{{ mine.feet - floor }}" max="{{ next_peak.feet - floor }}">{{ mine.feet - floor }} of {{ next_peak.feet - floor }} ft</progress>
-        <p class="alt__ends">
-          <span>{% if peak %}past {{ parts.peak_link(peak) }}{% else %}in the foothills{% endif %}</span>
-          <span>{{ (next_peak.feet - mine.feet) | ft }} ft to {{ parts.peak_link(next_peak) }}</span>
-        </p>
+        <line class="mtn__level" x1="180" y1="{{ level }}" x2="392" y2="{{ level }}"/>
+        <text class="mtn__b" x="150" y="32" text-anchor="end"><a href="{{ next_peak.url }}" target="_blank" rel="noopener">{{ next_peak.name }}</a></text>
+        <text x="150" y="49" text-anchor="end">{{ next_peak.feet | ft }} ft · {{ (next_peak.feet - mine.feet) | ft }} ft to go</text>
+      {% endif %}
+      <text class="mtn__b" x="392" y="{{ level - 8 }}" text-anchor="end">You · {{ mine.feet | ft }} ft</text>
+      {% if not next_peak %}
+        <text x="180" y="218" text-anchor="middle">Past <a href="{{ peak.url }}" target="_blank" rel="noopener">{{ peak.name }}</a>. Nothing higher on the list.</text>
+      {% elif peak %}
+        <text x="180" y="218" text-anchor="middle">from <a href="{{ peak.url }}" target="_blank" rel="noopener">{{ peak.name }}</a>, {{ peak.feet | ft }} ft</text>
       {% else %}
-        <p class="muted">Past {{ parts.peak_link(peak) }}. There is nothing higher on the list.</p>
+        <text x="180" y="218" text-anchor="middle">from the foothills</text>
       {% endif %}
-      {% if landmark and (not next_peak or landmark.feet != next_peak.feet) %}
-        <p class="meta">next landmark: {{ parts.peak_link(landmark) }}, {{ (landmark.feet - mine.feet) | ft }} ft up</p>
-      {% endif %}
-    </section>
-  </div>
+    </svg>
+  </section>
 
   {% if tagged %}
     <section class="card pad">
@@ -68,6 +65,24 @@
             {{ parts.paper(t) }}
             <p class="meta">{{ t.display_name }} thinks you should read it{% if t.note %}: “{{ t.note }}”{% endif %} · <a href="{{ root }}/entry/{{ t.id }}">their reflection</a></p>
             <a class="button quiet" href="{{ root }}/log?paper={{ t.paper_id }}">Log my read</a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if to_read %}
+    <section class="card pad">
+      <h2>To read</h2>
+      <ul class="list">
+        {% for p in to_read %}
+          <li>
+            {{ parts.paper(p) }}
+            <form method="post" action="{{ root }}/to-read/remove" class="row">
+              <input type="hidden" name="paper_id" value="{{ p.id }}">
+              <a class="button quiet" href="{{ root }}/log?paper={{ p.id }}">Mark as read</a>
+              <button class="quiet">Remove</button>
+            </form>
           </li>
         {% endfor %}
       </ul>
@@ -93,14 +108,16 @@
   <section>
     <h2>Latest from the lab</h2>
     {% if latest %}
-      <ul class="list card pad">
-        {% for e in latest %}
-          <li>
-            {{ parts.paper(e, '/entry/' ~ e.id) }}
-            <p class="meta">{{ e.display_name }} · {{ e.reflected_at | when }}{% if e.must_read %} · must-read{% endif %}</p>
-          </li>
-        {% endfor %}
-      </ul>
+      <div class="card pad">
+        <ul class="list">
+          {% for e in latest %}
+            <li>
+              {{ parts.paper(e, '/entry/' ~ e.id) }}
+              <p class="meta">{{ e.display_name }} · {{ e.reflected_at | when }}{% if e.must_read %} · must-read{% endif %}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
       <p><a href="{{ root }}/feed">The whole feed</a></p>
     {% else %}
       <p class="muted">Nobody has logged a paper yet. Be the first on the trail.</p>

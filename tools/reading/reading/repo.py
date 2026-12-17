@@ -268,6 +268,31 @@ def _paper(conn: sqlite3.Connection, me: sqlite3.Row, form) -> int:
     ).lastrowid
 
 
+# ------------------------------------------------------------------- to read
+
+
+def save_to_read(conn: sqlite3.Connection, user: User, form) -> int:
+    """Put a paper on your own list before reading it. Earns nothing."""
+    me = user.member
+    paper_id = _paper(conn, me, form)
+    if conn.execute("SELECT 1 FROM entry WHERE member_id = ? AND paper_id = ?", (me["id"], paper_id)).fetchone():
+        raise Refused("You have already logged this paper.")
+    conn.execute("INSERT OR IGNORE INTO to_read (member_id, paper_id, added_at) VALUES (?, ?, ?)", (me["id"], paper_id, weeks.stamp()))
+    return paper_id
+
+
+def to_read(conn: sqlite3.Connection, me_id: int) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT p.*, q.added_at AS listed_at FROM to_read q JOIN paper p ON p.id = q.paper_id"
+        " WHERE q.member_id = ? ORDER BY q.added_at DESC, p.id DESC",
+        (me_id,),
+    ).fetchall()
+
+
+def drop_to_read(conn: sqlite3.Connection, me_id: int, paper_id: int) -> None:
+    conn.execute("DELETE FROM to_read WHERE member_id = ? AND paper_id = ?", (me_id, paper_id))
+
+
 # ------------------------------------------------------------------- entries
 
 
@@ -348,6 +373,7 @@ def log(conn: sqlite3.Connection, user: User, form) -> dict:
             fields["genai"], fields["genai_note"], 1 if flagged else 0, at if flagged else None,
         ),
     ).lastrowid
+    drop_to_read(conn, me["id"], paper_id)
     after = standings(conn)
 
     row = entry(conn, user, entry_id)

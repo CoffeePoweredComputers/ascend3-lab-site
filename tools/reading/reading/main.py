@@ -265,6 +265,7 @@ def home(request: Request):
         if user.member:
             context.update(
                 tagged=repo.tagged_for(conn, user.id),
+                to_read=repo.to_read(conn, user.id),
                 papers=repo.my_week(conn, user.id),
                 latest=repo.feed(conn, user.id, limit=5),
             )
@@ -295,6 +296,7 @@ def _log_page(request: Request, conn, user: auth.User, draft: dict, status_code:
     context = frame(conn, user)
     context.update(
         draft=draft, known=known, readers=readers, mine_already=next((r for r in readers if r["member_id"] == user.id), None),
+        listed=bool(known) and any(p["id"] == known["id"] for p in repo.to_read(conn, user.id)),
         people=[m for m in repo.members(conn) if m["id"] != user.id], ticked=set(repo._many(draft, "tag")), **more,
     )
     return page(request, "log.html", status_code=status_code, at="log", **context)
@@ -343,6 +345,29 @@ async def log_paper(request: Request):
     if done["goal_met"]:
         said += " · weekly goal met"
     return go(f"/entry/{done['entry_id']}", ok=said, past=str(done["crossed"].feet) if done["crossed"] else "")
+
+
+@app.post("/to-read")
+async def save_to_read(request: Request):
+    form = await request.form()
+    try:
+        with db.db() as conn:
+            repo.save_to_read(conn, _reader(conn, request), form)
+    except repo.Refused as err:
+        with db.db() as conn:
+            return _log_page(request, conn, _reader(conn, request), form, status_code=400, error=str(err))
+    return go("/", ok="Saved to your list. It scores when you log it.")
+
+
+@app.post("/to-read/remove")
+async def remove_to_read(request: Request):
+    form = await request.form()
+    chosen = str(form.get("paper_id") or "")
+    with db.db() as conn:
+        user = _reader(conn, request)
+        if chosen.isdigit():
+            repo.drop_to_read(conn, user.id, int(chosen))
+    return go("/", ok="Taken off your list.")
 
 
 # --------------------------------------------------------------------- entry

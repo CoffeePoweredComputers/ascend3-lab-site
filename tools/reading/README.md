@@ -103,8 +103,8 @@ The landmark just crossed also goes to the bot, as `climbed_past` in
 
 | | |
 | --- | --- |
-| `/` | My week: the goal, streak, freeze, altitude, papers tagged for you, this week's papers, the latest from the lab. Before joining: the Join page |
-| `/log` | Paste a DOI, arXiv id or link and press Look up, or type the details. Then the reflection, the GenAI question, must-read and tags. `?paper=<id>` starts from a paper the lab already has |
+| `/` | My week: the goal, streak, freeze, altitude, papers tagged for you, your to-read list, this week's papers, the latest from the lab. Before joining: the Join page |
+| `/log` | Paste a DOI, arXiv id or link and press Look up, or type the details. Then the reflection, the GenAI question, must-read and tags. `?paper=<id>` starts from a paper the lab already has. "Save to my list" puts the paper on your to-read list instead, with no reflection and no points; "Mark as read" on My week brings it back here |
 | `/entry/<id>` | A paper and one reader's reflection. Its author can change it; the PI can void or restore it |
 | `/feed` | Every reflection, newest first. `?show=mustreads` or `tagged` |
 | `/must-reads` | Flagged papers, the ones you have not read first |
@@ -184,7 +184,7 @@ which the tool closes to everyone but its owner at startup:
 
 | | |
 | --- | --- |
-| `reading.db` | readers, goals, papers, entries, tags, break weeks, events |
+| `reading.db` | readers, goals, papers, entries, tags, to-read lists, break weeks, events |
 | `backups/` | a daily copy of the database, the newest 14 |
 
 The backups are on the same disk. They guard against a bad edit, not against

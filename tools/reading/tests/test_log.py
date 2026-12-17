@@ -135,3 +135,35 @@ def test_the_export_has_every_entry_and_no_formulas(client):
     log(client, n=1, title="=HYPERLINK(1)")
     text = client.get("/admin/export.csv", headers=PI).text
     assert "'=HYPERLINK(1)" in text and "student1" in text
+
+
+def test_a_paper_can_be_saved_before_reading_and_scores_only_when_logged(client):
+    # No reflection at all: the list takes the paper alone.
+    form = {k: v for k, v in paper_form(1).items() if not k.startswith("r_") and k != "genai"}
+    assert client.post("/to-read", data=form, headers=STUDENT1).status_code == 303
+    assert client.post("/to-read", data=form, headers=STUDENT1).status_code == 303  # twice is once
+    home = client.get("/", headers=STUDENT1).text
+    assert "To read" in home and home.count("Synthetic Paper Number 1") == 1
+    with db.db() as conn:
+        paper_id = conn.execute("SELECT paper_id FROM to_read").fetchone()[0]
+    # Marking it read opens the log form, which no longer offers to save it.
+    assert "Save to my list" not in client.get(f"/log?paper={paper_id}", headers=STUDENT1).text
+    assert "Save to my list" in client.get(f"/log?paper={paper_id}", headers=STUDENT2).text
+    assert "To read" not in client.get("/", headers=STUDENT2).text  # the list is yours alone
+    assert standing("student1@example.edu").points == 0 and events_of() == []
+
+    log(client, n=1)  # reading it takes it off the list
+    assert "To read" not in client.get("/", headers=STUDENT1).text
+    assert standing("student1@example.edu").points == 12
+    assert client.post("/to-read", data=form, headers=STUDENT1).status_code == 400  # already logged
+
+
+def test_a_saved_paper_can_be_removed_and_needs_a_title(client):
+    assert client.post("/to-read", data={"title": "  "}, headers=STUDENT1).status_code == 400
+    assert client.post("/to-read", data={"title": "A Paper With No Identifier"}, headers=STUDENT1).status_code == 303
+    with db.db() as conn:
+        paper_id = conn.execute("SELECT paper_id FROM to_read").fetchone()[0]
+    client.post("/to-read/remove", data={"paper_id": paper_id}, headers=STUDENT2)  # not theirs to remove
+    assert "To read" in client.get("/", headers=STUDENT1).text
+    client.post("/to-read/remove", data={"paper_id": paper_id}, headers=STUDENT1)
+    assert "To read" not in client.get("/", headers=STUDENT1).text
