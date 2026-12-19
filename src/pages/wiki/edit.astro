@@ -115,6 +115,7 @@ const configured = Boolean(
 
 <script>
   import type { SourceEditor } from '@lib/annotate/editor';
+  import { iconSvg } from '@lib/icons';
 
   const box = document.querySelector<HTMLElement>('.wiki-edit');
   const slug = new URLSearchParams(location.search).get('slug');
@@ -283,7 +284,7 @@ const configured = Boolean(
           });
 
           const drift = pr.drift.length
-            ? `<p class="wiki-edit__drift">⚠ ${pr.drift.map(escapeHtml).join('<br>')}</p>`
+            ? `<p class="wiki-edit__drift">${iconSvg('alert')} ${pr.drift.map(escapeHtml).join('<br>')}</p>`
             : '';
           resultEl.classList.add('is-success');
           resultEl.innerHTML = `<p><strong>Pull request opened.</strong> <a href="${escapeHtml(

@@ -2,6 +2,7 @@
 import WikiLayout from '../../layouts/WikiLayout.astro';
 import { getWikiNav, lessonHref } from '../../lib/wiki';
 import tools from '../../data/wiki-tools.json';
+import Icon from '../../components/Icon.astro';
 import { getLabTools } from '../../lib/lab-tools';
 
 const nav = await getWikiNav();
@@ -13,11 +14,11 @@ const labTools = getLabTools();
     <header class="max-w-2xl mb-10">
       <p class="font-mono text-sm text-primary mb-2">&gt; lab handbook</p>
       <h1 class="font-heading text-3xl lg:text-4xl font-bold mb-3">Lab Wiki</h1>
-      <p class="text-text-muted text-lg">
+      <p class="text-text text-lg">
         Interactive walkthroughs for the methods and processes we use. Work through a
         module top to bottom, or jump to the lesson you need.
       </p>
-      <p class="text-text-muted mt-3">
+      <p class="text-text mt-3">
         The modules all share <span class="font-semibold text-text">one running example — a study
         of how CS1 students experience debugging</span> — so the project you scope in one module
         is the same one you take through the IRB, interview students for, and analyze in the rest.
@@ -30,12 +31,12 @@ const labTools = getLabTools();
           return (
             <div class="card p-6 flex flex-col gap-3 opacity-70 cursor-default" data-mod={m.slug}>
               <div class="flex items-center gap-3">
-                <span class="text-2xl" aria-hidden="true">{m.icon}</span>
+                <span class="text-2xl text-primary"><Icon name={m.icon} /></span>
                 <h2 class="font-heading text-lg font-bold text-text">{m.title}</h2>
               </div>
-              <p class="text-sm text-text-muted flex-grow">{m.blurb}</p>
+              <p class="text-sm text-text flex-grow">{m.blurb}</p>
               <div class="pt-2">
-                <span class="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-1 rounded-md bg-surface text-text-muted border border-border">🚧 Under construction</span>
+                <span class="inline-flex items-center gap-1.5 text-sm font-mono px-2 py-1 rounded-md bg-surface text-text border border-border">Under construction</span>
               </div>
             </div>
           );
@@ -45,11 +46,11 @@ const labTools = getLabTools();
         return (
           <a href={href} class="card no-underline p-6 flex flex-col gap-3 group" data-mod={m.slug}>
             <div class="flex items-center gap-3">
-              <span class="text-2xl" aria-hidden="true">{m.icon}</span>
+              <span class="text-2xl text-primary"><Icon name={m.icon} /></span>
               <h2 class="font-heading text-lg font-bold text-text group-hover:text-primary transition-colors">{m.title}</h2>
             </div>
-            <p class="text-sm text-text-muted flex-grow">{m.blurb}</p>
-            <div class="text-xs font-mono text-text-muted pt-2">
+            <p class="text-sm text-text flex-grow">{m.blurb}</p>
+            <div class="text-sm font-mono text-text pt-2">
               <span>{m.lessons.length} {m.lessons.length === 1 ? 'lesson' : 'lessons'}</span>
             </div>
           </a>
@@ -59,15 +60,15 @@ const labTools = getLabTools();
 
     <section class="mt-14" aria-labelledby="wiki-tools-heading">
       <h2 id="wiki-tools-heading" class="font-heading text-xl font-bold mb-1">Research tools</h2>
-      <p class="text-text-muted text-sm mb-5">Utilities for day-to-day research work — no sign-in needed.</p>
+      <p class="text-text text-sm mb-5">Utilities for day-to-day research work — no sign-in needed.</p>
       <div class="grid gap-5 sm:grid-cols-2">
         {tools.map((t) => (
           <a href={t.href} class="card no-underline p-6 flex flex-col gap-3 group">
             <div class="flex items-center gap-3">
-              <span class="text-2xl" aria-hidden="true">{t.icon}</span>
+              <span class="text-2xl text-primary"><Icon name={t.icon} /></span>
               <h3 class="font-heading text-lg font-bold text-text group-hover:text-primary transition-colors">{t.title}</h3>
             </div>
-            <p class="text-sm text-text-muted flex-grow">{t.blurb}</p>
+            <p class="text-sm text-text flex-grow">{t.blurb}</p>
           </a>
         ))}
       </div>
@@ -75,7 +76,7 @@ const labTools = getLabTools();
 
     <section class="mt-14" aria-labelledby="wiki-labtools-heading">
       <h2 id="wiki-labtools-heading" class="font-heading text-xl font-bold mb-1">Lab tools</h2>
-      <p class="text-text-muted text-sm mb-5">
+      <p class="text-text text-sm mb-5">
         Services built and hosted by the lab — for approved members.
         <a href="/wiki/lab-tools">Sign in and open one →</a>
       </p>
@@ -83,11 +84,11 @@ const labTools = getLabTools();
         {labTools.map((t) => (
           <a href={t.href} class="card no-underline p-6 flex flex-col gap-3 group">
             <div class="flex items-center gap-3">
-              <span class="text-2xl" aria-hidden="true">{t.icon}</span>
+              <span class="text-2xl text-primary"><Icon name={t.icon} /></span>
               <h3 class="font-heading text-lg font-bold text-text group-hover:text-primary transition-colors">{t.title}</h3>
-              <span class="ml-auto text-xs" title="Members only" aria-label="Members only">🔒</span>
+              <span class="ml-auto text-sm" title="Members only" aria-label="Members only"><Icon name="lock" /></span>
             </div>
-            <p class="text-sm text-text-muted flex-grow">{t.blurb}</p>
+            <p class="text-sm text-text flex-grow">{t.blurb}</p>
           </a>
         ))}
       </div>

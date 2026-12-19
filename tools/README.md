@@ -17,7 +17,7 @@ the same approval the wiki uses) can reach them.
 2. Edit `tool.json`. Four fields, all required:
 
    ```json
-   { "title": "Code Tracer", "blurb": "One sentence for the wiki card.", "icon": "🧪", "owner": "pid@vt.edu" }
+   { "title": "Code Tracer", "blurb": "One sentence for the wiki card.", "icon": "flask", "owner": "pid@vt.edu" }
    ```
 
    A tool that is a **study instrument** adds two more, so the students in

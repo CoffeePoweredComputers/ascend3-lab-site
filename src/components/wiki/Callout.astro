@@ -1,4 +1,5 @@
 ---
+import Icon from '../Icon.astro';
 /**
  * Callout — a note / tip / warning aside for lesson prose.
  * Usage: <Callout type="tip" title="Optional">body markdown</Callout>
@@ -9,14 +10,14 @@ interface Props {
 }
 const { type = 'note', title } = Astro.props;
 
-const ICONS: Record<string, string> = { note: 'ℹ', tip: '✦', warning: '⚠' };
+const ICONS: Record<string, string> = { note: 'info', tip: 'bulb', warning: 'alert' };
 const DEFAULT_TITLES: Record<string, string> = { note: 'Note', tip: 'Tip', warning: 'Warning' };
 const heading = title ?? DEFAULT_TITLES[type];
 ---
 
 <aside class={`wiki-callout wiki-callout--${type}`} role="note">
   <p class="wiki-callout__title">
-    <span class="wiki-callout__icon" aria-hidden="true">{ICONS[type]}</span>
+    <span class="wiki-callout__icon"><Icon name={ICONS[type]} /></span>
     {heading}
   </p>
   <div class="wiki-callout__body"><slot /></div>

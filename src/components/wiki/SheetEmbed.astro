@@ -1,4 +1,5 @@
 ---
+import Icon from '../Icon.astro';
 /**
  * SheetEmbed — a framed, read-only Google Sheets preview with a "Make a copy" action.
  *
@@ -29,7 +30,7 @@ const {
 
 <figure class="wiki-embed" style={`--wiki-embed-h:${height}px`}>
   <div class="wiki-embed__bar">
-    <span class="wiki-embed__title"><span aria-hidden="true">📄</span> {title}</span>
+    <span class="wiki-embed__title"><Icon name="file" /> {title}</span>
     {copyHref && (
       <a class="wiki-embed__cta" href={copyHref} target="_blank" rel="noopener noreferrer">
         Make a copy <span aria-hidden="true">↗</span>
@@ -84,7 +85,7 @@ const {
     border-radius: var(--radius-md);
     background: var(--color-primary);
     color: #fff;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     font-weight: 600;
     text-decoration: none;
     transition: opacity 0.15s;
@@ -104,8 +105,8 @@ const {
   .wiki-embed__note {
     margin: 0;
     padding: 0.5rem 0.85rem;
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    color: var(--color-text);
     background: var(--color-surface-page);
     border-top: 1px solid var(--color-border);
   }
@@ -114,6 +115,6 @@ const {
     place-items: center;
     height: 100%;
     margin: 0;
-    color: var(--color-text-muted);
+    color: var(--color-text);
   }
 </style>

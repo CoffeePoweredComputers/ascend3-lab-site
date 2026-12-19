@@ -3,8 +3,8 @@
  * AnnotationLayer — the reader-facing issue-reporting capture UI.
  *
  * Submit-and-forget (per product decision): no persistent markers on the page.
- * Selecting prose shows a "⚠ Report" launcher; hovering a widget shows a
- * "💬 Comment" handle. Either opens a composer popover to pick a type + write a
+ * Selecting prose shows a "Report" launcher; hovering a widget shows a
+ * "Comment" handle. Either opens a composer popover to pick a type + write a
  * note, which is saved to Firestore as a report (status 'open').
  *
  * Renders nothing unless Firebase is configured, so the wiki is unaffected before
@@ -13,6 +13,7 @@
  * the user signs in or submits — readers download none of it.
  */
 import { REPORT_TYPE_ORDER, TYPE_META } from '@lib/annotate/meta';
+import Icon from '../Icon.astro';
 
 const configured = Boolean(
   import.meta.env.PUBLIC_FIREBASE_API_KEY && import.meta.env.PUBLIC_FIREBASE_PROJECT_ID,
@@ -50,7 +51,7 @@ const active = configured || import.meta.env.DEV;
           {REPORT_TYPE_ORDER.map((t, i) => (
             <label class="wiki-report__type">
               <input type="radio" name="type" value={t} required checked={i === 0} />
-              <span>{TYPE_META[t].icon} {TYPE_META[t].label}</span>
+              <span><Icon name={TYPE_META[t].icon} /> {TYPE_META[t].label}</span>
             </label>
           ))}
         </div>
@@ -70,6 +71,7 @@ const active = configured || import.meta.env.DEV;
 )}
 
 <script>
+  import { iconSvg } from '@lib/icons';
   import { describe, anchor, anchorBlock, markInteractive, assignBlockIds, describeBlock } from '@lib/annotate/anchor';
   import { setHighlight, clearHighlights, setActiveHighlight, setBlockMarker, removeBlockMarker } from '@lib/annotate/highlight';
   import type { TextSelector, BlockSelector, Member, AnnotationType, Annotation } from '@lib/annotate/types';
@@ -115,7 +117,7 @@ const active = configured || import.meta.env.DEV;
       viewer.innerHTML =
         `<button type="button" class="wiki-report-view__close" aria-label="Close">×</button>` +
         `<div class="wiki-report-view__head">` +
-          `<span class="wiki-report-view__type">${t.icon} ${escHtml(t.label)}</span>` +
+          `<span class="wiki-report-view__type">${iconSvg(t.icon)} ${escHtml(t.label)}</span>` +
           `<span class="wiki-report-view__status" style="--s:${st.color}">${escHtml(st.label)}</span>` +
         `</div>` +
         `<p class="wiki-report-view__note">${escHtml(r.note)}</p>` +
@@ -231,7 +233,7 @@ const active = configured || import.meta.env.DEV;
     const launcher = document.createElement('button');
     launcher.type = 'button';
     launcher.className = 'wiki-annot-launcher';
-    launcher.innerHTML = '<span aria-hidden="true">⚠️</span> Report';
+    launcher.innerHTML = iconSvg('alert') + ' Report';
     document.body.appendChild(launcher);
     let pendingText: { sel: TextSelector; range: Range } | null = null;
     const hideLauncher = () => launcher.classList.remove('is-visible');
@@ -260,7 +262,7 @@ const active = configured || import.meta.env.DEV;
     const handle = document.createElement('button');
     handle.type = 'button';
     handle.className = 'wiki-block-handle';
-    handle.textContent = '💬 Comment';
+    handle.innerHTML = iconSvg('speech') + ' Comment';
     document.body.appendChild(handle);
     let hoverWidget: HTMLElement | null = null;
     let hideTimer: number | undefined;

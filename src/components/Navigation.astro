@@ -17,6 +17,7 @@
  * - Collapses to top hamburger on mobile
  */
 import AuthWidget from './AuthWidget.astro';
+import Icon from './Icon.astro';
 
 // Mirror AuthWidget's own gate so we can skip its mobile-menu wrapper (and its
 // empty bordered box) when Firebase isn't configured.
@@ -45,8 +46,8 @@ const DEFAULT_LINKS: NavLink[] = [
   { href: '#join', label: 'Join', elevation: 2400, id: 'join' },
 ];
 const DEFAULT_ROUTES: RouteLink[] = [
-  { href: '/wiki', label: 'Lab Wiki', icon: '📚' },
-  { href: '/undergrad', label: 'Undergrad Research', icon: '🎓' },
+  { href: '/wiki', label: 'Lab Wiki', icon: 'book' },
+  { href: '/undergrad', label: 'Undergrad Research', icon: 'cap' },
 ];
 
 const {
@@ -169,12 +170,12 @@ const logoSvgContent = `<defs><filter id="b" width="1" height="1" x="0" y="0" st
             ]}
             style={`top: ${wp.pct}%; --wp-x: ${wp.x}px;`}
           >
-            <span class="trail-badge" style={`--char-count:${wp.label.length}`}>
-              <span class="trail-prompt" aria-hidden="true">&gt;&nbsp;</span>
+            <span class="trail-badge" style={`--char-count:${wp.label.length + 1}`}>
+              <span class="trail-prompt" aria-hidden="true">$ cd</span>
               {wp.label.split('').map((char, i) => (
                 <span class="trail-char" style={`--char-i:${i}`}>{char}</span>
               ))}
-              <span class="trail-cursor" aria-hidden="true">_</span>
+              <span class="trail-slash" aria-hidden="true">/</span><span class="trail-cursor" aria-hidden="true"></span>
             </span>
           </a>
         ))}
@@ -186,9 +187,9 @@ const logoSvgContent = `<defs><filter id="b" width="1" height="1" x="0" y="0" st
       {routeLinks.map((r) => (
         <a
           href={r.href}
-          class="flex items-center gap-2 px-3 py-2 rounded-lg border border-border/60 bg-white/40 dark:bg-surface-base/40 backdrop-blur text-sm font-medium text-text-muted hover:text-primary hover:border-primary no-underline transition-colors"
+          class="flex items-center gap-2 px-3 py-2 rounded-lg border border-border/60 bg-white/40 dark:bg-surface-base/40 backdrop-blur text-sm font-medium text-text hover:text-primary hover:border-primary no-underline transition-colors"
         >
-          <span aria-hidden="true">{r.icon}</span> {r.label}
+          <Icon name={r.icon} /> {r.label}
         </a>
       ))}
     </div>
@@ -209,13 +210,13 @@ const logoSvgContent = `<defs><filter id="b" width="1" height="1" x="0" y="0" st
         </nav>
       </AuthWidget>
       <div class="flex items-center justify-between">
-      <p class="text-[11px] text-text-muted/60 leading-relaxed">
+      <p class="text-xs text-text leading-relaxed">
         Virginia Tech<br/>Dept. of Computer Science
       </p>
       <button
         type="button"
         id="theme-toggle"
-        class="theme-toggle p-2 rounded-md text-text-muted hover:text-text hover:bg-surface"
+        class="theme-toggle p-2 rounded-md text-text hover:text-text hover:bg-surface"
         aria-label="Toggle dark mode"
       >
         <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="1.75em" height="1.75em" fill="currentColor" stroke-linecap="round" class="theme-toggle__classic" viewBox="0 0 32 32">
@@ -258,7 +259,7 @@ const logoSvgContent = `<defs><filter id="b" width="1" height="1" x="0" y="0" st
       <button
         type="button"
         id="theme-toggle-mobile"
-        class="theme-toggle p-2 rounded-md text-text-muted hover:text-text hover:bg-surface"
+        class="theme-toggle p-2 rounded-md text-text hover:text-text hover:bg-surface"
         aria-label="Toggle dark mode"
       >
         <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="1.75em" height="1.75em" fill="currentColor" stroke-linecap="round" class="theme-toggle__classic" viewBox="0 0 32 32">
@@ -276,7 +277,7 @@ const logoSvgContent = `<defs><filter id="b" width="1" height="1" x="0" y="0" st
       </button>
       <button
         type="button"
-        class="p-2 rounded-md text-text-muted hover:text-text hover:bg-surface transition-colors"
+        class="p-2 rounded-md text-text hover:text-text hover:bg-surface transition-colors"
         aria-expanded="false"
         aria-controls="mobile-menu"
         aria-label="Open navigation menu"
@@ -314,7 +315,7 @@ const logoSvgContent = `<defs><filter id="b" width="1" height="1" x="0" y="0" st
           <a
             href={link.href}
             data-mobile-link={link.id}
-            class="flex items-center gap-3 py-3 px-4 rounded-lg font-body font-medium text-sm no-underline transition-colors text-text-muted hover:text-text hover:bg-surface"
+            class="flex items-center gap-3 py-3 px-4 rounded-lg font-body font-medium text-sm no-underline transition-colors text-text hover:text-text hover:bg-surface"
           >
             <span class="w-2 h-2 rounded-full flex-shrink-0 border border-text-muted/30" aria-hidden="true"></span>
             {link.label}
@@ -325,9 +326,9 @@ const logoSvgContent = `<defs><filter id="b" width="1" height="1" x="0" y="0" st
         <li>
           <a
             href={r.href}
-            class="flex items-center gap-3 py-3 px-4 rounded-lg font-body font-medium text-sm no-underline transition-colors text-text-muted hover:text-text hover:bg-surface"
+            class="flex items-center gap-3 py-3 px-4 rounded-lg font-body font-medium text-sm no-underline transition-colors text-text hover:text-text hover:bg-surface"
           >
-            <span aria-hidden="true">{r.icon}</span>
+            <Icon name={r.icon} />
             {r.label}
           </a>
         </li>
@@ -529,7 +530,7 @@ const logoSvgContent = `<defs><filter id="b" width="1" height="1" x="0" y="0" st
       }
       if (prevMobile) {
         prevMobile.classList.remove('text-primary', 'bg-primary/10', 'border-l-2', 'border-primary');
-        prevMobile.classList.add('text-text-muted');
+        prevMobile.classList.add('text-text');
         prevMobile.removeAttribute('aria-current');
         const dot = prevMobile.querySelector('span');
         if (dot) {
@@ -548,7 +549,7 @@ const logoSvgContent = `<defs><filter id="b" width="1" height="1" x="0" y="0" st
       wp.setAttribute('aria-current', 'true');
     }
     if (mobile) {
-      mobile.classList.remove('text-text-muted');
+      mobile.classList.remove('text-text');
       mobile.classList.add('text-primary', 'bg-primary/10', 'border-l-2', 'border-primary');
       mobile.setAttribute('aria-current', 'true');
       const dot = mobile.querySelector('span');

@@ -50,8 +50,8 @@ const collaborators = getGroup('collaborators');
           <div class="text-center md:text-left">
             <h4 class="font-heading font-bold text-2xl text-text">{pi.name}</h4>
             <p class="font-mono text-sm text-primary mt-1">{pi.role}</p>
-            <p class="text-text-muted text-sm mt-1">{pi.institution}</p>
-            <p class="text-text-muted mt-4 leading-relaxed">{pi.bio}</p>
+            <p class="text-text text-sm mt-1">{pi.institution}</p>
+            <p class="text-text mt-4 leading-relaxed">{pi.bio}</p>
             <div class="flex flex-wrap gap-4 mt-4 justify-center md:justify-start">
               {hrefFor(pi.id) && (
                 <a
@@ -64,7 +64,7 @@ const collaborators = getGroup('collaborators');
               {pi.website && (
                 <a
                   href={pi.website}
-                  class="font-mono text-sm text-text-muted hover:text-primary no-underline transition-colors"
+                  class="font-mono text-sm text-text hover:text-primary no-underline transition-colors"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -75,7 +75,7 @@ const collaborators = getGroup('collaborators');
               {pi.email && (
                 <a
                   href={`mailto:${pi.email}`}
-                  class="font-mono text-sm text-text-muted hover:text-primary no-underline transition-colors"
+                  class="font-mono text-sm text-text hover:text-primary no-underline transition-colors"
                 >
                   {pi.email}
                 </a>
@@ -90,7 +90,7 @@ const collaborators = getGroup('collaborators');
     {phd.length > 0 && (
       <div class="mb-8">
         <h3 id="phd-heading" class="font-heading text-sm text-primary uppercase tracking-wider mb-4 font-semibold">
-          PhD Students <span class="text-text-muted/60 font-normal normal-case tracking-normal ml-2">Central Summit</span>
+          PhD Students <span class="text-text font-normal normal-case tracking-normal ml-2">Central Summit</span>
         </h3>
         <div class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {phd.map((m) => (
@@ -111,7 +111,7 @@ const collaborators = getGroup('collaborators');
     {masters.length > 0 && (
       <div class="mb-8">
         <h3 id="masters-heading" class="font-heading text-sm text-primary uppercase tracking-wider mb-4 font-semibold">
-          Master's Students <span class="text-text-muted/60 font-normal normal-case tracking-normal ml-2">The Fang</span>
+          Master's Students <span class="text-text font-normal normal-case tracking-normal ml-2">The Fang</span>
         </h3>
         <div class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {masters.map((m) => (
@@ -132,7 +132,7 @@ const collaborators = getGroup('collaborators');
     {undergrad.length > 0 && (
       <div class="mb-8">
         <h3 id="undergrad-heading" class="font-heading text-sm text-primary uppercase tracking-wider mb-4 font-semibold">
-          Undergraduate Researchers <span class="text-text-muted/60 font-normal normal-case tracking-normal ml-2">Roc Noir</span>
+          Undergraduate Researchers <span class="text-text font-normal normal-case tracking-normal ml-2">Roc Noir</span>
         </h3>
         <div class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {undergrad.map((m) => (
@@ -153,7 +153,7 @@ const collaborators = getGroup('collaborators');
     {highschool.length > 0 && (
       <div class="mb-8">
         <h3 id="highschool-heading" class="font-heading text-sm text-primary uppercase tracking-wider mb-4 font-semibold">
-          High School Researchers <span class="text-text-muted/60 font-normal normal-case tracking-normal ml-2">Base Camp</span>
+          High School Researchers <span class="text-text font-normal normal-case tracking-normal ml-2">Base Camp</span>
         </h3>
         <div class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {highschool.map((m) => (

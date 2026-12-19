@@ -44,7 +44,7 @@ const heading = label ?? (group ? defaultLabels[group] : undefined);
 // Avatar sizes
 const avatarSize = compact ? 'w-8 h-8' : 'w-14 h-14';
 const overlap = compact ? '-ml-2' : '-ml-3';
-const textSize = compact ? 'text-[9px]' : 'text-sm';
+const textSize = compact ? 'text-[11px]' : 'text-sm';
 const ringWidth = compact ? 'ring-1' : 'ring-2';
 const ringOffset = compact ? 'ring-offset-1' : 'ring-offset-2';
 ---
@@ -53,8 +53,8 @@ const ringOffset = compact ? 'ring-offset-1' : 'ring-offset-2';
   <div>
     {heading && !compact && (
       <p class:list={[
-        'text-[10px] font-mono uppercase tracking-wider mb-2',
-        showCollab ? 'text-secondary/70' : 'text-primary/70',
+        'text-xs font-mono uppercase tracking-wider mb-2',
+        showCollab ? 'text-secondary' : 'text-primary',
       ]}>
         {heading}
       </p>
@@ -62,8 +62,8 @@ const ringOffset = compact ? 'ring-offset-1' : 'ring-offset-2';
 
     {compact && heading && (
       <p class:list={[
-        'text-[10px] font-mono uppercase tracking-wider mb-1',
-        showCollab ? 'text-secondary/70' : 'text-primary/70',
+        'text-xs font-mono uppercase tracking-wider mb-1',
+        showCollab ? 'text-secondary' : 'text-primary',
       ]}>
         {heading}
       </p>
@@ -128,15 +128,15 @@ const ringOffset = compact ? 'ring-offset-1' : 'ring-offset-2';
             {/* Hover label */}
             <div class="absolute top-full left-1/2 -translate-x-1/2 mt-2 hidden group-hover/avatar:block
                         whitespace-nowrap px-2 py-1 rounded bg-surface-base border border-border text-center shadow-lg z-40">
-              <p class="text-xs font-heading font-semibold text-text leading-tight">{m.name}</p>
+              <p class="text-sm font-heading font-semibold text-text leading-tight">{m.name}</p>
               <p class:list={[
-                'text-[10px] font-mono leading-tight',
+                'text-xs font-mono leading-tight',
                 showCollab ? 'text-secondary' : 'text-primary',
               ]}>
                 {m.role}
               </p>
               {m.institution && (
-                <p class="text-[10px] text-text-muted leading-tight">{m.institution}</p>
+                <p class="text-xs text-text leading-tight">{m.institution}</p>
               )}
             </div>
           </div>

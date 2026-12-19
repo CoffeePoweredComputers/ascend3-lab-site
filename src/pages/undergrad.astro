@@ -29,6 +29,7 @@
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Navigation from '../components/Navigation.astro';
+import Icon from '../components/Icon.astro';
 import ProfileImage from '../components/ProfileImage.astro';
 import { getUndergradProjects } from '../lib/undergrad';
 import '../styles/undergrad.css';
@@ -56,8 +57,8 @@ const SECTIONS = [
   { href: '#projects', label: 'Open Projects', id: 'projects' },
 ];
 const NAV_ROUTES = [
-  { href: '/', label: 'ASCEND Home', icon: '🏔' },
-  { href: '/wiki', label: 'Lab Wiki', icon: '📚' },
+  { href: '/', label: 'ASCEND Home', icon: 'mountain' },
+  { href: '/wiki', label: 'Lab Wiki', icon: 'book' },
 ];
 
 // External references shown in the Guidance section.
@@ -90,7 +91,7 @@ const REFERENCES = [
           <h1 class="font-heading font-bold text-4xl md:text-5xl text-text leading-[1.1] text-balance">
             Undergraduate research at <span class="text-primary">ASCEND</span>
           </h1>
-          <p class="mt-5 text-lg md:text-xl text-text-muted leading-relaxed max-w-2xl">
+          <p class="mt-5 text-lg md:text-xl text-text leading-relaxed max-w-2xl">
             You join a project team as an apprentice researcher — real responsibilities,
             alongside PhD and master's students, on work that ships and gets published.
           </p>
@@ -113,7 +114,7 @@ const REFERENCES = [
       <div class="paper-sheet paper-sheet--ruled paper-sheet--holes">
         <div class="paper-sheet__body">
           <h2 class="font-heading font-bold text-2xl text-text">Project charter — what every team agrees to</h2>
-          <p class="text-text-muted mt-1 max-w-xl" style="font-size:.95rem;">
+          <p class="text-text mt-1 max-w-xl" style="font-size:.95rem;">
             Every project runs on the same four clauses, so you always know who you're working
             with and what &ldquo;done&rdquo; means this semester.
           </p>
@@ -164,10 +165,10 @@ const REFERENCES = [
             <div class="paper-slip__body text-text">
               <p><strong>The first studio of every semester is an open house.</strong> Come see
               the lab, meet the teams, ask anything. No commitment required.</p>
-              <p class="font-mono text-xs text-text-muted mt-2">day + time set each semester · watch this space</p>
+              <p class="font-mono text-sm text-text mt-2">day + time set each semester · watch this space</p>
             </div>
           </div>
-          <p class="text-text-muted leading-relaxed mt-8 max-w-xl">
+          <p class="text-text leading-relaxed mt-8 max-w-xl">
             The rhythm of the lab is the weekly studio session — the standing hour the whole
             team is in the room. You demo what you did, get feedback, pair with your mentor or
             sub-team, and leave with a concrete next task. It's also where you absorb the
@@ -249,7 +250,7 @@ const REFERENCES = [
                 href={r.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-text-muted hover:text-primary transition-colors"
+                class="text-text hover:text-primary transition-colors"
               >
                 {r.label} <span aria-hidden="true">↗</span>
               </a>
@@ -267,19 +268,19 @@ const REFERENCES = [
       <h2 class="sr-only">Open Projects</h2>
       <span class="paper-folder__tab" aria-hidden="true">Members only</span>
       <div class="undergrad-gate paper-folder__body" data-state={configured ? 'loading' : 'open'}>
-        <p class="undergrad-gate__loading text-text-muted">Loading…</p>
+        <p class="undergrad-gate__loading text-text">Loading…</p>
 
         <div class="undergrad-gate__signedout card p-8 md:p-10 text-center">
-          <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 border border-primary/20 text-2xl" aria-hidden="true">🔒</div>
+          <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 border border-primary/20 text-2xl text-primary"><Icon name="lock" /></div>
           <h2 class="font-heading text-xl font-semibold text-text mb-2">Open projects are members-only</h2>
-          <p class="text-text-muted max-w-md mx-auto mb-5">
+          <p class="text-text max-w-md mx-auto mb-5">
             Everything above is open to everyone — the project list itself is for approved ASCEND
             members. Sign in with your Virginia Tech Google account; an admin approves new accounts
             before you can browse and sign on.
           </p>
           <button
             type="button"
-            class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors"
+            class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white dark:text-slate-900 rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors"
             data-undergrad-signin
           >
             Sign in to see open projects
@@ -290,7 +291,7 @@ const REFERENCES = [
         <div class="undergrad-gate__pending card p-8 md:p-10 text-center">
           <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent/10 border border-accent/20 text-2xl" aria-hidden="true">⏳</div>
           <h2 class="font-heading text-xl font-semibold text-text mb-2">Your account is pending approval</h2>
-          <p class="text-text-muted max-w-md mx-auto">
+          <p class="text-text max-w-md mx-auto">
             An admin needs to approve your account before you can see project details.
             Check back soon, or reach out to <a href="mailto:dhsmith4@vt.edu">dhsmith4@vt.edu</a>.
           </p>
@@ -365,14 +366,14 @@ const REFERENCES = [
 
                     <p class="text-text leading-relaxed max-w-2xl">{p.lede}</p>
                     {p.prereq && (
-                      <p class="text-text-muted text-sm mt-3">
-                        <span class="font-mono text-xs uppercase tracking-wide">Good to have:</span> {p.prereq}
+                      <p class="text-text text-sm mt-3">
+                        <span class="font-mono text-sm uppercase tracking-wide">Good to have:</span> {p.prereq}
                       </p>
                     )}
 
                     <div class="grid sm:grid-cols-2 gap-6 mt-6">
                       <div>
-                        <h3 class="font-mono text-xs uppercase tracking-wide text-accent mb-3">Your team</h3>
+                        <h3 class="font-mono text-sm uppercase tracking-wide text-accent mb-3">Your team</h3>
                         <div class="flex flex-col gap-2.5">
                           {p.team.map((person) => (
                             <div class="flex items-center gap-2.5">
@@ -385,13 +386,13 @@ const REFERENCES = [
                                   class="ring-1 ring-offset-1 ring-offset-surface-base ring-primary/50"
                                 />
                               ) : (
-                                <div class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-heading font-bold text-xs bg-primary/10 text-primary ring-1 ring-offset-1 ring-offset-surface-base ring-primary/50">
+                                <div class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-heading font-bold text-sm bg-primary/10 text-primary ring-1 ring-offset-1 ring-offset-surface-base ring-primary/50">
                                   {initials(person.name)}
                                 </div>
                               )}
                               <div class="leading-tight min-w-0">
                                 <p class="text-sm font-medium text-text truncate">{person.name}</p>
-                                <p class="text-xs text-text-muted truncate">{person.role}</p>
+                                <p class="text-sm text-text truncate">{person.role}</p>
                               </div>
                             </div>
                           ))}
@@ -399,7 +400,7 @@ const REFERENCES = [
                       </div>
 
                       <div>
-                        <h3 class="font-mono text-xs uppercase tracking-wide text-accent mb-3">Materials &amp; resources</h3>
+                        <h3 class="font-mono text-sm uppercase tracking-wide text-accent mb-3">Materials &amp; resources</h3>
                         {p.materials.length > 0 ? (
                           <div class="flex flex-col gap-1.5">
                             {p.materials.map((m) => (
@@ -409,14 +410,14 @@ const REFERENCES = [
                                 rel="noopener noreferrer"
                                 class="flex items-center gap-2 text-sm text-text no-underline hover:text-primary transition-colors"
                               >
-                                <span class="font-mono text-xs text-text-muted shrink-0">{m.kind}</span>
+                                <span class="font-mono text-sm text-text shrink-0">{m.kind}</span>
                                 <span class="truncate">{m.label}</span>
                                 <span aria-hidden="true" class="shrink-0">↗</span>
                               </a>
                             ))}
                           </div>
                         ) : (
-                          <p class="text-sm text-text-muted italic">Materials coming soon.</p>
+                          <p class="text-sm text-text italic">Materials coming soon.</p>
                         )}
 
                         {p.wikiLinks.length > 0 && (
@@ -424,7 +425,7 @@ const REFERENCES = [
                             {p.wikiLinks.map((w) => (
                               <a
                                 href={w.href}
-                                class="text-xs font-mono px-2 py-0.5 rounded-full bg-surface text-text-muted border border-border no-underline hover:border-primary hover:text-primary transition-colors"
+                                class="text-sm font-mono px-2 py-0.5 rounded-full bg-surface text-text border border-border no-underline hover:border-primary hover:text-primary transition-colors"
                               >
                                 wiki: {w.title}
                               </a>
@@ -459,14 +460,14 @@ const REFERENCES = [
                           data-grabedge
                           aria-label={`Sign on to ${p.title} — press Enter, or pull the page down`}
                         >
-                          <span aria-hidden="true">⬇ pull the page down to sign on</span>
+                          <span aria-hidden="true">↓ pull the page down to sign on</span>
                         </button>
                       </Fragment>
                     ) : (
                       <div class="mt-6 pt-6 border-t border-border">
                         <a
                           href={`mailto:dhsmith4@vt.edu?subject=${encodeURIComponent('Interested in: ' + p.title)}`}
-                          class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-lg font-medium text-sm hover:bg-primary/90 no-underline transition-colors"
+                          class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white dark:text-slate-900 rounded-lg font-medium text-sm hover:bg-primary/90 no-underline transition-colors"
                         >
                           Email to express interest
                         </a>
@@ -719,7 +720,7 @@ const REFERENCES = [
         if (liveEl) liveEl.textContent = `Signed on to ${stage.dataset.title}. David will follow up.`;
       } catch (e) {
         untear();
-        if (grabLabel) grabLabel.textContent = '⬇ pull the page down to sign on';
+        if (grabLabel) grabLabel.textContent = '↓ pull the page down to sign on';
         showError(
           e instanceof Error && /permission/i.test(e.message)
             ? "Couldn't sign on — your account may not be approved yet."

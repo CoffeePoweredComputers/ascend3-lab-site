@@ -31,7 +31,7 @@ const STEPS = [
     <div class="wiki-prose">
       <p class="font-mono text-sm text-primary mb-2">&gt; Research tools</p>
       <h1>Bib checker</h1>
-      <p class="text-text-muted">
+      <p class="text-text">
         Upload or paste a BibTeX file. It gets linted against ACM/IEEE bibliography practice and
         every entry is checked against the DOI registries — then you're walked through fixing what
         turned up, and you leave with a corrected <code>.bib</code>. “Couldn't verify” means
@@ -459,7 +459,7 @@ const STEPS = [
     barFillEl.style.width = total === 0 ? '100%' : `${Math.round((resolved / total) * 100)}%`;
     progressTextEl.textContent =
       total === 0
-        ? `All ${entries().length} entries clean. 🎉`
+        ? `All ${entries().length} entries clean.`
         : `${resolved} of ${total} problems resolved · ${remaining} to go`;
   }
 

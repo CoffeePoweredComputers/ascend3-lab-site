@@ -55,13 +55,13 @@ const types = ['all', 'publication', 'talk', 'grant', 'general'] as const;
             <span class="news-row-chevron" aria-hidden="true">&#x25B8;</span>
           </button>
           <div id={`news-detail-${i}`} class="news-detail">
-            <p class="text-text-muted text-sm leading-relaxed">{item.description}</p>
+            <p class="text-text text-sm leading-relaxed">{item.description}</p>
             {item.links && item.links.length > 0 && (
               <div class="flex flex-wrap gap-3 mt-2">
                 {item.links.map((link: { text: string; url: string }) => (
                   <a
                     href={link.url}
-                    class="font-mono text-xs text-primary hover:text-secondary no-underline transition-colors"
+                    class="font-mono text-sm text-primary hover:text-secondary no-underline transition-colors"
                     target="_blank"
                     rel="noopener noreferrer"
                   >

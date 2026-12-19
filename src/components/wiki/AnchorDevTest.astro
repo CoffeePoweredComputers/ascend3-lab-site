@@ -9,7 +9,7 @@
  *
  * Verifies BOTH anchor kinds:
  *  - text  — select any prose to describe→anchor→highlight (reuses one highlight).
- *  - block — hover an interactive widget to get a "💬 Comment" handle; clicking it
+ *  - block — hover an interactive widget to get a "Comment" handle; clicking it
  *            anchors the whole widget and outlines it.
  * "Clear" / Escape removes everything. Throwaway tool — the real layer (Phase 3)
  * only persists highlights for saved annotations.
@@ -106,7 +106,7 @@
       const handle = document.createElement('button');
       handle.type = 'button';
       handle.className = 'wiki-block-handle';
-      handle.textContent = '💬 Comment';
+      handle.textContent = 'Comment';
       document.body.appendChild(handle);
       let hoverWidget: HTMLElement | null = null;
       let hideTimer: number | undefined;

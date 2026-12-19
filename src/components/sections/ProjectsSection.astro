@@ -36,10 +36,10 @@ import projectsData from '../../data/projects.json';
               {project.status}
             </span>
           </div>
-          <p class="text-text-muted text-sm leading-relaxed">{project.description}</p>
+          <p class="text-text text-sm leading-relaxed">{project.description}</p>
           <div class="flex flex-wrap gap-2 mt-4">
             {project.tags.map((tag: string) => (
-              <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-surface text-text-muted border border-border">
+              <span class="text-sm font-mono px-2 py-0.5 rounded-full bg-surface text-text border border-border">
                 {tag}
               </span>
             ))}
@@ -47,17 +47,17 @@ import projectsData from '../../data/projects.json';
           {(project.links.paper || project.links.code || project.links.demo) && (
             <div class="flex gap-3 mt-4 pt-4 border-t border-border">
               {project.links.paper && (
-                <a href={project.links.paper} class="font-mono text-xs text-primary hover:text-secondary no-underline transition-colors" target="_blank" rel="noopener noreferrer">
+                <a href={project.links.paper} class="font-mono text-sm text-primary hover:text-secondary no-underline transition-colors" target="_blank" rel="noopener noreferrer">
                   paper <span aria-hidden="true">↗</span>
                 </a>
               )}
               {project.links.code && (
-                <a href={project.links.code} class="font-mono text-xs text-primary hover:text-secondary no-underline transition-colors" target="_blank" rel="noopener noreferrer">
+                <a href={project.links.code} class="font-mono text-sm text-primary hover:text-secondary no-underline transition-colors" target="_blank" rel="noopener noreferrer">
                   code <span aria-hidden="true">↗</span>
                 </a>
               )}
               {project.links.demo && (
-                <a href={project.links.demo} class="font-mono text-xs text-primary hover:text-secondary no-underline transition-colors" target="_blank" rel="noopener noreferrer">
+                <a href={project.links.demo} class="font-mono text-sm text-primary hover:text-secondary no-underline transition-colors" target="_blank" rel="noopener noreferrer">
                   demo <span aria-hidden="true">↗</span>
                 </a>
               )}
