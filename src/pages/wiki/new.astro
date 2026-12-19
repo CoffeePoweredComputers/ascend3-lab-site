@@ -1,4 +1,5 @@
 ---
+import { ICON_NAMES } from '../../lib/icons';
 /**
  * /wiki/new — guided scaffolding for proposing NEW content: a new lesson in an
  * existing module, or a whole new module (registry entry + its first lesson in
@@ -113,8 +114,11 @@ const clientData = JSON.stringify({ modules, siblings });
                 <small class="wiki-new__hint" data-m-slug-hint>lowercase-hyphenated; the folder name</small>
               </label>
               <label class="wiki-new__field">
-                <span>Icon <em>(emoji)</em></span>
-                <input type="text" data-m-icon placeholder="🔬" maxlength="4" />
+                <span>Icon</span>
+                <select data-m-icon>
+                  <option value="">Choose…</option>
+                  {ICON_NAMES.map((n) => <option value={n}>{n}</option>)}
+                </select>
               </label>
               <label class="wiki-new__field">
                 <span>Order</span>
@@ -230,7 +234,7 @@ const clientData = JSON.stringify({ modules, siblings });
 
       // ── module-mode refs ──
       const mSlug = q<HTMLInputElement>('[data-m-slug]');
-      const mIcon = q<HTMLInputElement>('[data-m-icon]');
+      const mIcon = q<HTMLSelectElement>('[data-m-icon]');
       const mOrder = q<HTMLInputElement>('[data-m-order]');
       const mTitle = q<HTMLInputElement>('[data-m-title]');
       const mBlurb = q<HTMLInputElement>('[data-m-blurb]');
@@ -335,7 +339,7 @@ const clientData = JSON.stringify({ modules, siblings });
           if (data.modules.some((m) => m.slug === slug))
             return invalid(`A module "${slug}" already exists.`);
           if (!mTitle.value.trim()) return invalid('Give the module a title.');
-          if (!mIcon.value.trim()) return invalid('Pick an icon emoji for the module.');
+          if (!mIcon.value.trim()) return invalid('Pick an icon for the module.');
           if (!mBlurb.value.trim()) return invalid('Add a one-line blurb.');
           if (!mLTitle.value.trim()) return invalid('The first lesson needs a title.');
           if (!SLUG_RE.test(lslug)) return invalid('First-lesson slug must be lowercase-hyphenated.');

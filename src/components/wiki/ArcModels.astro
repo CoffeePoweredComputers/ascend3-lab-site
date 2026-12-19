@@ -1,4 +1,5 @@
 ---
+import Icon from '../Icon.astro';
 /**
  * ArcModels — the volatile parts of the ARC LLM guide, rendered from
  * src/data/arc-llms.json so a model rename is a one-file edit.
@@ -74,7 +75,7 @@ const opencode = JSON.stringify(
       Last checked against ARC's docs on <strong>{arc.reviewedAt}</strong>.
     </p>
     <p class="arc-stale" hidden>
-      ⚠ This guide hasn't been reviewed in over {STALE_DAYS} days. Model names or setup steps may
+      <Icon name="alert" /> This guide hasn't been reviewed in over {STALE_DAYS} days. Model names or setup steps may
       have changed; if something doesn't match, ARC's own <a href="https://docs.arc.vt.edu/ai/040_coding_agents.html">coding agents page</a> is the source of truth.
     </p>
   </>
@@ -91,7 +92,7 @@ const opencode = JSON.stringify(
 <style>
   .arc-reviewed {
     font-size: 0.875rem;
-    color: var(--color-text-muted);
+    color: var(--color-text);
   }
   .arc-stale {
     border: 1px solid var(--color-accent);

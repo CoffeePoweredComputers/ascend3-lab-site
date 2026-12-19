@@ -47,10 +47,10 @@ const projectsData: Project[] = projectsJson;
               {project.status}
             </span>
           </div>
-          <p class="text-text-muted text-sm leading-relaxed">{project.description}</p>
+          <p class="text-text text-sm leading-relaxed">{project.description}</p>
           <div class="flex flex-wrap gap-2 mt-4">
             {project.tags.map((tag: string) => (
-              <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-surface text-text-muted border border-border">
+              <span class="text-sm font-mono px-2 py-0.5 rounded-full bg-surface text-text border border-border">
                 {tag}
               </span>
             ))}

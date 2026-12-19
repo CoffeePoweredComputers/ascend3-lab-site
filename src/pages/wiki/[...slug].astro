@@ -47,7 +47,7 @@ const { title, description, estMinutes } = lesson.data;
       </p>
       <h1>{title}</h1>
       {(description || estMinutes) && (
-        <p class="text-text-muted" style="margin-top:0.25em">
+        <p class="text-text" style="margin-top:0.25em">
           {description}{description && estMinutes ? ' · ' : ''}{estMinutes ? `${estMinutes} min` : ''}
         </p>
       )}

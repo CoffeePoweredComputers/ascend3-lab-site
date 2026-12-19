@@ -78,7 +78,7 @@ const hostLabel = (url: string) => {
         target="_blank"
         rel="noopener noreferrer"
       >
-        {name} <span class="text-text-muted text-xs" aria-hidden="true">↗</span>
+        {name} <span class="text-text text-sm" aria-hidden="true">↗</span>
         <span class="sr-only">(opens in new tab)</span>
       </a>
     ) : name}
@@ -86,7 +86,7 @@ const hostLabel = (url: string) => {
 
   <!-- Role -->
   <p class:list={[
-    'font-mono text-xs mt-1',
+    'font-mono text-sm mt-1',
     isCollaborator ? 'text-secondary' : 'text-primary'
   ]}>
     {role}
@@ -94,14 +94,14 @@ const hostLabel = (url: string) => {
 
   <!-- Institution (for collaborators) -->
   {institution && (
-    <p class="text-text-muted text-xs mt-0.5">{institution}</p>
+    <p class="text-text text-sm mt-0.5">{institution}</p>
   )}
 
   <!-- External site — only when the name is already taken by the profile link -->
   {profileHref && website && (
     <a
       href={website}
-      class="font-mono text-xs text-text-muted hover:text-primary no-underline transition-colors mt-1"
+      class="font-mono text-sm text-text hover:text-primary no-underline transition-colors mt-1"
       target="_blank"
       rel="noopener noreferrer"
     >
@@ -112,7 +112,7 @@ const hostLabel = (url: string) => {
 
   <!-- Bio -->
   {bio && (
-    <p class="text-text-muted text-sm mt-2 leading-relaxed">{bio}</p>
+    <p class="text-text text-sm mt-2 leading-relaxed">{bio}</p>
   )}
 
 </div>

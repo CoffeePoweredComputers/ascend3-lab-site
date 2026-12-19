@@ -95,7 +95,7 @@ const TOOLBAR: Array<{ label: string; title: string; run: (v: EditorView) => voi
   { label: 'i', title: 'Italic', run: (v) => wrapSelection(v, '*') },
   { label: 'H2', title: 'Heading', run: (v) => toggleLinePrefix(v, '## ') },
   { label: '• List', title: 'Bullet list', run: (v) => toggleLinePrefix(v, '- ') },
-  { label: '🔗 Link', title: 'Link', run: insertLink },
+  { label: 'Link', title: 'Link', run: insertLink },
   { label: '`code`', title: 'Inline code', run: (v) => wrapSelection(v, '`') },
 ];
 

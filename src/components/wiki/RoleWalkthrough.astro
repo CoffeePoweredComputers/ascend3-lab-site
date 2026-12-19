@@ -1,4 +1,5 @@
 ---
+import Icon from '../Icon.astro';
 /**
  * RoleWalkthrough — an interactive "cast walkthrough" of who does what, and when.
  * The reader picks a path and steps through its timeline; each step shows which
@@ -61,7 +62,7 @@ const stepCount = paths[0].steps.length;
   <div class="wiki-roles__legend">
     {roles.map((r) => (
       <span class="wiki-roles__legend-item">
-        <span class="wiki-roles__icon" aria-hidden="true">{r.icon}</span>{r.label}
+        <span class="wiki-roles__icon"><Icon name={r.icon} /></span>{r.label}
       </span>
     ))}
   </div>
@@ -85,7 +86,7 @@ const stepCount = paths[0].steps.length;
             <div class="wiki-roles__actors">
               {s.actors.map((a) => (
                 <span class="wiki-roles__actor">
-                  <span class="wiki-roles__icon" aria-hidden="true">{roleById[a]?.icon}</span>
+                  <span class="wiki-roles__icon"><Icon name={roleById[a]?.icon} /></span>
                   {roleById[a]?.label}
                 </span>
               ))}

@@ -18,7 +18,7 @@ const configured = Boolean(
     <div class="wiki-prose">
       <p class="font-mono text-sm text-primary mb-2">&gt; Account</p>
       <h1>My reports</h1>
-      <p class="text-text-muted">Issues, questions, and suggestions you've filed — and how they were resolved.</p>
+      <p class="text-text">Issues, questions, and suggestions you've filed — and how they were resolved.</p>
 
       <div class="wiki-myreports" data-state={configured ? 'loading' : 'notconfigured'}>
         <p class="wiki-myreports__msg wiki-myreports__loading">Loading your reports…</p>
@@ -44,6 +44,7 @@ const configured = Boolean(
 <script>
   import type { Annotation } from '@lib/annotate/types';
   import { toast } from '@lib/annotate/toast';
+  import { iconSvg } from '@lib/icons';
 
   const box = document.querySelector<HTMLElement>('.wiki-myreports');
   const listEl = document.querySelector<HTMLElement>('[data-myreports-list]');
@@ -89,7 +90,7 @@ const configured = Boolean(
           : '';
         return `<li class="wiki-myreports__item">
           <div class="wiki-myreports__row">
-            <span class="wiki-myreports__type">${t.icon} ${esc(t.label)}</span>
+            <span class="wiki-myreports__type">${iconSvg(t.icon)} ${esc(t.label)}</span>
             <span class="wiki-myreports__status" style="--s:${st.color}">${esc(st.label)}</span>
           </div>
           <p class="wiki-myreports__note">${esc(r.note)}</p>

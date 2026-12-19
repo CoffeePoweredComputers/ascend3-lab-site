@@ -3,10 +3,10 @@
 import type { AnnotationType, AnnotationStatus } from './types';
 
 export const TYPE_META: Record<AnnotationType, { label: string; icon: string }> = {
-  error: { label: 'Error / incorrect', icon: '⚠️' },
-  unclear: { label: 'Unclear', icon: '❓' },
-  improvement: { label: 'Suggest improvement', icon: '✎' },
-  review: { label: 'Request review', icon: '👁' },
+  error: { label: 'Error / incorrect', icon: 'alert' },
+  unclear: { label: 'Unclear', icon: 'question' },
+  improvement: { label: 'Suggest improvement', icon: 'pencil' },
+  review: { label: 'Request review', icon: 'eye' },
 };
 
 /** Order the type picker + filters present them in. */

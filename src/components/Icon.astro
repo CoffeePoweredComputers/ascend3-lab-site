@@ -1,0 +1,16 @@
+---
+/**
+ * Icon — one line-drawn SVG from the site's icon set (src/lib/icons.ts).
+ * Sized to the surrounding text; colored with the current text color.
+ */
+import { iconSvg } from '../lib/icons';
+
+interface Props {
+  name: string | undefined;
+  class?: string;
+}
+
+const { name, class: cls } = Astro.props;
+---
+
+<Fragment set:html={iconSvg(name, cls)} />

@@ -1,88 +1,273 @@
 ---
 /**
- * AboutSection — Acronym breakdown + interdisciplinary research panels
+ * AboutSection — an interactive map of the three fields the lab draws on
  *
- * Left: ASCEND acronym spelled out vertically (with three D's).
- * Right: Three accent-bordered cards for Learning Sciences, CER, and HCI.
+ * Left: three overlapping contour fields (Education, Computing, HCI). Each dot is a
+ *       research area, pinned in the region it belongs to.
+ * Right: a fixed legend of the fields, and a detail area that shows whatever the
+ *        pointer is inside (one, two or all three fields).
+ *
+ * Everything is rendered here at build time; the script only toggles classes.
+ * To re-file a research area, move its pin (x, y): its region is computed from that.
  */
 import SectionHeading from '../SectionHeading.astro';
 
-const acronym = [
-  { letter: 'A', word: 'dvancing' },
-  { letter: 'S', word: 'upport\u2002in' },
-  { letter: 'C', word: 'omputing' },
-  { letter: 'E', word: 'ducation\u2002for' },
-  { letter: 'N', word: 'ovice' },
+const R = 160;
+
+const fields = [
+  {
+    cx: 220, cy: 210, phase: 0.4, lx: 150, ly: 34,
+    name: 'Education',
+    parts: 'Education, educational psychology, cognitive science, learning sciences',
+    text: 'How learning happens, and how to measure what a student knows.',
+  },
+  {
+    cx: 380, cy: 210, phase: 2.1, lx: 450, ly: 34,
+    name: 'Computing',
+    parts: 'Computer science, software engineering, data science',
+    text: 'Programming, data and software: the subject our students are learning.',
+  },
+  {
+    cx: 300, cy: 340, phase: 4.0, lx: 300, ly: 528,
+    name: 'Human-computer interaction',
+    parts: 'Human-computer interaction, design, human factors',
+    text: 'Building tools and watching how novices use them.',
+  },
 ];
 
-const threeDs = [
-  { letter: 'D', word: 'evelopers', color: 'text-primary' },
-  { letter: 'D', word: 'ata Scientists', color: 'text-secondary' },
-  { letter: 'D', word: 'esigners', color: 'text-accent' },
+// What an overlap is called, where it has a name.
+const overlaps: Record<string, string> = {
+  '01': 'This overlap is computing education research.',
+  '02': 'This overlap is educational technology.',
+  '012': 'Computing education research that builds tools and studies how students use them.',
+};
+
+const pinData = [
+  { x: 285, y: 110, title: 'Multilingual computing education', text: 'How students who are not native English speakers use their other languages to make sense of code.' },
+  { x: 315, y: 155, title: 'Fair randomized exams', text: 'Whether an exam is still fair when every student gets a different version.' },
+  { x: 262, y: 238, title: 'Automated assessment', text: 'Autograders that give students feedback right away.' },
+  { x: 338, y: 238, title: 'Interactive database learning', text: 'AI-assisted tools for learning databases in a first course.' },
+  { x: 300, y: 292, title: 'Configurable AI learning interfaces', text: 'AI tutors that a teacher can configure.' },
 ];
 
-const panels = [
-  {
-    title: 'Learning Sciences, Cognitive Science & Educational Psychology',
-    description:
-      'We study how learning occurs and develop rigorous psychometric assessments to measure it.',
-    borderColor: 'border-primary',
-  },
-  {
-    title: 'Computing Education Research',
-    description:
-      'CS education is the domain-specific context where we ground our work — the field that shapes our research questions.',
-    borderColor: 'border-secondary',
-  },
-  {
-    title: 'Human-Computer Interaction',
-    description:
-      'We study how novices interact with computing systems and build tools to help them succeed.',
-    borderColor: 'border-accent',
-  },
-];
+/** Which fields contain this point, e.g. "01". The client script runs the same test. */
+function regionOf(x: number, y: number): string {
+  return fields.map((f, i) => (Math.hypot(x - f.cx, y - f.cy) < R ? String(i) : '')).join('');
+}
+
+/** A slightly uneven closed contour, so the rings read as a map and not a Venn diagram. */
+function contour(f: (typeof fields)[number], r: number): string {
+  let d = '';
+  for (let a = 0; a <= 360; a += 4) {
+    const t = (a * Math.PI) / 180;
+    const rr = r + r * 0.022 * Math.sin(3 * t + f.phase) + r * 0.014 * Math.sin(5 * t + 2 * f.phase);
+    d += `${a ? 'L' : 'M'}${(f.cx + rr * Math.cos(t)).toFixed(1)} ${(f.cy + rr * Math.sin(t)).toFixed(1)}`;
+  }
+  return d + 'Z';
+}
+
+const rings = [1, 0.8, 0.6, 0.4, 0.2];
+const pins = pinData.map((p) => ({ ...p, region: regionOf(p.x, p.y) }));
+const regions = ['0', '1', '2', '01', '02', '12', '012'].map((key) => ({
+  key,
+  field: key.length === 1 ? fields[Number(key)] : null,
+  overlap: overlaps[key],
+  pins: pins.filter((p) => p.region === key),
+}));
+const geometry = JSON.stringify({ r: R, centers: fields.map((f) => [f.cx, f.cy]) });
 ---
 
 <section id="about" class="section">
   <div class="container">
-    <SectionHeading
-      title="About"
-      subtitle="What ASCEND stands for — and what we stand for."
-    />
+    <SectionHeading title="About" />
 
-    <!-- Two-column layout: acronym left, discipline panels right -->
-    <div class="flex flex-col md:flex-row gap-10 md:gap-14 md:items-stretch">
+    <div class="wrap">
+    <div class="layout" data-about-map data-geometry={geometry}>
+      <svg
+        viewBox="50 14 500 524"
+        role="group"
+        aria-label="Map of the three fields the lab draws on and where each research area sits"
+      >
+        {fields.map((f, i) => (
+          <g class={`field f${i}`} data-field={i}>
+            {rings.map((k, j) => (
+              <path d={contour(f, R * k)} class={j === 0 ? 'outer' : undefined} />
+            ))}
+          </g>
+        ))}
+        {fields.map((f, i) => (
+          <text x={f.lx} y={f.ly} text-anchor="middle" class="label" tabindex="0" role="button" data-key={i}>
+            {f.name}
+          </text>
+        ))}
+        {pins.map((p) => (
+          <g class="pin" tabindex="0" role="button" aria-label={p.title} data-key={p.region}>
+            <circle cx={p.x} cy={p.y} r="6" />
+          </g>
+        ))}
+      </svg>
 
-      <!-- Left: Acronym in frosted glass container -->
-      <div class="shrink-0">
-        <div class="flex flex-col gap-3 h-full bg-primary/5 backdrop-blur-md border border-border rounded-[var(--radius-lg)] px-6 py-6 md:px-8 md:py-8">
-          {acronym.map((item) => (
-            <p class="font-heading font-medium text-lg md:text-xl text-text tracking-wide"><span class="font-mono font-bold text-3xl md:text-4xl text-primary">{item.letter}</span>{item.word}</p>
+      <div>
+        <p class="intro">
+          ASCEND is a computing education research lab at Virginia Tech. Our work draws on three
+          fields, and most of it sits where they overlap.
+        </p>
+
+        <ul class="legend">
+          {fields.map((f, i) => (
+            <li data-field={i}>
+              <button type="button" data-key={i}>
+                <span class={`sw f${i}`}></span>
+                <span>
+                  <span class="name">{f.name}</span>
+                  <span class="parts">{f.parts}</span>
+                </span>
+              </button>
+            </li>
           ))}
+        </ul>
 
-          <!-- Separator before the three D's -->
-          <div class="my-2 w-full h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" aria-hidden="true"></div>
-
-          {threeDs.map((item) => (
-            <p class="font-heading font-medium text-lg md:text-xl text-text tracking-wide"><span class={`font-mono font-bold text-3xl md:text-4xl ${item.color}`}>{item.letter}</span>{item.word}</p>
+        <div class="detail" aria-live="polite">
+          <div data-region="">
+            <p class="hint">Move across the map. Each dot is something we are working on.</p>
+          </div>
+          {regions.map((r) => (
+            <div data-region={r.key} hidden>
+              {r.field && <p>{r.field.text}</p>}
+              {r.overlap && <p>{r.overlap}</p>}
+              {r.pins.length > 0 && (
+                <ul>
+                  {r.pins.map((p) => (
+                    <li><b>{p.title}</b>{p.text}</li>
+                  ))}
+                </ul>
+              )}
+              {!r.field && r.pins.length === 0 && <p>Nothing of ours here.</p>}
+            </div>
           ))}
         </div>
       </div>
-
-      <!-- Right: Discipline panels -->
-      <div class="flex flex-col gap-6 flex-1 min-w-0">
-        {panels.map((panel) => (
-          <div class={`card border-l-4 ${panel.borderColor} p-6 md:p-8 flex-1`}>
-            <h3 class="font-heading font-semibold text-lg md:text-xl text-text mb-3">
-              {panel.title}
-            </h3>
-            <p class="text-text-muted leading-relaxed">
-              {panel.description}
-            </p>
-          </div>
-        ))}
-      </div>
-
+    </div>
     </div>
   </div>
 </section>
+
+<style>
+  /* Side by side only when the section itself is wide enough: the site sidebar
+     takes ~300px, so a viewport breakpoint switches too early. */
+  .wrap { container-type: inline-size; }
+  .layout { display: grid; gap: 2rem; align-items: center; }
+  @container (min-width: 880px) {
+    .layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 3.5rem; align-items: start; }
+    .layout svg { max-width: none; }
+  }
+
+  /* ── the map ── */
+  svg { width: 100%; max-width: 30rem; height: auto; display: block; touch-action: pan-y; overflow: visible; }
+  .field { transition: transform 1.4s cubic-bezier(.2, .7, .2, 1), opacity .25s; }
+  .apart .f0 { transform: translate(-80px, -55px); }
+  .apart .f1 { transform: translate(80px, -55px); }
+  .apart .f2 { transform: translate(0, 90px); }
+  .field path { fill: none; stroke: currentColor; stroke-width: 1; stroke-opacity: .55; }
+  /* Overlaps get denser on their own: multiply on a light page, screen on a dark one. */
+  .field .outer { fill: currentColor; fill-opacity: .08; stroke-width: 1.5; stroke-opacity: .9; mix-blend-mode: multiply; transition: fill-opacity .25s; }
+  :global(.dark) .field .outer { mix-blend-mode: screen; fill-opacity: .12; }
+  .f0 { color: var(--color-primary); }
+  .f1 { color: var(--color-secondary); }
+  /* Amber-700 on the light page: the site accent is under 3:1 against it. */
+  .f2 { color: #B45309; }
+  :global(.dark) .f2 { color: var(--color-accent); }
+  .field.on .outer { fill-opacity: .2; }
+  :global(.dark) .field.on .outer { fill-opacity: .28; }
+  .field.off { opacity: .45; }
+
+  .label { font-family: var(--font-heading); font-weight: 600; font-size: 17px; fill: var(--color-text); cursor: pointer; }
+  .label:focus-visible, .pin:focus-visible, .legend button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+
+  .pin { cursor: pointer; transition: opacity .6s .9s; }
+  .apart .pin { opacity: 0; }
+  .pin circle { fill: var(--color-text); stroke: var(--color-surface-page); stroke-width: 2; transition: r .2s; }
+  .pin.on circle { r: 9px; }
+
+  /* ── the readout: a legend that never moves, and a detail area with reserved height ── */
+  .intro { margin: 0 0 1.25rem; max-width: 46ch; font-size: 1.125rem; line-height: 1.6; color: var(--color-text); }
+  .legend { list-style: none; margin: 0; padding: 0 0 1rem; border-bottom: 1px solid var(--color-border); }
+  .legend button { display: flex; align-items: flex-start; gap: .75rem; padding: .45rem 0; cursor: pointer; text-align: left;
+    background: none; border: 0; font-family: var(--font-heading); font-weight: 500; font-size: 1.25rem; line-height: 1.3; color: var(--color-text); }
+  .legend .sw { flex: none; width: .95rem; height: .95rem; margin-top: .35rem; border-radius: 50%; border: 2px solid currentColor; transition: background-color .2s; }
+  .legend .name, .legend .parts { display: block; }
+  .legend .parts { font-family: var(--font-body); font-weight: 400; font-size: 1.0625rem; line-height: 1.45; }
+  .legend .on .name { font-weight: 700; }
+  .legend .on .sw { background-color: currentColor; }
+
+  .detail { min-height: 20rem; padding-top: 1rem; max-width: 46ch; font-size: 1.125rem; line-height: 1.6; color: var(--color-text); }
+  .detail p { margin: 0 0 .9rem; }
+  .detail ul { margin: 0; padding: 0; list-style: none; }
+  .detail li { padding: .7rem 0; border-bottom: 1px solid var(--color-border); }
+  .detail li:first-child { padding-top: 0; }
+  .detail li b { font-family: var(--font-heading); display: block; }
+  .detail .hint { font-family: var(--font-mono); font-size: .875rem; text-wrap: balance; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .field, .pin, .pin circle { transition: none; }
+  }
+</style>
+
+<script>
+  (function aboutMapInit() {
+    const root = document.querySelector<HTMLElement>('[data-about-map]');
+    const svg = root?.querySelector<SVGSVGElement>('svg');
+    if (!root || !svg) return;
+
+    const { r, centers } = JSON.parse(root.dataset.geometry!) as { r: number; centers: [number, number][] };
+    const fieldEls = root.querySelectorAll<SVGGElement>('g.field');
+    const legendEls = root.querySelectorAll<HTMLLIElement>('.legend li');
+    const pinEls = root.querySelectorAll<SVGGElement>('g.pin');
+    const panels = root.querySelectorAll<HTMLElement>('[data-region]');
+
+    let current = '';
+    function show(key: string) {
+      if (key === current) return;
+      current = key;
+      fieldEls.forEach((g, i) => {
+        const on = key.includes(String(i));
+        g.classList.toggle('on', on);
+        g.classList.toggle('off', key !== '' && !on);
+        legendEls[i]?.classList.toggle('on', on);
+      });
+      pinEls.forEach((p) => p.classList.toggle('on', key !== '' && p.dataset.key === key));
+      panels.forEach((p) => { p.hidden = p.dataset.region !== key; });
+    }
+
+    // One pointer position can be inside one, two or all three fields.
+    function at(e: PointerEvent) {
+      const ctm = svg!.getScreenCTM();
+      if (!ctm) return;
+      const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+      show(centers.map(([cx, cy], i) => (Math.hypot(pt.x - cx, pt.y - cy) < r ? String(i) : '')).join(''));
+    }
+    svg.addEventListener('pointermove', at);
+    svg.addEventListener('pointerdown', at);
+    svg.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') show(''); });
+
+    // Labels, pins and legend rows select their own region (keyboard and touch).
+    root.querySelectorAll<HTMLElement | SVGElement>('[data-key]').forEach((el) => {
+      const key = el.dataset.key!;
+      el.addEventListener('focus', () => show(key));
+      if (!el.matches('g.pin')) {
+        el.addEventListener('pointerenter', () => show(key));
+        el.addEventListener('click', (e) => { e.stopPropagation(); show(key); });
+      }
+    });
+
+    // Entrance: the three fields start apart and slide together when scrolled into view.
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced && 'IntersectionObserver' in window) {
+      svg.classList.add('apart');
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((en) => en.isIntersecting)) { svg.classList.remove('apart'); io.disconnect(); }
+      }, { threshold: 0.4 });
+      io.observe(svg);
+    }
+  })();
+</script>

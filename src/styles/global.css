@@ -41,6 +41,10 @@
   --color-secondary: #166534;
   --color-accent: #D97706;
   --color-danger: #DC2626;
+  /* Text on a filled primary/secondary/accent/danger background, and an amber
+     strong enough to carry white text or to be read as text on a light page. */
+  --color-on-brand: #FFFFFF;
+  --color-accent-strong: #B45309;
 
   /* Text */
   --color-text: #0F172A;
@@ -80,6 +84,8 @@
   --color-secondary: #4ADE80;
   --color-accent: #FBBF24;
   --color-danger: #F87171;
+  --color-on-brand: #0F172A;
+  --color-accent-strong: #FBBF24;
   --color-text: #F1F5F9;
   --color-text-muted: #94A3B8;
   --color-border: #334155;
@@ -133,7 +139,7 @@ textarea:focus-visible,
   top: -100%;
   left: 1rem;
   background: var(--color-primary);
-  color: white;
+  color: var(--color-on-brand);
   padding: 0.5rem 1rem;
   font-family: var(--font-body);
   font-weight: 700;
@@ -242,118 +248,98 @@ section[id]:not(#home) {
   animation: cursor-blink 1s step-end infinite;
 }
 
-/* ── Trail Badge ── */
+/* ── Trail Badge ──
+   Bare mono labels on the trail (`about/`); the active waypoint reads
+   `$ cd about/` with a block cursor. The background only masks the trail line. */
+:root { --trail-mask: color-mix(in srgb, white 60%, var(--color-surface-page)); }
+.dark { --trail-mask: color-mix(in srgb, var(--color-surface-base) 60%, var(--color-surface-page)); }
+
 .trail-badge {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 4px 12px;
-  border-radius: 14px;
-  border: 1px solid var(--color-border);
-  background: rgba(219, 234, 254, 0.55);
-  backdrop-filter: blur(8px);
-  color: var(--color-text-muted);
-  font-family: var(--font-body);
-  font-size: 0.8125rem;
+  padding: 2px 6px;
+  background: var(--trail-mask);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
   font-weight: 500;
+  line-height: 1.4;
+  text-transform: lowercase;
   white-space: nowrap;
-  position: relative;
-  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  transition: color 0.2s;
 }
 
-/* Arrow — shared base */
-.trail-badge::after {
-  content: '';
+/* `$ cd` hangs to the left of the label so the label itself never shifts */
+.trail-prompt {
   position: absolute;
-  bottom: -6px;
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 6px solid var(--color-border);
-  transition: border-top-color 0.2s;
-}
-
-/* Arrow position: left waypoints → bottom-left */
-.trail-badge-left .trail-badge::after {
-  left: 10px;
-}
-
-/* Arrow position: right waypoints → bottom-right */
-.trail-badge-right .trail-badge::after {
-  right: 10px;
-}
-
-/* Dark mode frosted fill */
-.dark .trail-badge {
-  background: rgba(37, 99, 235, 0.15);
-}
-
-/* Active state */
-[aria-current="true"] .trail-badge {
-  background: var(--color-primary);
-  backdrop-filter: none;
-  border-color: var(--color-primary);
-  color: white;
-}
-
-[aria-current="true"] .trail-badge::after {
-  border-top-color: var(--color-primary);
-}
-
-/* Prompt > and cursor _ : hidden when inactive */
-.trail-prompt,
-.trail-cursor {
+  right: 100%;
+  top: 0;
+  padding: 2px 0 2px 6px;
+  background: var(--trail-mask);
+  color: var(--color-text);
+  font-weight: 500;
   opacity: 0;
-  transition: opacity 0s;
+}
+
+/* Block cursor: only on the active waypoint, after its label has typed in */
+.trail-cursor {
+  position: absolute;
+  left: 100%;
+  top: 4px;
+  width: 0.58em;
+  height: 1.05em;
+  background: var(--color-text);
+  opacity: 0;
+}
+
+.trail-waypoint:hover .trail-badge,
+[aria-current="true"] .trail-badge {
+  color: var(--color-primary);
+}
+
+[aria-current="true"] .trail-badge {
+  font-weight: 800;
 }
 
 [aria-current="true"] .trail-prompt {
   opacity: 1;
 }
 
-[aria-current="true"] .trail-cursor {
-  opacity: 1;
-  animation: cursor-blink 1s step-end infinite;
-  animation-delay: calc(var(--char-count) * 40ms);
-  transition-delay: calc(var(--char-count) * 40ms);
-}
-
-/* Per-char typewriter */
 .trail-char {
   display: inline-block;
 }
 
 @keyframes char-type-in {
-  from {
-    opacity: 0;
-    transform: translateY(2px);
-  }
+  from { opacity: 0; }
 }
 
 [aria-current="true"] .trail-char {
-  animation: char-type-in 0.12s ease-out backwards;
-  animation-delay: calc(var(--char-i) * 40ms);
+  animation: char-type-in 0.01s steps(1) backwards;
+  animation-delay: calc(var(--char-i) * 45ms);
 }
 
-/* Hover */
-.trail-waypoint:hover .trail-badge {
-  border-color: var(--color-primary);
-  color: var(--color-text);
+[aria-current="true"] .trail-slash {
+  animation: char-type-in 0.01s steps(1) backwards calc((var(--char-count) - 1) * 45ms);
 }
 
-/* Active glow pulse */
-@keyframes badge-ping {
-  0%   { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
-  70%  { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
-  100% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
+[aria-current="true"] .trail-cursor {
+  opacity: 1;
+  animation:
+    char-type-in 0.01s steps(1) backwards calc(var(--char-count) * 45ms),
+    cursor-blink var(--blink, 1.1s) step-end calc(var(--char-count) * 45ms) infinite;
 }
 
-[aria-current="true"] .trail-badge {
-  animation: badge-ping 1.5s ease-out infinite;
+@media (prefers-reduced-motion: reduce) {
+  [aria-current="true"] .trail-char,
+  [aria-current="true"] .trail-slash,
+  [aria-current="true"] .trail-cursor {
+    animation: none;
+  }
 }
 
 /* ============================================
-   Section Heading — Frosted Chip + Extending Line
+   Section Heading — row + extending line (rest is in SectionHeading.astro)
    ============================================ */
 
 /* Flex row: chip + extending line */
@@ -363,35 +349,6 @@ section[id]:not(#home) {
   gap: 1rem;
 }
 
-/* Frosted glass chip — echoes trail nav badges */
-.section-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.375rem 1rem;
-  border-radius: 9999px;
-  border: 1px solid var(--color-border);
-  background: rgba(37, 99, 235, 0.05);
-  backdrop-filter: blur(8px);
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: 1.5rem;
-  line-height: 1.2;
-  color: var(--color-text);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-@media (min-width: 768px) {
-  .section-chip {
-    font-size: 1.875rem;
-    padding: 0.375rem 1.25rem;
-  }
-}
-
-.dark .section-chip {
-  background: rgba(96, 165, 250, 0.1);
-}
-
 /* Extending line */
 .section-line {
   flex-grow: 1;
@@ -399,10 +356,6 @@ section[id]:not(#home) {
   background: var(--color-border);
 }
 
-/* Blinking cursor */
-.section-cursor {
-  animation: cursor-blink 1s step-end infinite;
-}
 
 /* ============================================
    Animated Sun/Moon Toggle (classic from toggles.dev)
@@ -524,7 +477,7 @@ section[id]:not(#home) {
   display: inline-block;
   padding: 0.125rem 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   border-radius: 9999px;
   font-weight: 500;
 }
@@ -553,12 +506,12 @@ section[id]:not(#home) {
 
 .badge-grant {
   background-color: rgba(217, 119, 6, 0.1);
-  color: var(--color-accent);
+  color: var(--color-accent-strong);
 }
 
 .badge-general {
   background-color: var(--color-surface);
-  color: var(--color-text-muted);
+  color: var(--color-text);
   border: 1px solid var(--color-border);
 }
 
@@ -568,7 +521,7 @@ section[id]:not(#home) {
 
 .undergrad-area {
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -604,7 +557,7 @@ section[id]:not(#home) {
    layout box, so the tab paints over the pad edge instead of tucking under.) */
 .undergrad-tabs { display: flex; align-items: flex-end; gap: 0.35rem; padding: 0 0.9rem 0 3.3rem; position: relative; z-index: 5; }
 .undergrad-tabs[hidden] { display: none; } /* author display:flex would beat the [hidden] UA style */
-.undergrad-tab { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.02em; color: var(--color-text-muted);
+.undergrad-tab { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.02em; color: var(--color-text);
   background: var(--color-surface); border: 1px solid var(--color-border); border-bottom: none;
   border-radius: 0.45rem 0.45rem 0 0; padding: 0.4rem 0.75rem 0.5rem; cursor: pointer;
   display: inline-flex; align-items: center; gap: 0.45rem; position: relative;
@@ -702,8 +655,8 @@ section[id]:not(#home) {
 .undergrad-pad__margin { position: absolute; left: 1.9rem; top: 0; bottom: 0; width: 0;
   border-left: 1.5px solid color-mix(in srgb, var(--color-danger) 55%, transparent); }
 
-.undergrad-tearlabel { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.08em;
-  text-transform: uppercase; color: var(--color-text-muted); margin: 0 -1.7rem 0.45rem -1.7rem; padding-left: 0.75rem; }
+.undergrad-tearlabel { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--color-text); margin: 0 -1.7rem 0.45rem -1.7rem; padding-left: 0.75rem; }
 .undergrad-dashes { display: flex; align-items: center; gap: 4px; height: 6px; margin: 0 -1.7rem; position: relative; z-index: 3; }
 .undergrad-dash { flex: 1 1 auto; height: 1px; background: var(--color-border); transform-origin: center; }
 .undergrad-stage:not(.is-dragging) .undergrad-dash { transition: opacity 0.22s ease, transform 0.22s ease; }
@@ -789,8 +742,8 @@ section[id]:not(#home) {
   border-radius: 0 0 var(--radius-md) var(--radius-md); }
 .undergrad-grabedge:active { cursor: grabbing; }
 .undergrad-grabedge[aria-disabled="true"] { cursor: default; }
-.undergrad-grabedge span { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--color-text-muted); transition: color 0.15s; }
+.undergrad-grabedge span { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--color-text); transition: color 0.15s; }
 .undergrad-grabedge:hover:not([aria-disabled="true"]) span,
 .undergrad-stage.is-grabbed .undergrad-grabedge span { color: var(--color-primary); }
 .undergrad-grabedge[aria-disabled="true"] span { color: var(--color-secondary); }
@@ -820,12 +773,12 @@ section[id]:not(#home) {
 .news-filter-chip {
   padding: 0.25rem 0.75rem;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 500;
   border-radius: 9999px;
   border: 1px solid var(--color-border);
   background: transparent;
-  color: var(--color-text-muted);
+  color: var(--color-text);
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s, border-color 0.15s;
   text-transform: capitalize;
@@ -838,7 +791,7 @@ section[id]:not(#home) {
 
 /* Active chip — per-type coloring */
 .news-filter-chip[aria-pressed="true"] {
-  color: white;
+  color: var(--color-on-brand);
 }
 
 .news-filter-chip--all[aria-pressed="true"] {
@@ -857,8 +810,8 @@ section[id]:not(#home) {
 }
 
 .news-filter-chip--grant[aria-pressed="true"] {
-  background-color: var(--color-accent);
-  border-color: var(--color-accent);
+  background-color: var(--color-accent-strong);
+  border-color: var(--color-accent-strong);
 }
 
 .news-filter-chip--general[aria-pressed="true"] {
@@ -933,8 +886,8 @@ section[id]:not(#home) {
 
 .news-row-date {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  color: var(--color-text);
   white-space: nowrap;
   flex-shrink: 0;
   min-width: 6.5rem;
@@ -956,7 +909,7 @@ section[id]:not(#home) {
 .news-row-chevron {
   flex-shrink: 0;
   font-size: 0.75rem;
-  color: var(--color-text-muted);
+  color: var(--color-text);
   transition: transform 0.15s;
 }
 
@@ -1067,7 +1020,7 @@ section[id]:not(#home) {
    Shared between the main-site nav (Navigation.astro) and the wiki sidebar
    (WikiSidebar.astro). Lives here (not wiki.css) so it's styled on both — both
    layouts import global.css, only the wiki imports wiki.css. */
-.wiki-auth { font-size: 0.85rem; }
+.wiki-auth { font-size: 0.875rem; }
 .wiki-auth__signin,
 .wiki-auth__loading,
 .wiki-auth__user { display: none; }
@@ -1089,13 +1042,13 @@ section[id]:not(#home) {
   color: var(--color-text);
   font-family: var(--font-heading);
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
 .wiki-auth__signin:hover { background: var(--color-surface); border-color: var(--color-primary); }
 
-.wiki-auth__loading { color: var(--color-text-muted); font-size: 0.8rem; padding: 0.3rem 0.1rem; }
+.wiki-auth__loading { color: var(--color-text); font-size: 0.875rem; padding: 0.3rem 0.1rem; }
 
 .wiki-auth__user { align-items: center; gap: 0.5rem; }
 .wiki-auth__avatar { border-radius: 9999px; flex-shrink: 0; object-fit: cover; }
@@ -1109,7 +1062,7 @@ section[id]:not(#home) {
 }
 .wiki-auth__badge {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-accent);
@@ -1129,19 +1082,19 @@ section[id]:not(#home) {
 .wiki-auth[data-show-level="true"] .wiki-auth__level,
 .wiki-auth[data-level-open="true"] .wiki-auth__level { display: flex; }
 .wiki-auth__level p {
-  font-size: 0.72rem;
-  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  color: var(--color-text);
   margin: 0;
 }
 .wiki-auth__level-options { display: flex; gap: 0.3rem; flex-wrap: wrap; }
 .wiki-auth__level-btn {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   padding: 0.2rem 0.55rem;
   border-radius: 9999px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-base);
-  color: var(--color-text-muted);
+  color: var(--color-text);
   cursor: pointer;
   transition: border-color 0.12s, color 0.12s;
 }
@@ -1161,8 +1114,8 @@ section[id]:not(#home) {
   border: none;
   background: none;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  color: var(--color-text);
   cursor: pointer;
 }
 .wiki-auth[data-has-level="true"] .wiki-auth__levelrow { display: inline-flex; }
@@ -1194,14 +1147,14 @@ section[id]:not(#home) {
   gap: 0.55rem;
   padding: 0.4rem 0.45rem;
   border-radius: var(--radius-sm);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--color-text);
   text-decoration: none;
   transition: background 0.12s, color 0.12s;
 }
 .wiki-auth__item:hover { background: var(--color-surface); color: var(--color-primary); }
-.wiki-auth__item svg { width: 15px; height: 15px; flex-shrink: 0; color: var(--color-text-muted); transition: color 0.12s; }
+.wiki-auth__item svg { width: 15px; height: 15px; flex-shrink: 0; color: var(--color-text); transition: color 0.12s; }
 .wiki-auth__item:hover svg { color: var(--color-primary); }
 
 /* Role-gated items: editors get "Propose content"; admins additionally get
@@ -1215,7 +1168,7 @@ section[id]:not(#home) {
   display: inline-flex;
   padding: 0.3rem;
   border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
+  color: var(--color-text);
   cursor: pointer;
   background: none;
   border: none;
@@ -1224,7 +1177,14 @@ section[id]:not(#home) {
 
 .wiki-auth__error {
   margin: 0.5rem 0 0;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--color-danger);
   line-height: 1.35;
+}
+
+/* Icons (src/lib/icons.ts): inline SVG sized to the text around it */
+.icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: -0.15em;
 }

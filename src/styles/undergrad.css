@@ -63,10 +63,10 @@
   padding: 0 6.5rem 1rem 0; /* right padding clears the stamp */
   border-bottom: 2px solid var(--color-text);
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-text-muted);
+  color: var(--color-text);
 }
 .paper-memo-head dt { color: var(--color-text); font-weight: 700; }
 .paper-memo-head dd { margin: 0; }
@@ -82,7 +82,7 @@
   color: color-mix(in srgb, var(--color-danger) 75%, transparent);
   font-family: var(--font-mono);
   font-weight: 800;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   mix-blend-mode: multiply;
@@ -94,11 +94,11 @@
 .paper-eyebrow {
   margin-bottom: 1rem;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
+  color: var(--color-text);
 }
 
 /* ── Charter clauses (§1–§4) ────────────────── */
@@ -127,7 +127,7 @@
 .paper-clause p {
   max-width: 60ch;
   font-size: 0.95rem;
-  color: var(--color-text-muted);
+  color: var(--color-text);
 }
 
 /* ── Taped message slip (open house) ────────── */
@@ -163,7 +163,7 @@
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
   color: color-mix(in srgb, var(--color-accent) 70%, var(--color-text));
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -181,7 +181,7 @@
   width: 100%;
   border-collapse: collapse;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 .paper-weekcard th,
 .paper-weekcard td {
@@ -191,10 +191,10 @@
 }
 .paper-weekcard th {
   font-weight: 700;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
+  color: var(--color-text);
 }
 .paper-weekcard tr:last-child td { border-bottom: 0; }
 .paper-weekcard .is-hot td { background: var(--color-primary-light); }
@@ -213,13 +213,13 @@
   font-size: 1rem;
   color: var(--color-text);
 }
-.paper-gloss-grid > div > p { font-size: 0.95rem; color: var(--color-text-muted); }
+.paper-gloss-grid > div > p { font-size: 0.95rem; color: var(--color-text); }
 .paper-gloss {
   align-self: center;
   padding-left: 0.8rem;
   border-left: 2px solid var(--color-surface-alt);
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: color-mix(in srgb, var(--color-text-muted) 75%, transparent);
 }
 
@@ -250,9 +250,9 @@
   border-bottom: 0;
   border-radius: 6px 6px 0 0;
   background: var(--color-surface-alt);
-  color: var(--color-text-muted);
+  color: var(--color-text);
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;

@@ -9,6 +9,7 @@
  *    click bounces to /wiki/lab-tools to sign in.
  */
 import tools from '../data/wiki-tools.json';
+import Icon from './Icon.astro';
 import { getLabTools } from '../lib/lab-tools';
 
 interface Props {
@@ -23,7 +24,7 @@ const labTools = getLabTools();
   <p class="wiki-tools__label">Research tools</p>
   {tools.map((t) => (
     <a href={t.href} class="wiki-tool no-underline" aria-current={current === t.href ? 'page' : undefined}>
-      <span class="wiki-mod__icon" aria-hidden="true">{t.icon}</span>
+      <span class="wiki-mod__icon"><Icon name={t.icon} /></span>
       <span class="wiki-tool__title">{t.title}</span>
     </a>
   ))}
@@ -31,12 +32,12 @@ const labTools = getLabTools();
 
 <div class="wiki-tools">
   <a href="/wiki/lab-tools" class="wiki-tools__label" aria-current={current === '/wiki/lab-tools' ? 'page' : undefined}>Lab tools</a>
-  {labTools.length === 0 && <p class="text-xs text-text-muted px-2 py-1">None yet.</p>}
+  {labTools.length === 0 && <p class="text-sm text-text px-2 py-1">None yet.</p>}
   {labTools.map((t) => (
     <a href={t.href} class="wiki-tool no-underline" title="Members only">
-      <span class="wiki-mod__icon" aria-hidden="true">{t.icon}</span>
+      <span class="wiki-mod__icon"><Icon name={t.icon} /></span>
       <span class="wiki-tool__title">{t.title}</span>
-      <span class="wiki-tool__lock" aria-hidden="true">🔒</span>
+      <span class="wiki-tool__lock"><Icon name="lock" /></span>
     </a>
   ))}
 </div>

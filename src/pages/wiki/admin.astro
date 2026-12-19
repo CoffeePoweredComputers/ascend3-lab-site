@@ -36,7 +36,7 @@ const nothing = drafts.length === 0 && underCon.length === 0;
     <div class="wiki-prose">
       <p class="font-mono text-sm text-primary mb-2">&gt; Admin</p>
       <h1>Wiki admin</h1>
-      <p class="text-text-muted">
+      <p class="text-text">
         Triage wiki reports and publish hidden content. Members, interest, and news live at
         <a href="/admin">Site admin →</a>.
       </p>
@@ -66,7 +66,7 @@ const nothing = drafts.length === 0 && underCon.length === 0;
               <label>Type
                 <select data-filter="type">
                   <option value="">All</option>
-                  {REPORT_TYPE_ORDER.map((t) => <option value={t}>{TYPE_META[t].icon} {TYPE_META[t].label}</option>)}
+                  {REPORT_TYPE_ORDER.map((t) => <option value={t}>{TYPE_META[t].label}</option>)}
                 </select>
               </label>
               <label>Lesson
@@ -119,6 +119,7 @@ const nothing = drafts.length === 0 && underCon.length === 0;
 <script>
   import type { Annotation, AnnotationStatus } from '@lib/annotate/types';
   import { toast } from '@lib/annotate/toast';
+  import { iconSvg } from '@lib/icons';
 
   const box = document.querySelector<HTMLElement>('.wiki-review');
   const listEl = document.querySelector<HTMLElement>('[data-review-list]');
@@ -182,7 +183,7 @@ const nothing = drafts.length === 0 && underCon.length === 0;
           : '';
         return `<li class="wiki-review__item" data-id="${esc(r.id)}">
           <div class="wiki-review__row">
-            <span class="wiki-review__type">${t.icon} ${esc(t.label)}</span>
+            <span class="wiki-review__type">${iconSvg(t.icon)} ${esc(t.label)}</span>
             <span class="wiki-review__status" style="--s:${st.color}">${esc(st.label)}</span>
           </div>
           <p class="wiki-review__note">${esc(r.note)}</p>

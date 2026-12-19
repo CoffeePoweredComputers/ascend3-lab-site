@@ -57,10 +57,10 @@ export const roleWalkthrough: {
   paths: Path[];
 } = {
   roles: [
-    { id: 'coderA', label: 'Coder A', icon: '🧑‍🔬' },
-    { id: 'coderB', label: 'Coder B', icon: '🧑‍🔬' },
-    { id: 'analyst', label: 'Analyst', icon: '🪞' },
-    { id: 'friend', label: 'Critical friend', icon: '🫂' },
+    { id: 'coderA', label: 'Coder A', icon: 'user' },
+    { id: 'coderB', label: 'Coder B', icon: 'user' },
+    { id: 'analyst', label: 'Analyst', icon: 'mirror' },
+    { id: 'friend', label: 'Critical friend', icon: 'users' },
   ],
   paths: [
     {

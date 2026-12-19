@@ -23,6 +23,7 @@
  */
 import WikiLayout from '../../layouts/WikiLayout.astro';
 import { getLabTools } from '../../lib/lab-tools';
+import Icon from '../../components/Icon.astro';
 import { GITHUB_REPO } from '../../lib/annotate/links';
 
 const tools = getLabTools();
@@ -47,7 +48,7 @@ const fmtDate = (ymd: string) =>
     <div class="wiki-prose">
       <p class="font-mono text-sm text-primary mb-2">&gt; Lab tools</p>
       <h1>Lab tools</h1>
-      <p class="text-text-muted">
+      <p class="text-text">
         Services built and hosted by the lab, for approved members. Each one runs on this server
         from a folder under <code>tools/</code> in the site repository and goes live when it is
         merged — <a href={howTo}>how to add one</a>. A tool marked as a study also admits the
@@ -55,18 +56,18 @@ const fmtDate = (ymd: string) =>
       </p>
 
       <div class="labtools-gate mt-6" data-state={configured ? 'loading' : 'open'}>
-        <p class="labtools-gate__loading text-sm text-text-muted">Checking your sign-in…</p>
+        <p class="labtools-gate__loading text-sm text-text">Checking your sign-in…</p>
 
         <div class="labtools-gate__signedout card p-8 text-center">
-          <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 border border-primary/20 text-2xl" aria-hidden="true">🔒</div>
+          <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 border border-primary/20 text-2xl text-primary"><Icon name="lock" /></div>
           <h2 class="font-heading text-xl font-semibold text-text mb-2 mt-0">Lab tools are members-only</h2>
-          <p class="text-text-muted max-w-md mx-auto mb-5">
+          <p class="text-text max-w-md mx-auto mb-5">
             Sign in with your Virginia Tech Google account. An admin approves new accounts before
             they can open a tool.
           </p>
           <button
             type="button"
-            class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors"
+            class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white dark:text-slate-900 rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors"
             data-labtools-signin
           >
             Sign in to use lab tools
@@ -75,16 +76,16 @@ const fmtDate = (ymd: string) =>
         </div>
 
         <div class="labtools-gate__participant card p-8 text-center">
-          <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 border border-primary/20 text-2xl" aria-hidden="true" data-labtools-p-icon>🧪</div>
+          <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 border border-primary/20 text-2xl text-primary" data-labtools-p-icon><Icon name="flask" /></div>
           <h2 class="font-heading text-xl font-semibold text-text mb-2 mt-0">Sign in to start <span data-labtools-p-title>this study</span></h2>
-          <p class="text-text-muted max-w-md mx-auto mb-5">
+          <p class="text-text max-w-md mx-auto mb-5">
             You have been asked to use this tool for a study. Sign in with your Virginia Tech Google
             account; no lab membership is needed. The study is open until
             <span class="font-medium text-text" data-labtools-p-until></span>.
           </p>
           <button
             type="button"
-            class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors"
+            class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white dark:text-slate-900 rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors"
             data-labtools-signin-participant
           >
             Sign in with your VT account
@@ -95,7 +96,7 @@ const fmtDate = (ymd: string) =>
         <div class="labtools-gate__pending card p-8 text-center">
           <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent/10 border border-accent/20 text-2xl" aria-hidden="true">⏳</div>
           <h2 class="font-heading text-xl font-semibold text-text mb-2 mt-0">Your account is pending approval</h2>
-          <p class="text-text-muted max-w-md mx-auto">
+          <p class="text-text max-w-md mx-auto">
             An admin needs to approve your account before you can open a tool. Check back soon, or
             reach out to <a href="mailto:dhsmith4@vt.edu">dhsmith4@vt.edu</a>.
           </p>
@@ -104,7 +105,7 @@ const fmtDate = (ymd: string) =>
         <div class="labtools-gate__closed card p-8 text-center">
           <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-surface border border-border text-2xl" aria-hidden="true">⏹</div>
           <h2 class="font-heading text-xl font-semibold text-text mb-2 mt-0">This study has closed</h2>
-          <p class="text-text-muted max-w-md mx-auto">
+          <p class="text-text max-w-md mx-auto">
             It stopped accepting participants after <span class="font-medium text-text" data-labtools-closed-until></span>.
             If you think that is a mistake, contact the tool's owner listed below.
           </p>
@@ -112,10 +113,10 @@ const fmtDate = (ymd: string) =>
 
         <div class="labtools-gate__error card p-6">
           <p class="font-semibold text-text mb-1">Signed in, but the tools cookie could not be set.</p>
-          <p class="text-sm text-text-muted mb-0" data-labtools-detail></p>
+          <p class="text-sm text-text mb-0" data-labtools-detail></p>
         </div>
 
-        <p class="labtools-gate__open text-sm text-text-muted">
+        <p class="labtools-gate__open text-sm text-text">
           Signed in as <span class="font-medium text-text" data-labtools-email></span>.
           Tools open in this tab; the sign-in lasts a day.
           <a href="/tools/_/status" data-labtools-status-link>Deploy status</a>
@@ -123,7 +124,7 @@ const fmtDate = (ymd: string) =>
       </div>
 
       {tools.length === 0 && (
-        <p class="text-text-muted mt-8">No tools yet. The first one is a PR away.</p>
+        <p class="text-text mt-8">No tools yet. The first one is a PR away.</p>
       )}
     </div>
 
@@ -133,11 +134,11 @@ const fmtDate = (ymd: string) =>
           {tools.map((t) => (
             <a href={t.href} class="card no-underline p-6 flex flex-col gap-3 group">
               <div class="flex items-center gap-3">
-                <span class="text-2xl" aria-hidden="true">{t.icon}</span>
+                <span class="text-2xl text-primary"><Icon name={t.icon} /></span>
                 <h2 class="font-heading text-lg font-bold text-text group-hover:text-primary transition-colors m-0">{t.title}</h2>
               </div>
-              <p class="text-sm text-text-muted flex-grow m-0">{t.blurb}</p>
-              <p class="text-xs font-mono text-text-muted m-0">
+              <p class="text-sm text-text flex-grow m-0">{t.blurb}</p>
+              <p class="text-sm font-mono text-text m-0">
                 {t.owner}
                 {t.access === 'participants' && t.participantsUntil && (
                   <span> · study, open to VT students until {fmtDate(t.participantsUntil)}</span>
@@ -165,6 +166,7 @@ const fmtDate = (ymd: string) =>
 </style>
 
 <script>
+  import { iconSvg } from '../../lib/icons';
   type ToolInfo = { title: string; icon: string; access: string; participantsUntil: string | null };
   const gate = document.querySelector<HTMLElement>('.labtools-gate');
   const data: Record<string, ToolInfo> = JSON.parse(
@@ -199,7 +201,7 @@ const fmtDate = (ymd: string) =>
       const info = target ? data[target] : undefined;
       const study = info?.access === 'participants' ? info : null;   // participant mode
       if (study) {
-        q('[data-labtools-p-icon]')!.textContent = study.icon;
+        q('[data-labtools-p-icon]')!.innerHTML = iconSvg(study.icon);
         q('[data-labtools-p-title]')!.textContent = study.title;
         q('[data-labtools-p-until]')!.textContent = study.participantsUntil ? fmtDate(study.participantsUntil) : '';
       }
