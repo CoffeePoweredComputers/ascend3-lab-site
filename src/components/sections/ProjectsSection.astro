@@ -3,7 +3,18 @@
  * ProjectsSection — Active and completed projects grid
  */
 import SectionHeading from '../SectionHeading.astro';
-import projectsData from '../../data/projects.json';
+import projectsJson from '../../data/projects.json';
+
+interface Project {
+  title: string;
+  description: string;
+  status: string;
+  tags: string[];
+  logo: string | null;
+  /** page: internal path (same tab); site/paper/code/demo: external URLs. */
+  links: { page?: string; site?: string; paper?: string; code?: string; demo?: string };
+}
+const projectsData: Project[] = projectsJson;
 ---
 
 <section id="projects" class="section">
@@ -44,8 +55,18 @@ import projectsData from '../../data/projects.json';
               </span>
             ))}
           </div>
-          {(project.links.paper || project.links.code || project.links.demo) && (
-            <div class="flex gap-3 mt-4 pt-4 border-t border-border">
+          {(project.links.page || project.links.site || project.links.paper || project.links.code || project.links.demo) && (
+            <div class="flex flex-wrap gap-3 mt-4 pt-4 border-t border-border">
+              {project.links.page && (
+                <a href={project.links.page} class="font-mono text-sm text-primary hover:text-secondary no-underline transition-colors">
+                  demos <span aria-hidden="true">→</span>
+                </a>
+              )}
+              {project.links.site && (
+                <a href={project.links.site} class="font-mono text-sm text-primary hover:text-secondary no-underline transition-colors" target="_blank" rel="noopener noreferrer">
+                  {new URL(project.links.site).hostname} <span aria-hidden="true">↗</span>
+                </a>
+              )}
               {project.links.paper && (
                 <a href={project.links.paper} class="font-mono text-sm text-primary hover:text-secondary no-underline transition-colors" target="_blank" rel="noopener noreferrer">
                   paper <span aria-hidden="true">↗</span>

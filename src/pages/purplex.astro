@@ -1,0 +1,197 @@
+---
+/**
+ * /purplex — Purplex, the lab's programming-practice platform.
+ *
+ * A short intro, a link out to purplex.org, demo problems and funders.
+ *
+ * Demo cards reuse the register-pad look of the /undergrad project pages
+ * (.undergrad-pad + spiral holes + margin line, from global.css) without the
+ * tear-to-sign-on mechanics. Opening a card shows that problem's Purplex
+ * embed full content width in one panel under the grid (one open at a time).
+ * The iframe is created only when a card is opened, so this page makes no
+ * requests to purplex.org on load. Cards come from src/data/purplex-demos.json;
+ * each `id` is an embed record on purplex.org, served at
+ * `${PURPLEX_ORIGIN}/embed/<id>/`.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Navigation from '../components/Navigation.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import demos from '../data/purplex-demos.json';
+
+const PURPLEX_ORIGIN = 'https://purplex.org';
+
+const SECTIONS = [
+  { href: '#about', label: 'About', id: 'about' },
+  { href: '#demos', label: 'Demos', id: 'demos' },
+  { href: '#funders', label: 'Funders', id: 'funders' },
+];
+// Plain typographic marks, not emoji (see the site's design rules).
+const NAV_ROUTES = [
+  { href: '/', label: 'ASCEND Home', icon: '←' },
+  { href: '/undergrad', label: 'Undergrad Research', icon: '→' },
+];
+---
+
+<BaseLayout
+  title="Purplex"
+  description="Purplex, the ASCEND Lab's platform for programming practice, with demo problems you can try in the page."
+>
+  <Navigation slot="nav" links={SECTIONS} logoHref="/" routeLinks={NAV_ROUTES} />
+
+  <section id="about" class="section">
+    <div class="container max-w-4xl">
+      <p class="font-mono text-sm text-primary mb-2">&gt; purplex</p>
+      <h1 class="font-heading text-3xl lg:text-4xl font-bold text-text mb-5">Purplex</h1>
+      <p class="text-lg text-text leading-relaxed max-w-2xl">
+        Purplex is the ASCEND Lab's platform for programming practice. It runs Explain in
+        Plain Language (EiPL), Debug-fix, Prompt, Probeable and Refute problems, plus
+        multiple choice.
+      </p>
+      <p class="mt-4 text-text leading-relaxed max-w-2xl">
+        Code runs in a sandbox, in Python, Java or C, and AI grades the plain-language
+        explanations. Problems can be embedded in other sites and tools; the demos below are
+        embedded that way.
+      </p>
+      <div class="mt-6">
+        <a
+          href={PURPLEX_ORIGIN}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white dark:text-slate-900 rounded-lg font-medium text-sm hover:bg-primary/90 no-underline transition-colors"
+        >
+          Visit purplex.org <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section id="demos" class="section">
+    <div class="container max-w-4xl">
+      <SectionHeading title="Demo questions" />
+      <p class="text-text leading-relaxed max-w-2xl mb-8">
+        Open a card to try that problem on this page. Each one loads from purplex.org.
+      </p>
+
+      <ul role="list" class="grid md:grid-cols-2 gap-6">
+        {demos.map((d) => (
+          <li class="flex">
+            <div class="undergrad-pad flex flex-col w-full">
+              <div class="undergrad-pad__holes" aria-hidden="true"></div>
+              <div class="undergrad-pad__margin" aria-hidden="true"></div>
+              <p class="font-mono text-xs uppercase tracking-wide text-secondary mb-2">
+                {d.type} · {d.language}
+              </p>
+              <h3 class="font-heading font-bold text-xl text-text">{d.title}</h3>
+              <p class="mt-2 text-text leading-relaxed">{d.description}</p>
+              <div class="mt-auto pt-5">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white dark:text-slate-900 rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors"
+                  aria-expanded="false"
+                  aria-controls="purplex-demo-panel"
+                  data-demo-open
+                  data-embed-id={d.id}
+                  data-title={d.title}
+                >
+                  <span data-demo-label>Try it</span>
+                </button>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div
+        id="purplex-demo-panel"
+        class="card p-4 md:p-6 mt-8"
+        data-demo-panel
+        data-embed-origin={PURPLEX_ORIGIN}
+        hidden
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="font-heading font-bold text-xl text-text" tabindex="-1" data-demo-heading></h3>
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-sm font-medium text-text hover:border-primary hover:text-primary transition-colors"
+            data-demo-close
+          >
+            Close <span aria-hidden="true">✕</span>
+          </button>
+        </div>
+        <div data-demo-frame></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="funders" class="section">
+    <div class="container max-w-4xl">
+      <SectionHeading title="Funders" />
+      <p class="text-text leading-relaxed max-w-2xl">Purplex is funded by:</p>
+      <ul role="list" class="mt-3 flex flex-col gap-2 text-lg font-medium text-text">
+        <li>Meta</li>
+        <li>
+          <a href="https://cssplice.org" target="_blank" rel="noopener noreferrer" class="text-primary hover:text-secondary">
+            SPLICE <span aria-hidden="true">↗</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const panel = document.querySelector<HTMLElement>('[data-demo-panel]');
+  const heading = panel?.querySelector<HTMLElement>('[data-demo-heading]');
+  const frameSlot = panel?.querySelector<HTMLElement>('[data-demo-frame]');
+  const closeBtn = panel?.querySelector<HTMLButtonElement>('[data-demo-close]');
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-demo-open]'));
+  let openBtn: HTMLButtonElement | null = null;
+
+  function setLabel(btn: HTMLButtonElement, expanded: boolean) {
+    btn.setAttribute('aria-expanded', String(expanded));
+    const label = btn.querySelector('[data-demo-label]');
+    if (label) label.textContent = expanded ? 'Hide' : 'Try it';
+  }
+
+  function close() {
+    if (!panel || !frameSlot || !openBtn) return;
+    frameSlot.replaceChildren(); // drop the iframe so the problem stops running
+    panel.hidden = true;
+    setLabel(openBtn, false);
+    openBtn.focus();
+    openBtn = null;
+  }
+
+  function open(btn: HTMLButtonElement) {
+    if (!panel || !heading || !frameSlot) return;
+    if (openBtn) setLabel(openBtn, false);
+    const id = btn.dataset.embedId ?? '';
+    const title = btn.dataset.title ?? '';
+    const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    const src = new URL(`/embed/${encodeURIComponent(id)}/`, panel.dataset.embedOrigin);
+    src.searchParams.set('theme', theme);
+
+    const iframe = document.createElement('iframe');
+    iframe.src = src.href;
+    iframe.title = `${title}: Purplex demo problem`;
+    iframe.loading = 'lazy';
+    iframe.className = 'block w-full h-[560px] rounded-lg border border-border bg-surface-base';
+    frameSlot.replaceChildren(iframe);
+
+    heading.textContent = title;
+    panel.hidden = false;
+    setLabel(btn, true);
+    openBtn = btn;
+    heading.focus({ preventScroll: true });
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    panel.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => (btn === openBtn ? close() : open(btn)));
+  });
+  closeBtn?.addEventListener('click', close);
+  panel?.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+  });
+</script>
