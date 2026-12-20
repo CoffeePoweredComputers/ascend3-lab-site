@@ -14,9 +14,10 @@
  * demos come from src/data/purplex-demos.json; each demo `id` is an embed
  * record on purplex.org, served at `${PURPLEX_ORIGIN}/embed/<id>/`.
  *
- * Funders: the NSF logo is NSF's official file (public/assets/funders/).
- * Meta's logo download requires accepting Meta's terms, so the Meta tile is
- * text only.
+ * Funders: both logos are the owners' official files, unmodified
+ * (public/assets/funders/): NSF's from its media hub, Meta's "positive
+ * primary" lockup from Meta's brand resource centre (downloaded by the site
+ * owner under Meta's brand terms). Both sit on a white plate in both themes.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Navigation from '../components/Navigation.astro';
@@ -223,6 +224,21 @@ const NAV_ROUTES = [
           </div>
         </li>
         <li class="card p-5 md:p-6 flex gap-5 items-start">
+          <a
+            href="https://about.meta.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="shrink-0 rounded-lg bg-white border border-border p-2 h-24 flex items-center"
+          >
+            <img
+              src="/assets/funders/meta-logo.svg"
+              alt="Meta logo"
+              width="139"
+              height="60"
+              loading="lazy"
+              class="block h-[60px] w-auto"
+            />
+          </a>
           <div>
             <h3 class="font-heading font-bold text-xl text-text">
               <a href="https://about.meta.com/" target="_blank" rel="noopener noreferrer" class="text-text hover:text-primary">
