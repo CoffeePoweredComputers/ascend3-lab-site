@@ -1,30 +1,38 @@
-[
-  {
-    "id": "ascend-eipl-python",
-    "title": "Explain the code (Python)",
-    "type": "EiPL",
-    "language": "Python",
-    "description": "Describe in plain English what a Python function does."
-  },
-  {
-    "id": "ascend-debugfix-java",
-    "title": "Fix the bug (Java)",
-    "type": "Debug-fix",
-    "language": "Java",
-    "description": "Find and fix the bug in a Java method."
-  },
-  {
-    "id": "ascend-debugfix-c",
-    "title": "Fix the bug (C)",
-    "type": "Debug-fix",
-    "language": "C",
-    "description": "Find and fix the bug in a C function."
-  },
-  {
-    "id": "ascend-probeable-python",
-    "title": "Probe, then code (Python)",
-    "type": "Probeable",
-    "language": "Python",
-    "description": "Try inputs on a mystery function to work out what it does, then write it yourself."
-  }
-]
+{
+  "types": [
+    {
+      "key": "EiPL",
+      "name": "Explain in Plain Language (EiPL)",
+      "description": "Read a function and describe in plain English what it does. An AI turns your description into code, which is then tested."
+    },
+    {
+      "key": "Debug-fix",
+      "name": "Debug-fix",
+      "description": "Find and fix the bug in the given code. Your fix is run against tests."
+    },
+    {
+      "key": "Prompt",
+      "name": "Prompt",
+      "description": "Write a prompt describing a function from examples of its behavior. An AI writes the code from your prompt, and that code is tested."
+    },
+    {
+      "key": "Probeable",
+      "name": "Probeable",
+      "description": "Try inputs on a mystery function to work out what it does, then write it yourself."
+    },
+    {
+      "key": "Refute",
+      "name": "Refute",
+      "description": "Given a claim about a function, find an input that proves the claim wrong."
+    }
+  ],
+  "languages": ["Python", "Java", "C"],
+  "demos": [
+    { "id": "ascend-eipl-python", "type": "EiPL", "language": "Python", "title": "Explain the code (Python)" },
+    { "id": "ascend-debugfix-java", "type": "Debug-fix", "language": "Java", "title": "Fix the bug (Java)" },
+    { "id": "ascend-debugfix-c", "type": "Debug-fix", "language": "C", "title": "Fix the bug (C)" },
+    { "id": "ascend-prompt-python", "type": "Prompt", "language": "Python", "title": "Write the prompt (Python)" },
+    { "id": "ascend-probeable-python", "type": "Probeable", "language": "Python", "title": "Probe, then code (Python)" },
+    { "id": "ascend-refute-python", "type": "Refute", "language": "Python", "title": "Refute the claim (Python)" }
+  ]
+}

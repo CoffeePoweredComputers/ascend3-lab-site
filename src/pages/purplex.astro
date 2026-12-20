@@ -2,23 +2,34 @@
 /**
  * /purplex — Purplex, the lab's programming-practice platform.
  *
- * A short intro, a link out to purplex.org, demo problems and funders.
+ * A short intro, a link out to purplex.org, a demo picker and funders.
  *
- * Demo cards reuse the register-pad look of the /undergrad project pages
- * (.undergrad-pad + spiral holes + margin line, from global.css) without the
- * tear-to-sign-on mechanics. Opening a card shows that problem's Purplex
- * embed full content width in one panel under the grid (one open at a time).
- * The iframe is created only when a card is opened, so this page makes no
- * requests to purplex.org on load. Cards come from src/data/purplex-demos.json;
- * each `id` is an embed record on purplex.org, served at
- * `${PURPLEX_ORIGIN}/embed/<id>/`.
+ * Demo picker: two radio groups styled as the site's chips (problem type,
+ * language) and one button. Not every type has every language (Java and C
+ * exist only for Debug-fix), so languages without a demo for the chosen type
+ * are disabled and the selection moves to one that has a demo. The button
+ * shows the chosen problem's Purplex embed full content width in one panel
+ * under the picker. The iframe is created only when the button is pressed,
+ * so this page makes no requests to purplex.org on load. Types, languages and
+ * demos come from src/data/purplex-demos.json; each demo `id` is an embed
+ * record on purplex.org, served at `${PURPLEX_ORIGIN}/embed/<id>/`.
+ *
+ * Funders: the NSF logo is NSF's official file (public/assets/funders/).
+ * Meta's logo download requires accepting Meta's terms, so the Meta tile is
+ * text only.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Navigation from '../components/Navigation.astro';
 import SectionHeading from '../components/SectionHeading.astro';
-import demos from '../data/purplex-demos.json';
+import data from '../data/purplex-demos.json';
 
 const PURPLEX_ORIGIN = 'https://purplex.org';
+
+const { types, languages, demos } = data;
+const initialType = types[0].key;
+const hasDemo = (type: string, lang: string) =>
+  demos.some((d) => d.type === type && d.language === lang);
+const initialLang = languages.find((l) => hasDemo(initialType, l)) ?? languages[0];
 
 const SECTIONS = [
   { href: '#about', label: 'About', id: 'about' },
@@ -69,37 +80,86 @@ const NAV_ROUTES = [
     <div class="container max-w-4xl">
       <SectionHeading title="Demo questions" />
       <p class="text-text leading-relaxed max-w-2xl mb-8">
-        Open a card to try that problem on this page. Each one loads from purplex.org.
+        Choose a problem type and a language, then open the demo to try it on this page. Each
+        demo loads from purplex.org.
       </p>
 
-      <ul role="list" class="grid md:grid-cols-2 gap-6">
-        {demos.map((d) => (
-          <li class="flex">
-            <div class="undergrad-pad flex flex-col w-full">
-              <div class="undergrad-pad__holes" aria-hidden="true"></div>
-              <div class="undergrad-pad__margin" aria-hidden="true"></div>
-              <p class="font-mono text-xs uppercase tracking-wide text-secondary mb-2">
-                {d.type} · {d.language}
-              </p>
-              <h3 class="font-heading font-bold text-xl text-text">{d.title}</h3>
-              <p class="mt-2 text-text leading-relaxed">{d.description}</p>
-              <div class="mt-auto pt-5">
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white dark:text-slate-900 rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors"
-                  aria-expanded="false"
-                  aria-controls="purplex-demo-panel"
-                  data-demo-open
-                  data-embed-id={d.id}
-                  data-title={d.title}
-                >
-                  <span data-demo-label>Try it</span>
-                </button>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div class="card p-5 md:p-6" data-demo-picker>
+        <fieldset>
+          <legend class="font-mono text-xs uppercase tracking-wide text-secondary mb-3">
+            Problem type
+          </legend>
+          <div class="flex flex-wrap gap-2">
+            {types.map((t) => (
+              <span class="demo-chip">
+                <input
+                  type="radio"
+                  name="demo-type"
+                  id={`demo-type-${t.key}`}
+                  value={t.key}
+                  checked={t.key === initialType}
+                  class="sr-only"
+                />
+                <label for={`demo-type-${t.key}`}>
+                  <span class="demo-chip__check" aria-hidden="true">✓</span>{t.key}
+                </label>
+              </span>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset class="mt-5">
+          <legend class="font-mono text-xs uppercase tracking-wide text-secondary mb-3">
+            Language
+          </legend>
+          <div class="flex flex-wrap gap-2">
+            {languages.map((l) => {
+              const available = hasDemo(initialType, l);
+              return (
+                <span class="demo-chip">
+                  <input
+                    type="radio"
+                    name="demo-lang"
+                    id={`demo-lang-${l}`}
+                    value={l}
+                    checked={l === initialLang}
+                    disabled={!available}
+                    class="sr-only"
+                  />
+                  <label for={`demo-lang-${l}`}>
+                    <span class="demo-chip__check" aria-hidden="true">✓</span>{l}
+                    <span class="demo-chip__none" hidden={available} data-none>
+                      <span aria-hidden="true">· not yet</span>
+                      <span class="sr-only">(no demo yet for this type)</span>
+                    </span>
+                  </label>
+                </span>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <div class="mt-6 pt-5 border-t border-border" aria-live="polite">
+          <p class="font-heading font-bold text-lg text-text" data-demo-type-name>
+            {types[0].name}
+          </p>
+          <p class="mt-1 text-text leading-relaxed max-w-2xl" data-demo-type-desc>
+            {types[0].description}
+          </p>
+        </div>
+
+        <div class="mt-5">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white dark:text-slate-900 rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors"
+            aria-expanded="false"
+            aria-controls="purplex-demo-panel"
+            data-demo-open
+          >
+            <span data-demo-label>Try it</span>
+          </button>
+        </div>
+      </div>
 
       <div
         id="purplex-demo-panel"
@@ -126,72 +186,205 @@ const NAV_ROUTES = [
   <section id="funders" class="section">
     <div class="container max-w-4xl">
       <SectionHeading title="Funders" />
-      <p class="text-text leading-relaxed max-w-2xl">Purplex is funded by:</p>
-      <ul role="list" class="mt-3 flex flex-col gap-2 text-lg font-medium text-text">
-        <li>Meta</li>
-        <li>
-          <a href="https://cssplice.org" target="_blank" rel="noopener noreferrer" class="text-primary hover:text-secondary">
-            SPLICE <span aria-hidden="true">↗</span>
+      <p class="text-text leading-relaxed max-w-2xl mb-8">Purplex is funded by:</p>
+      <ul role="list" class="grid md:grid-cols-2 gap-6">
+        <li class="card p-5 md:p-6 flex gap-5 items-start">
+          <a
+            href="https://www.nsf.gov/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="shrink-0 rounded-lg bg-white border border-border p-2"
+          >
+            <img
+              src="/assets/funders/nsf-logo.png"
+              alt="U.S. National Science Foundation logo"
+              width="80"
+              height="80"
+              loading="lazy"
+              class="block w-20 h-20"
+            />
           </a>
+          <div>
+            <h3 class="font-heading font-bold text-xl text-text">
+              <a href="https://www.nsf.gov/" target="_blank" rel="noopener noreferrer" class="text-text hover:text-primary">
+                U.S. National Science Foundation
+              </a>
+            </h3>
+            <p class="mt-2 text-text leading-relaxed">
+              Supported by an NSF subaward through
+              <a href="https://cssplice.org" target="_blank" rel="noopener noreferrer" class="text-primary hover:text-secondary">SPLICE</a>
+              (a SPLICE mini-grant).
+            </p>
+            <p class="mt-3 text-sm font-mono">
+              <a href="https://cssplice.org" target="_blank" rel="noopener noreferrer" class="text-primary hover:text-secondary">
+                cssplice.org <span aria-hidden="true">↗</span>
+              </a>
+            </p>
+          </div>
+        </li>
+        <li class="card p-5 md:p-6 flex gap-5 items-start">
+          <div>
+            <h3 class="font-heading font-bold text-xl text-text">
+              <a href="https://about.meta.com/" target="_blank" rel="noopener noreferrer" class="text-text hover:text-primary">
+                Meta
+              </a>
+            </h3>
+            <p class="mt-2 text-text leading-relaxed">
+              Supported by a Llama Impact Grant from Meta.
+            </p>
+            <p class="mt-3 text-sm font-mono">
+              <a
+                href="https://about.fb.com/news/2025/04/llama-impact-grant-recipients/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-primary hover:text-secondary"
+              >
+                Grant announcement <span aria-hidden="true">↗</span>
+              </a>
+            </p>
+          </div>
         </li>
       </ul>
     </div>
   </section>
 </BaseLayout>
 
+<style>
+  /* Chip radios: the look of the news filter chips (global.css), on real
+     radio inputs. Checked = filled primary plus a check mark, so the state is
+     not carried by color alone. Disabled = dashed outline and a "not yet"
+     note, text kept at full contrast (no strike: a struck "C" reads as a
+     euro sign). */
+  .demo-chip label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: 9999px;
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .demo-chip__check { display: none; }
+  .demo-chip input:checked + label {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-brand);
+  }
+  .demo-chip input:checked + label .demo-chip__check { display: inline; }
+  .demo-chip input:not(:disabled):not(:checked) + label:hover { border-color: var(--color-primary); }
+  .demo-chip input:focus-visible + label {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  .demo-chip input:disabled + label {
+    cursor: not-allowed;
+    border-style: dashed;
+    border-color: var(--color-text);
+  }
+  .demo-chip__none[hidden] { display: none; }
+</style>
+
 <script>
+  import data from '../data/purplex-demos.json';
+
+  const picker = document.querySelector<HTMLElement>('[data-demo-picker]');
+  const typeName = picker?.querySelector<HTMLElement>('[data-demo-type-name]');
+  const typeDesc = picker?.querySelector<HTMLElement>('[data-demo-type-desc]');
+  const openBtn = picker?.querySelector<HTMLButtonElement>('[data-demo-open]');
+  const openLabel = openBtn?.querySelector<HTMLElement>('[data-demo-label]');
+  const typeInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="demo-type"]'));
+  const langInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="demo-lang"]'));
+
   const panel = document.querySelector<HTMLElement>('[data-demo-panel]');
   const heading = panel?.querySelector<HTMLElement>('[data-demo-heading]');
   const frameSlot = panel?.querySelector<HTMLElement>('[data-demo-frame]');
   const closeBtn = panel?.querySelector<HTMLButtonElement>('[data-demo-close]');
-  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-demo-open]'));
-  let openBtn: HTMLButtonElement | null = null;
+  let openId: string | null = null;
 
-  function setLabel(btn: HTMLButtonElement, expanded: boolean) {
-    btn.setAttribute('aria-expanded', String(expanded));
-    const label = btn.querySelector('[data-demo-label]');
-    if (label) label.textContent = expanded ? 'Hide' : 'Try it';
+  const checkedValue = (inputs: HTMLInputElement[]) => inputs.find((i) => i.checked)?.value ?? '';
+  const findDemo = (type: string, lang: string) =>
+    data.demos.find((d) => d.type === type && d.language === lang);
+
+  function selected() {
+    return findDemo(checkedValue(typeInputs), checkedValue(langInputs));
+  }
+
+  function syncButton() {
+    if (!openBtn || !openLabel) return;
+    const demo = selected();
+    const isOpen = !!demo && demo.id === openId;
+    openBtn.disabled = !demo;
+    openBtn.setAttribute('aria-expanded', String(isOpen));
+    openLabel.textContent = isOpen ? 'Hide' : 'Try it';
+  }
+
+  function onTypeChange() {
+    const type = checkedValue(typeInputs);
+    const info = data.types.find((t) => t.key === type);
+    if (typeName && info) typeName.textContent = info.name;
+    if (typeDesc && info) typeDesc.textContent = info.description;
+    langInputs.forEach((input) => {
+      const available = !!findDemo(type, input.value);
+      input.disabled = !available;
+      const none = input.parentElement?.querySelector<HTMLElement>('[data-none]');
+      if (none) none.hidden = available;
+    });
+    // Move the language to one that has a demo for this type.
+    if (!langInputs.some((i) => i.checked && !i.disabled)) {
+      const first = langInputs.find((i) => !i.disabled);
+      if (first) first.checked = true;
+    }
+    syncButton();
   }
 
   function close() {
-    if (!panel || !frameSlot || !openBtn) return;
+    if (!panel || !frameSlot || !openId) return;
     frameSlot.replaceChildren(); // drop the iframe so the problem stops running
     panel.hidden = true;
-    setLabel(openBtn, false);
-    openBtn.focus();
-    openBtn = null;
+    openId = null;
+    syncButton();
+    openBtn?.focus();
   }
 
-  function open(btn: HTMLButtonElement) {
-    if (!panel || !heading || !frameSlot) return;
-    if (openBtn) setLabel(openBtn, false);
-    const id = btn.dataset.embedId ?? '';
-    const title = btn.dataset.title ?? '';
+  function open() {
+    const demo = selected();
+    if (!panel || !heading || !frameSlot || !demo) return;
     const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-    const src = new URL(`/embed/${encodeURIComponent(id)}/`, panel.dataset.embedOrigin);
+    const src = new URL(`/embed/${encodeURIComponent(demo.id)}/`, panel.dataset.embedOrigin);
     src.searchParams.set('theme', theme);
 
     const iframe = document.createElement('iframe');
     iframe.src = src.href;
-    iframe.title = `${title}: Purplex demo problem`;
+    iframe.title = `${demo.title}: Purplex demo problem`;
     iframe.loading = 'lazy';
     iframe.className = 'block w-full h-[560px] rounded-lg border border-border bg-surface-base';
     frameSlot.replaceChildren(iframe);
 
-    heading.textContent = title;
+    heading.textContent = demo.title;
     panel.hidden = false;
-    setLabel(btn, true);
-    openBtn = btn;
+    openId = demo.id;
+    syncButton();
     heading.focus({ preventScroll: true });
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     panel.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }
 
-  buttons.forEach((btn) => {
-    btn.addEventListener('click', () => (btn === openBtn ? close() : open(btn)));
+  typeInputs.forEach((i) => i.addEventListener('change', onTypeChange));
+  langInputs.forEach((i) => i.addEventListener('change', syncButton));
+  openBtn?.addEventListener('click', () => {
+    const demo = selected();
+    if (demo && demo.id === openId) close();
+    else open();
   });
   closeBtn?.addEventListener('click', close);
   panel?.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') close();
   });
+  // A browser may restore radio state on back/forward; sync the UI to it.
+  onTypeChange();
 </script>
