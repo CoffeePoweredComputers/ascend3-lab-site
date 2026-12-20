@@ -23,9 +23,15 @@ for spreadsheet data, which column is which part.
 | `ethics` | a student's topic and ethics question; the lens they ticked is stored but hidden | questions about the question |
 | `projects` | a team's project submission: its slides, one at a time, with the links in it and its repository's README and file list | questions about the project |
 | `genai` | one student's reflection on their AI use for one deliverable and, where they handed them in, their chats with an assistant; the kind of card is stored but hidden | questions about the reflection, and about the chats |
+| `survey` | one student's written answer to one open-ended survey question, under the question and the closed-ended choices it explains; one study per question | questions about the answer |
 
 The stage guides people follow are in [`briefs/`](briefs/). A study's own
 version in `briefs/<kind>/` wins over the shared one.
+
+Studies loaded as a set (one per survey question, say) can share a
+**series**: `importer.ensure_dataset(..., series="...")` stores it on the
+dataset. The dashboard shows a series as one card that opens into a row per
+study the person can see, in natural title order.
 
 ## How access works
 
@@ -98,6 +104,13 @@ are drawn from the cards nobody read (`Study.rounds_unread`), so coders are
 tested on cards they meet cold, as in the final pass, which codes every kept
 card.
 
+`survey` takes the `projects` pathway (Read and jot, then the codebook from
+everyone's jots, one blind round, the final pass) but keeps Themes, and its
+final pass deals every card to two people (`Study.final_overlap`). It loads
+with `import_table` from a sheet with `pid, question, chose, answer`; `pid` is
+the item's source key (`Study.id_column`), so a corrected re-download keeps the
+same items, and it is never shown. `--series` groups a survey's questions.
+
 ## What it guarantees
 
 - **Raw data is never in git or in the image.** It is copied into `/data` on
@@ -132,7 +145,7 @@ card.
 
 No real data is needed. The seed script makes a synthetic `decomp` study and a
 synthetic `ethics` study; add `--projects` for a `projects` one as well, and
-`--genai` for a `genai` one.
+`--genai` for a `genai` one, and `--survey` for a series of three `survey` ones.
 
 ```bash
 cd tools/annotate

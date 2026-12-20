@@ -165,6 +165,7 @@ def test_questions_asked_before_they_could_be_edited_come_through_untouched(clie
     conn.execute("ALTER TABLE memo DROP COLUMN part")
     conn.execute("ALTER TABLE item DROP COLUMN n_pages")
     conn.execute("ALTER TABLE item DROP COLUMN coding_only")
+    conn.execute("ALTER TABLE dataset DROP COLUMN series")
     conn.execute("PRAGMA user_version = 4")  # as it stood before question_edit was added
     before = asked(conn)
     conn.close()

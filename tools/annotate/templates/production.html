@@ -52,7 +52,7 @@
         <form method="post" action="{{ root }}/t/{{ track.id }}/batches" class="stack">
           <input type="hidden" name="kind" value="production">
           <label>Coded by two people <small>percent of the {{ kept }} kept cards; the rest go to one of the {{ members }} of you</small>
-            <input name="overlap" type="number" min="0" max="100" value="20" required>
+            <input name="overlap" type="number" min="0" max="100" value="{{ study.final_overlap }}" required>
           </label>
           <button>Deal</button>
         </form>

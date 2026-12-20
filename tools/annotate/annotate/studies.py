@@ -61,6 +61,13 @@ class Study:
     # Calibration rounds are drawn from the cards nobody read, while there are
     # any: the codebook is tried on cards its writers have not seen.
     rounds_unread: bool = False
+    # The share of the final pass, in percent, that two people code: what the
+    # lead's deal form starts at.
+    final_overlap: int = 20
+    # A spreadsheet column holding an anonymous id for the row (import_table.py).
+    # It is the item's source key, never a part, so it is never shown. Empty:
+    # the row is known by a hash of everything in it.
+    id_column: str = ""
 
     @property
     def jots_shared(self) -> bool:
@@ -156,6 +163,34 @@ STUDIES = {
         jot_parts=("reflection", "chats"),
         stage_titles=((1, "Read and jot"),),
         rounds_unread=True,
+    ),
+    # One student's written answer to one open-ended survey question, with
+    # the question and the closed-ended choices the answer explains. One study
+    # per question. The short pathway of `projects`, and every card in the
+    # final pass is coded by two people. Loaded by annotate/import_table.py.
+    "survey": Study(
+        kind="survey",
+        track_title="Answers",
+        parts=("answer",),
+        has_image=False,
+        main_parts=("answer",),
+        exclude_reasons=(
+            ("empty", "Not an answer"),
+            ("identifying", "Identifying information left in"),
+            ("off_task", "Answers a different question"),
+        ),
+        columns=(
+            Column("question", "question"),
+            Column("chose", "chose"),
+            Column("answer", "answer"),
+        ),
+        id_column="pid",
+        about="Each item is one student's written answer to one open-ended question on an end-of-semester survey about open-ended team programming projects, shown with the question and the closed-ended choices the answer explains.",
+        jot_required=True,
+        no_stages=(2, 3),
+        stage_titles=((1, "Read and jot"),),
+        themes=True,
+        final_overlap=100,
     ),
 }
 

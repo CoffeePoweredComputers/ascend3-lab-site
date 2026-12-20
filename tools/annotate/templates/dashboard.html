@@ -1,16 +1,68 @@
 {% extends "base.html" %}
+{# Where the person is on a study: the stage they are at, and their role. #}
+{% macro where(stages, next, t) %}{% if not next %}Finished{% elif next.n %}Stage {{ next.no }} of {{ stages | length - 1 }} · {{ next.title }}{% elif next.part %}Waiting for the lead to lock the team{% else %}Not started{% endif %} · {{ t.role }}{% endmacro %}
 {% block main %}
   <div class="narrow topo">
     <p class="eyebrow">Annotation bench</p>
     <h1>Your hikes</h1>
 
     {# With many studies, a box filters the cards by title and kind as you type. #}
-    {% if cards | length > 5 %}
+    {% if n_studies > 5 %}
       <label class="picker__find find-study" data-key="/"><kbd>/</kbd><input type="search" data-find-cards="tracks" placeholder="Find a study by title or kind" aria-label="Find a study" autocomplete="off"></label>
     {% endif %}
     <div class="tracks" id="tracks">
       <p class="find-none" hidden>No study matches.</p>
       {% for card in cards %}
+        {% if card.series %}
+        {# A series (one study per survey question, say): one card that opens into a row per study. #}
+        <details class="card series" data-find="{{ card.series | lower }}">
+          {% set m = card.massif %}
+          <summary>
+            <span class="series__head">
+              <span class="series__body">
+                <span class="series__top">
+                  <span class="series__name">{{ card.series }}</span>
+                  <span class="series__count">{{ card.studies | length }} {{ 'study' if card.studies | length == 1 else 'studies' }}</span>
+                </span>
+                <span class="series__line">
+                  {%- set parts = [] %}
+                  {%- if m.counts.done %}{% set _ = parts.append((m.counts.done, 'finished')) %}{% endif %}
+                  {%- if m.counts.on %}{% set _ = parts.append((m.counts.on, 'under way')) %}{% endif %}
+                  {%- if m.counts.new %}{% set _ = parts.append((m.counts.new, 'not started')) %}{% endif %}
+                  {%- for count, word in parts %}<b>{{ count }}</b> {{ word }}{{ ' · ' if not loop.last }}{% endfor -%}
+                </span>
+                <span class="series__open"><svg class="series__chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M 5 3 L 9 7 L 5 11"></path></svg></span>
+              </span>
+              {# A massif: one ridge per study, first row at the back. Green as far as its stages done. #}
+              <svg class="massif" viewBox="0 0 {{ m.width }} {{ m.height }}" width="{{ m.width }}" height="{{ m.height }}" role="img" aria-label="{{ m.label }}">
+                {% for r in m.ridges %}
+                  <g class="rg rg--{{ r.state }}"><title>{{ r.words }}</title>
+                    <path class="rg__ground" d="{{ r.ground }}"></path>
+                    <path class="rg__tint" fill-opacity="{{ r.tint }}" d="{{ r.ground }}"></path>
+                    {% if r.ahead %}<path class="rg__ahead" d="{{ r.ahead }}"></path>{% endif %}
+                    {% if r.gain %}<path class="rg__gain" d="{{ r.gain }}"></path>{% endif %}
+                    {% if r.flag %}<path class="rg__flag" d="{{ r.flag }}"></path>{% endif %}
+                    {% if r.you %}<circle class="rg__you" cx="{{ r.you[0] }}" cy="{{ r.you[1] }}" r="3.6"></circle>{% endif %}
+                  </g>
+                {% endfor %}
+              </svg>
+            </span>
+          </summary>
+          <ul class="series__list">
+            {% for s in card.studies %}
+              {% set t = s.track %}
+              {% set next = s.stages | rejectattr('done') | first %}
+              <li class="series__row" data-find-row="{{ t.dataset_title | lower }} {{ t.dataset_kind }}">
+                <a class="series__title" href="{{ root }}/t/{{ t.id }}/{{ next.path if next else 'items' }}">{{ t.dataset_title }}</a>
+                <span class="steps" role="img" aria-label="{{ s.stages | selectattr('done') | list | length }} of {{ s.stages | length }} waypoints reached">
+                  {% for st in s.stages %}<span class="{{ 'is-done' if st.done }}"></span>{% endfor %}
+                </span>
+                <span class="series__meta">{{ where(s.stages, next, t) }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% else %}
         {% set t = card.track %}
         {% set next = card.stages | rejectattr('done') | first %}
         {# The title's link covers the whole card, so the peak can be a link of its own. #}
@@ -20,7 +72,7 @@
             <span class="steps" role="img" aria-label="{{ card.stages | selectattr('done') | list | length }} of {{ card.stages | length }} waypoints reached">
               {% for s in card.stages %}<span class="{{ 'is-done' if s.done }}"></span>{% endfor %}
             </span>
-            <span class="track__meta">{% if next and next.n %}Stage {{ next.no }} of {{ card.stages | length - 1 }} · {{ next.title }}{% elif next and next.part %}Waiting for the lead to lock the team{% else %}Not started{% endif %} · {{ t.role }}</span>
+            <span class="track__meta">{{ where(card.stages, next, t) }}</span>
             {% set peak = passed(card.climb.feet) %}
             <span class="track__feet">▲ {{ '{:,}'.format(card.climb.feet) }} ft{% if peak %} · <a href="{{ peak.url }}" target="_blank" rel="noopener" {% if peak.note %}title="{{ peak.note }}"{% endif %}>{{ peak.name }}</a>{{ ' (' ~ peak.where ~ ')' if peak.where }}{% endif %}</span>
             {% if next %}<span class="button">{{ 'Start' if next.n == 0 else 'Continue' }}{% if loop.first %} <kbd>Enter</kbd>{% endif %}</span>{% endif %}
@@ -50,6 +102,7 @@
             {% endfor %}
           </svg>
         </div>
+        {% endif %}
       {% endfor %}
     </div>
   </div>

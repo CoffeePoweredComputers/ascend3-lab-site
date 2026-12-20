@@ -38,13 +38,18 @@ TRACK = "main"
 Key = tuple[str, str, str]  # hash, homework, project
 
 
-def ensure_dataset(conn: sqlite3.Connection, slug: str, title: str, kind: str = "decomp") -> tuple[int, int]:
-    """The dataset and its track. Returns (dataset id, track id)."""
+def ensure_dataset(
+    conn: sqlite3.Connection, slug: str, title: str, kind: str = "decomp", series: str = ""
+) -> tuple[int, int]:
+    """The dataset and its track. Returns (dataset id, track id). A non-empty
+    series groups it with the other studies of that series on the dashboard."""
     study = studies.get(kind)
-    row = conn.execute("SELECT id FROM dataset WHERE slug = ?", (slug,)).fetchone()
+    row = conn.execute("SELECT id, series FROM dataset WHERE slug = ?", (slug,)).fetchone()
     dataset_id = row["id"] if row else conn.execute(
-        "INSERT INTO dataset (slug, title, kind) VALUES (?, ?, ?)", (slug, title, kind)
+        "INSERT INTO dataset (slug, title, kind, series) VALUES (?, ?, ?, ?)", (slug, title, kind, series)
     ).lastrowid
+    if row and series and row["series"] != series:
+        conn.execute("UPDATE dataset SET series = ? WHERE id = ?", (series, dataset_id))
     row = conn.execute("SELECT id FROM track WHERE dataset_id = ? AND slug = ?", (dataset_id, TRACK)).fetchone()
     track_id = row["id"] if row else conn.execute(
         "INSERT INTO track (dataset_id, slug, title, item_kind) VALUES (?, ?, ?, ?)",

@@ -79,7 +79,7 @@ def tracks_for(conn: sqlite3.Connection, email: str, admin: bool = False) -> lis
     """The studies a person can open. A site admin can open every one, as a
     lead, with roster_id 0 where they are not on the team."""
     rows = conn.execute(
-        "SELECT t.*, d.title AS dataset_title, d.kind AS dataset_kind, r.role, r.coder_code, r.id AS roster_id"
+        "SELECT t.*, d.title AS dataset_title, d.kind AS dataset_kind, d.series AS dataset_series, r.role, r.coder_code, r.id AS roster_id"
         " FROM track t JOIN dataset d ON d.id = t.dataset_id"
         " LEFT JOIN roster r ON r.track_id = t.id AND r.email = ? AND r.active = 1"
         " ORDER BY d.title, t.id",

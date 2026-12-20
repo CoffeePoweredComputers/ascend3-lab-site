@@ -157,8 +157,9 @@ main { max-width: 68rem; margin: 0 auto; padding: 2rem 1.5rem 5rem; }
 .track__title { font-family: var(--font-heading); font-weight: 700; font-size: 1.15rem; line-height: 1.3; }
 .track__meta { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-size: 0.8rem; color: var(--text-muted); }
 .steps { display: flex; gap: 3px; }
-.steps span { flex: 1; height: 5px; border-radius: 3px; background: var(--surface-alt); }
-.steps .is-done { background: var(--secondary); }
+/* Unfinished segments are outlined: a --surface-alt fill was 1.2:1 on the card. */
+.steps span { flex: 1; height: 8px; border-radius: 3px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-muted); }
+.steps .is-done { background: var(--secondary); box-shadow: none; }
 
 /* ── Tables ── */
 .scroll { overflow-x: auto; margin: 0.75rem 0; }
@@ -543,6 +544,40 @@ label.choice { margin: 0; font-weight: 500; }
 /* Wide screens: two hike cards to a row, so a long list is half the scrolling.
    The page widens for it: in the usual 68rem a card is too narrow for its mountain. */
 @media (min-width: 1500px) { main:has(.tracks) { max-width: 92rem; } .narrow:has(> .tracks) { max-width: none; } .tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .find-study { max-width: 44rem; } }
+/* ── Series: studies loaded as a set share one card, which opens into a row per study ── */
+.series { padding: 1.25rem 1.5rem; color: var(--text); transition: border-color 0.2s; }
+.series:hover, .series[open] { border-color: var(--primary); }
+.series[hidden] { display: none; }
+.series > summary { list-style: none; border-radius: var(--radius-md); }
+.series > summary::-webkit-details-marker { display: none; }
+.series__head { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+.series__body { flex: 1 1 14rem; display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.series__top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+.series__name { font-family: var(--font-heading); font-weight: 700; font-size: 1.15rem; line-height: 1.3; }
+.series__count { font-family: var(--font-mono); font-size: 0.875rem; font-weight: 600; color: var(--secondary); }
+.series__line { font-size: 0.875rem; color: var(--text); }
+.series__line b { font-family: var(--font-mono); font-weight: 700; }
+.series__open { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.875rem; font-weight: 600; color: var(--primary); }
+.series__open::after { content: "Show studies"; }
+.series[open] .series__open::after { content: "Hide studies"; }
+.series__chev { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
+.series[open] .series__chev { transform: rotate(90deg); }
+/* The series' massif (massif() in main.py): a full-width banner under the text. */
+.massif { display: block; flex: 1 1 100%; width: 100%; height: auto; }
+.rg__ground { fill: var(--surface-base); }
+.rg__tint { fill: var(--primary); }
+.rg__ahead { fill: none; stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 4 3; stroke-linecap: round; stroke-linejoin: round; }
+.rg__gain { fill: none; stroke: var(--secondary); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.rg__flag { fill: var(--secondary); stroke: var(--secondary); stroke-width: 1.5; stroke-linejoin: round; }
+.rg__you { fill: #B45309; stroke: var(--surface-base); stroke-width: 1.5; }
+.dark .rg__you { fill: #FCD34D; }
+.series__list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: minmax(0, 1fr) 6rem auto; }
+.series__row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; gap: 0.5rem 1rem; padding: 0.6rem 0; border-top: 1px solid var(--border); }
+.series__row[hidden] { display: none; }
+.series__title { font-weight: 600; color: var(--text); }
+.series__title:hover { color: var(--primary); }
+.series__meta { font-size: 0.875rem; color: var(--text); }
+@media (max-width: 640px) { .series__list { grid-template-columns: minmax(0, 1fr); } }
 .picker { max-height: 22rem; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
 label.picker__row {
   display: grid; grid-template-columns: auto minmax(7rem, 2fr) 3fr; align-items: baseline; column-gap: 0.5rem;
@@ -741,3 +776,17 @@ dialog.leave .leave__save { background: var(--secondary); border-color: var(--se
 dialog.leave .leave__go { background: var(--surface-base); border: 1px solid var(--danger); color: var(--danger); }
 .dark dialog.leave { border-color: var(--text-muted); }
 .dark dialog.leave::backdrop { background: rgba(0, 0, 0, 0.65); }
+
+/* ---- survey cards (studies "survey", _parts.html survey_card) ----
+   The question under a small label, the choices as chips (label in mono),
+   then the answer as the main text. Redaction tags are marked in amber. */
+.survey { --survey-tag: #B45309; --survey-tag-bg: #FEF3C7; }
+.dark .survey { --survey-tag: #FCD34D; --survey-tag-bg: #4A3A10; }
+.survey .eyebrow { font-size: 0.75rem; color: var(--survey-tag); }
+.survey__asked { font-size: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; margin-bottom: 0.75rem; }
+.survey__asked p:not(.eyebrow) { margin: 0.2rem 0 0; }
+.survey__chose { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; padding: 0; margin: 0.4rem 0 0.9rem; }
+.survey__chip { font-size: 0.875rem; padding: 0.15rem 0.6rem; border-radius: 9999px; border: 1px solid var(--primary); background: var(--primary-light); color: var(--text); }
+.survey__chip b { font-family: var(--font-mono); font-size: 0.875rem; color: var(--primary); margin-right: 0.35rem; }
+.survey__answer { font-size: 1.0625rem; line-height: 1.65; margin: 0.25rem 0 0; padding: 0.2rem 0 0.2rem 0.9rem; border-left: 4px solid var(--secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+.survey__tag { font-family: var(--font-mono); font-size: 0.875rem; font-weight: 600; color: var(--survey-tag); background: var(--survey-tag-bg); border-radius: var(--radius-sm); padding: 0 0.25rem; }

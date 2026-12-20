@@ -361,6 +361,11 @@ MIGRATIONS = [
     -- calibration draw, and is dealt in the final pass.
     ALTER TABLE item ADD COLUMN coding_only INTEGER NOT NULL DEFAULT 0;
     """,
+    """
+    -- Studies loaded as a set (one per survey question, say) share a series
+    -- name, and the dashboard shows the set as one card. Empty: its own card.
+    ALTER TABLE dataset ADD COLUMN series TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 

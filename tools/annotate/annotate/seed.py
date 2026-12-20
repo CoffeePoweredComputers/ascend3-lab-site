@@ -17,10 +17,15 @@ the same three people on it and the team at the trailhead.
 With --genai, "genai-demo": seven invented reflections on AI use, with chats
 that read, one that only partly did, one that did not, and students who
 handed in no chat or used no AI. The team is on the reading.
+
+With --survey, a series of three invented survey-question studies,
+"survey-demo-q1" to "q3", one answer per student per question, with the same
+three people on each and the team at the trailhead.
 """
 
 from __future__ import annotations
 
+import csv
 import io
 import json
 import random
@@ -31,7 +36,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from annotate import config, db, import_projects, importer, repo, studies
+from annotate import config, db, import_projects, import_table, importer, repo, studies
 
 PEOPLE = (("lead@example.edu", "lead"), ("coder1@example.edu", "coder"), ("coder2@example.edu", "coder"))
 HOMEWORKS = (("Homework05", "text_stats"), ("Homework06", "grade_report"))
@@ -435,6 +440,58 @@ def genai() -> bool:
     return True
 
 
+# Invented. (question, [(pid, chose, answer)]): pid is an anonymous code,
+# chose is one "<label>: <choice>" line per closed-ended answer.
+SURVEY_SERIES = "End-of-semester survey (synthetic)"
+SURVEY = [
+    ("Why did you answer the two questions above the way you did?", [
+        ("P01", "A1: Agree\nA2: Somewhat agree", "Picking our own idea meant we cared whether it worked. The first week went on arguing about scope with [TEAMMATE_1]."),
+        ("P02", "A1: Disagree\nA2: Neutral", "I would rather have had a spec. We spent too long deciding what to build."),
+        ("P03", "A1: Agree", "It felt like a real project. I could put it on my resume."),
+        ("P04", "A1: Neutral\nA2: Disagree", "No strong feeling. The grading was clear either way."),
+        ("P05", "", "n/a"),
+        ("P06", "A1: Somewhat agree\nA2: Agree", "We learned more because nobody told us the answer. [STAFF_1] helped when we were stuck."),
+    ]),
+    ("What would you change about how the project was run?", [
+        ("P01", "", "Earlier check-ins so a team cannot drift for two weeks."),
+        ("P02", "", "Give example project ideas for teams that cannot agree."),
+        ("P03", "", "Nothing, it was fine."),
+        ("P04", "", "Let us pick our own teammates. Email me at [EMAIL] if you want details."),
+        ("P06", "", "More time for testing at the end."),
+    ]),
+    ("Describe one thing your team did well.", [
+        ("P01", "B1: Weekly", "We split the work by feature and reviewed each other's code."),
+        ("P02", "B1: Rarely", "Our presentation. [TEAM_ID_2] practised it twice."),
+        ("P03", "B1: Weekly", "We kept a shared task list and actually used it."),
+        ("P05", "B1: Never", "Honestly not much."),
+    ]),
+]
+
+
+def survey() -> bool:
+    """The synthetic survey series. Returns False if it was already there."""
+    db.init()
+    with db.db() as conn:
+        if conn.execute("SELECT 1 FROM dataset WHERE slug = 'survey-demo-q1'").fetchone():
+            return False
+    with tempfile.TemporaryDirectory() as scratch:
+        for n, (question, answers) in enumerate(SURVEY, start=1):
+            path = Path(scratch) / f"q{n}.csv"
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                writer = csv.writer(f)
+                writer.writerow(["pid", "question", "chose", "answer"])
+                writer.writerows([pid, question, chose, answer] for pid, chose, answer in answers)
+            slug = f"survey-demo-q{n}"
+            import_table.run(path, slug, f"Question {n} (synthetic)", "survey", "Demo term", None, series=SURVEY_SERIES)
+            with db.db() as conn:
+                track_id = conn.execute(
+                    "SELECT t.id FROM track t JOIN dataset d ON d.id = t.dataset_id WHERE d.slug = ?", (slug,)
+                ).fetchone()["id"]
+                for email, role in PEOPLE:
+                    repo.add_roster(conn, track_id, email, role)
+    return True
+
+
 def _team_and_codebook(conn, track_id: int, study: studies.Study, codebook) -> None:
     for email, role in PEOPLE:
         repo.add_roster(conn, track_id, email, role)
@@ -468,3 +525,5 @@ if __name__ == "__main__":
         print("Seeded the projects study." if projects() else "The projects study is already there.")
     if "--genai" in sys.argv:
         print("Seeded the genai study." if genai() else "The genai study is already there.")
+    if "--survey" in sys.argv:
+        print("Seeded the survey studies." if survey() else "The survey studies are already there.")

@@ -61,7 +61,9 @@
   });
 
   // The dashboard's box: a study card that does not mention every word typed
-  // (its title or kind) is hidden. Enter opens the first card left.
+  // (its title or kind) is hidden. Enter opens the first card left. A series
+  // card stays when its name or one of its studies matches, and opens to show
+  // the rows that do.
   document.querySelectorAll('[data-find-cards]').forEach((box) => {
     const list = document.getElementById(box.dataset.findCards);
     const cards = [...list.querySelectorAll('[data-find]')];
@@ -69,14 +71,22 @@
     const shown = () => cards.filter((card) => !card.hidden);
     box.addEventListener('input', () => {
       const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
-      cards.forEach((card) => { card.hidden = !words.every((word) => card.dataset.find.includes(word)); });
+      const matches = (text) => words.every((word) => text.includes(word));
+      cards.forEach((card) => {
+        const rows = [...card.querySelectorAll('[data-find-row]')];
+        if (!rows.length) { card.hidden = !matches(card.dataset.find); return; }
+        const all = matches(card.dataset.find);
+        rows.forEach((row) => { row.hidden = !all && !matches(row.dataset.findRow); });
+        card.hidden = rows.every((row) => row.hidden);
+        if (words.length && !card.hidden) card.open = true;
+      });
       none.hidden = shown().length > 0;
     });
     box.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       const first = shown()[0];
-      if (first) first.querySelector('.track__title').click();
+      if (first) (first.querySelector('[data-find-row]:not([hidden]) a') || first.querySelector('.track__title')).click();
     });
   });
 

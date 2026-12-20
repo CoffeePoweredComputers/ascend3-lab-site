@@ -534,6 +534,74 @@ def peak(rows, seed):
     }
 
 
+def hike_state(rows) -> str:
+    """"done", "on" (under way) or "new" for one person on one study, read the
+    way the dashboard's status line reads it."""
+    here = next((s for s in rows if not s["done"]), None)
+    if here is None:
+        return "done"
+    return "on" if here["n"] or here["part"] else "new"
+
+
+MASSIF_WIDTH, MASSIF_STEP = 600, 5
+
+
+def massif(studies: list[dict], seed: str) -> dict:
+    """A series' drawing: one ridgeline per study, the first row at the back
+    (top), the last at the front. Each ridge is solid green from the left as
+    far as its share of stages done, dashed beyond, with a dot where an
+    unfinished study has got to and a flag on a finished one's high point.
+    Built only from each study's title and stage rows, so it fits any kind and
+    any number of studies; the ridges close up as the count grows."""
+    rng = random.Random(seed)
+    n, width = len(studies), MASSIF_WIDTH
+    gap = min(max(150 / n, 7), 26)
+    amp = min(max(gap * 2.6, 18), 46)
+    top = amp + 18
+    height = round(top + (n - 1) * gap + 16)
+
+    def line(points):
+        return " ".join(f"{'L' if j else 'M'} {x:.1f} {y:.1f}" for j, (x, y) in enumerate(points))
+
+    ridges, words = [], []
+    for i, s in enumerate(studies):
+        rows, title = s["stages"], s["track"]["dataset_title"]
+        done = sum(1 for r in rows if r["done"])
+        state = hike_state(rows)
+        said = "finished" if state == "done" else f"{done} of {len(rows)} stages done" if state == "on" else "not started"
+        words.append(f"{title}: {said}")
+        y0 = top + i * gap
+        # One main peak and two lesser ones, each a straight-sided tent (the
+        # highest wins), plus a little seeded roughness.
+        bumps = []
+        for b in range(3):
+            at, wide = (0.08 + rng.random() * 0.84) * width, (0.1 + rng.random() * 0.16) * width
+            bumps.append((at, wide, 1.0 if b == 0 else 0.35 + rng.random() * 0.35))
+        raw, rough = [], 0.0
+        for x in range(0, width + 1, MASSIF_STEP):
+            rough = rough * 0.5 + (rng.random() - 0.5) * 0.035
+            v = max([0.04] + [tall * (1 - abs(x - at) / wide) for at, wide, tall in bumps])
+            raw.append((x, v + rough))
+        lo, hi = min(v for _, v in raw), max(v for _, v in raw)
+        pts = [(x, y0 - amp * (v - lo) / (hi - lo)) for x, v in raw]
+        cut = int(done / len(rows) * (len(pts) - 1) + 0.5)
+        high = min(pts, key=lambda p: p[1])
+        ridges.append({
+            "state": state, "words": words[-1],
+            "ground": f"{line(pts)} L {width} {height} L 0 {height} Z",
+            "tint": f"{0.06 + 0.24 * (i / (n - 1) if n > 1 else 1):.3f}",
+            "ahead": line(pts[cut:]) if cut < len(pts) - 1 else "",
+            "gain": line(pts[:cut + 1]) if cut > 0 else "",
+            "flag": f"M {high[0]:.1f} {high[1]:.1f} v -13 l 8 3.5 l -8 3.5" if state == "done" else "",
+            "you": (round(max(pts[cut][0], 4), 1), round(pts[cut][1], 1)) if state == "on" else None,
+        })
+    states = [r["state"] for r in ridges]
+    return {
+        "width": width, "height": height, "ridges": ridges, "label": "; ".join(words),
+        "counts": {state: states.count(state) for state in ("done", "on", "new")},
+    }
+
+
 def own_item(conn, track_id: int, token: str, role: str):
     item = repo.item_by_token(conn, token)
     if not item or item["track_id"] != track_id:
@@ -669,9 +737,16 @@ def dashboard(request: Request):
                 "No study has been loaded yet. Import a dataset on the server; the commands are in the tool's README."
                 if user.admin else "You are not on the roster for any study here. Ask the project lead to add you.",
             )
-        cards = []
+        cards, series = [], {}
         for t in tracks:
             rows = stage_rows(conn, t, user)
+            if t["dataset_series"]:
+                # Studies of one series share a card, placed where its first study would be.
+                if t["dataset_series"] not in series:
+                    series[t["dataset_series"]] = {"series": t["dataset_series"], "studies": []}
+                    cards.append(series[t["dataset_series"]])
+                series[t["dataset_series"]]["studies"].append({"track": t, "stages": rows})
+                continue
             cards.append({
                 "track": t,
                 "stages": rows,
@@ -679,7 +754,15 @@ def dashboard(request: Request):
                 "peak": peak(rows, f"trail-{t['id']}"),
                 "climb": repo.trail_stats(conn, t["id"], {"id": t["roster_id"], "email": user.email}),
             })
-    return page(request, "dashboard.html", user=user, cards=cards)
+        for group in series.values():
+            group["studies"].sort(key=lambda s: natural_key(s["track"]["dataset_title"]))
+            group["massif"] = massif(group["studies"], group["series"])
+    return page(request, "dashboard.html", user=user, cards=cards, n_studies=len(tracks))
+
+
+def natural_key(text: str) -> list:
+    """Sort key that puts "Q8" before "Q11": digit runs compare as numbers."""
+    return [(0, int(part), "") if part.isdigit() else (1, 0, part.lower()) for part in re.split(r"(\d+)", text)]
 
 
 @app.get("/dev/as/{email}")
@@ -1315,10 +1398,10 @@ async def batch_create(request: Request, tid: int):
     except ValueError:
         raise repo.Refused("The number of items must be a whole number.")
     with db.db() as conn:
-        user, _, _ = auth.require(conn, request, tid, lead=True)
+        user, track, _ = auth.require(conn, request, tid, lead=True)
         kind = str(form.get("kind"))
         repo.require_open(conn, tid, {"starter": 3, "production": 6}.get(kind, 5))
-        overlap = int(form.get("overlap") or 20)
+        overlap = int(form.get("overlap") or studies.get(track["dataset_kind"]).final_overlap)
         batch_id = repo.create_batch(conn, tid, kind, str(form.get("title") or ""), n_items, coders, user.email, overlap)
     home = {"starter": f"/t/{tid}/open", "production": f"/t/{tid}/production"}.get(kind, f"/b/{batch_id}")
     return go(home, ok="Cards dealt.")

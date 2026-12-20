@@ -66,7 +66,8 @@
    row at all (see ITEM_COLUMNS in repo.py), so they cannot be rendered here. #}
 {# `meta` off where card_head() already says the project and homework. #}
 {% macro show(item, meta=true) %}
-  {% if meta %}<p class="task">{{ item.project | replace('_', ' ') }} · {{ item.homework }}</p>{% endif %}
+  {# A survey card is headed by its question, so it has no meta line. #}
+  {% if meta and study.kind != 'survey' %}<p class="task">{{ item.project | replace('_', ' ') }} · {{ item.homework }}</p>{% endif %}
   {# In a list of cards the prompt stays folded; one card on its own gets prompt() at the top. #}
   {% set p = task_prompt(study.kind, item.project) %}
   {% if p %}
@@ -115,7 +116,7 @@
    source, `jots` ({part: text}) and `needs` (the sources that take one) put
    each part's jot box straight under it. #}
 {% macro texts(item, jots=none, needs=(), form=none, required=false, frozen=false) %}
-  {% if study.pages %}{{ deck_card(item) }}{% elif study.kind == 'genai' %}{{ genai_sources(item, jots, needs, form, required, frozen) }}{% else %}
+  {% if study.pages %}{{ deck_card(item) }}{% elif study.kind == 'genai' %}{{ genai_sources(item, jots, needs, form, required, frozen) }}{% elif study.kind == 'survey' %}{{ survey_card(item) }}{% else %}
   {% for t in item.texts %}
     <figure class="item-text">
       <figcaption class="eyebrow">{{ t.part }}</figcaption>
@@ -125,6 +126,49 @@
   {% endfor %}
   {% endif %}
 {% endmacro %}
+
+{# A survey card (studies "survey"): the question, the closed-ended choices
+   the answer explains as chips ("Q4: Somewhat agree" is label, then choice),
+   then the answer. Everything is autoescaped; redaction tags are marked by
+   redacted(). #}
+{% macro survey_card(item) %}
+  {% set written = {} %}
+  {% for t in item.texts %}{% set _ = written.update({t.part: t.text}) %}{% endfor %}
+  {% set chose = (written.get('chose') or '').split('\n') | map('trim') | select | list %}
+  <div class="survey">
+    {% if written.get('question') %}
+      <div class="survey__asked">
+        <p class="eyebrow">The question</p>
+        <p>{{ written['question'] }}</p>
+      </div>
+    {% endif %}
+    {% if chose %}
+      <p class="eyebrow">What they chose</p>
+      <ul class="survey__chose">
+        {% for line in chose %}
+          {% set label, sep, choice = line.partition(': ') %}
+          <li class="survey__chip">{% if sep and label %}<b>{{ label }}</b>{{ choice }}{% else %}{{ line }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <p class="eyebrow">Their answer</p>
+    <p class="survey__answer">{{ redacted(written.get('answer') or '') }}</p>
+  </div>
+{% endmacro %}
+
+{# Text with its redaction tags ([TEAMMATE_1], [EMAIL]: capitals, digits and
+   _ in square brackets) marked. Every piece of the text goes through
+   autoescape; only the span around a tag is markup. #}
+{% macro redacted(text) -%}
+  {%- for chunk in text.split('[') -%}
+    {%- if loop.first -%}{{ chunk }}
+    {%- else -%}
+      {%- set tag, close, rest = chunk.partition(']') -%}
+      {%- if close and tag.isascii() and tag.isupper() and tag.replace('_', '').isalnum() and tag | length <= 40 -%}<span class="survey__tag">[{{ tag }}]</span>{{ rest }}
+      {%- else -%}[{{ chunk }}{%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endmacro %}
 
 {# An item that is a deck of pages (studies.Study.pages): its slides, the
    links found in it, and its repository's README and file list. A submission
