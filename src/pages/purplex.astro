@@ -14,6 +14,12 @@
  * demos come from src/data/purplex-demos.json; each demo `id` is an embed
  * record on purplex.org, served at `${PURPLEX_ORIGIN}/embed/<id>/`.
  *
+ * A third radio group picks the interface language of the embed (data file
+ * `interfaceLanguages`), sent as `?lang=<code>`. Each chip shows the
+ * language's own name, marked with `lang`, plus the English name for screen
+ * readers. Changing it with a demo open behaves like the other two groups:
+ * the open demo stays as it is and the button offers "Try it" again.
+ *
  * Funders: both logos are the owners' official files, unmodified
  * (public/assets/funders/): NSF's from its media hub, Meta's "positive
  * primary" lockup from Meta's brand resource centre (downloaded by the site
@@ -26,7 +32,7 @@ import data from '../data/purplex-demos.json';
 
 const PURPLEX_ORIGIN = 'https://purplex.org';
 
-const { types, languages, demos } = data;
+const { types, languages, interfaceLanguages, demos } = data;
 const initialType = types[0].key;
 const hasDemo = (type: string, lang: string) =>
   demos.some((d) => d.type === type && d.language === lang);
@@ -81,8 +87,12 @@ const NAV_ROUTES = [
     <div class="container max-w-4xl">
       <SectionHeading title="Demo questions" />
       <p class="text-text leading-relaxed max-w-2xl mb-8">
-        Choose a problem type and a language, then open the demo to try it on this page. Each
-        demo loads from purplex.org.
+        Choose a problem type and a programming language, then open the demo to try it on this
+        page. Each demo loads from purplex.org.
+      </p>
+      <p class="text-text leading-relaxed max-w-2xl -mt-5 mb-8">
+        The interface around the problem can be shown in English or Spanish; the problem text
+        itself is written in English.
       </p>
 
       <div class="card p-5 md:p-6" data-demo-picker>
@@ -111,7 +121,7 @@ const NAV_ROUTES = [
 
         <fieldset class="mt-5">
           <legend class="font-mono text-xs uppercase tracking-wide text-secondary mb-3">
-            Language
+            Programming language
           </legend>
           <div class="flex flex-wrap gap-2">
             {languages.map((l) => {
@@ -137,6 +147,32 @@ const NAV_ROUTES = [
                 </span>
               );
             })}
+          </div>
+        </fieldset>
+
+        <fieldset class="mt-5">
+          <legend class="font-mono text-xs uppercase tracking-wide text-secondary mb-3">
+            Interface language
+          </legend>
+          <div class="flex flex-wrap gap-2">
+            {interfaceLanguages.map((l, i) => (
+              <span class="demo-chip">
+                <input
+                  type="radio"
+                  name="demo-ui-lang"
+                  id={`demo-ui-lang-${l.code}`}
+                  value={l.code}
+                  checked={i === 0}
+                  class="sr-only"
+                />
+                <label for={`demo-ui-lang-${l.code}`} lang={l.code}>
+                  <span class="demo-chip__check" aria-hidden="true">✓</span>{l.native}
+                  {l.native !== l.english && (
+                    <span class="sr-only" lang="en">({l.english})</span>
+                  )}
+                </label>
+              </span>
+            ))}
           </div>
         </fieldset>
 
@@ -315,12 +351,14 @@ const NAV_ROUTES = [
   const openLabel = openBtn?.querySelector<HTMLElement>('[data-demo-label]');
   const typeInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="demo-type"]'));
   const langInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="demo-lang"]'));
+  const uiLangInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="demo-ui-lang"]'));
 
   const panel = document.querySelector<HTMLElement>('[data-demo-panel]');
   const heading = panel?.querySelector<HTMLElement>('[data-demo-heading]');
   const frameSlot = panel?.querySelector<HTMLElement>('[data-demo-frame]');
   const closeBtn = panel?.querySelector<HTMLButtonElement>('[data-demo-close]');
   let openId: string | null = null;
+  let openUiLang: string | null = null; // interface language of the open demo
 
   const checkedValue = (inputs: HTMLInputElement[]) => inputs.find((i) => i.checked)?.value ?? '';
   const findDemo = (type: string, lang: string) =>
@@ -333,7 +371,7 @@ const NAV_ROUTES = [
   function syncButton() {
     if (!openBtn || !openLabel) return;
     const demo = selected();
-    const isOpen = !!demo && demo.id === openId;
+    const isOpen = !!demo && demo.id === openId && checkedValue(uiLangInputs) === openUiLang;
     openBtn.disabled = !demo;
     openBtn.setAttribute('aria-expanded', String(isOpen));
     openLabel.textContent = isOpen ? 'Hide' : 'Try it';
@@ -363,6 +401,7 @@ const NAV_ROUTES = [
     frameSlot.replaceChildren(); // drop the iframe so the problem stops running
     panel.hidden = true;
     openId = null;
+    openUiLang = null;
     syncButton();
     openBtn?.focus();
   }
@@ -373,6 +412,8 @@ const NAV_ROUTES = [
     const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
     const src = new URL(`/embed/${encodeURIComponent(demo.id)}/`, panel.dataset.embedOrigin);
     src.searchParams.set('theme', theme);
+    const uiLang = checkedValue(uiLangInputs) || 'en';
+    src.searchParams.set('lang', uiLang);
 
     const iframe = document.createElement('iframe');
     iframe.src = src.href;
@@ -384,6 +425,7 @@ const NAV_ROUTES = [
     heading.textContent = demo.title;
     panel.hidden = false;
     openId = demo.id;
+    openUiLang = uiLang;
     syncButton();
     heading.focus({ preventScroll: true });
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -392,9 +434,10 @@ const NAV_ROUTES = [
 
   typeInputs.forEach((i) => i.addEventListener('change', onTypeChange));
   langInputs.forEach((i) => i.addEventListener('change', syncButton));
+  uiLangInputs.forEach((i) => i.addEventListener('change', syncButton));
   openBtn?.addEventListener('click', () => {
     const demo = selected();
-    if (demo && demo.id === openId) close();
+    if (demo && demo.id === openId && checkedValue(uiLangInputs) === openUiLang) close();
     else open();
   });
   closeBtn?.addEventListener('click', close);
