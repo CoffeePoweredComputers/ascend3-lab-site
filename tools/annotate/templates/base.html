@@ -89,6 +89,7 @@
         <li><a class="side__link" href="{{ root }}/t/{{ track.id }}/guide/{{ guide_n }}" data-key="?" {% if guide_page %}aria-current="page"{% endif %}>Guide <kbd>?</kbd></a></li>
         <li><a class="side__link" href="{{ root }}/t/{{ track.id }}/items" {% if at == 'items' %}aria-current="page"{% endif %}>Items</a></li>
         <li><a class="side__link" href="{{ root }}/t/{{ track.id }}/memos" {% if at == 'memos' %}aria-current="page"{% endif %}>Memos</a></li>
+        <li><a class="side__link" href="{{ root }}/t/{{ track.id }}/quotes" {% if at == 'quotes' %}aria-current="page"{% endif %}>Quotes</a></li>
         <li><a class="side__link" href="{{ root }}/t/{{ track.id }}/history" {% if at == 'history' %}aria-current="page"{% endif %}>Agreement</a></li>
         {% if me.role == 'lead' %}
           <li><a class="side__link" href="{{ root }}/t/{{ track.id }}/roster" {% if at == 'roster' %}aria-current="page"{% endif %}>Roster</a></li>
@@ -146,6 +147,12 @@
     {% endif %}
   </main>
 
+  {% if quote_item %}
+    {# What the Quote button sends. Outside every other form, so marking a card never sends a half-written jot. #}
+    <form id="quote-form" method="post" action="{{ root }}/t/{{ track.id }}/quote/{{ quote_item.token }}" data-quote-form hidden>
+      <input type="hidden" name="passage" value="">
+    </form>
+  {% endif %}
   {% if dev %}
     <footer class="dev">
       dev:

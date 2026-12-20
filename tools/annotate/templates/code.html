@@ -5,9 +5,11 @@
   {{ parts.prompt(item) }}
   <div class="deck {{ 'deck--photo' if study.has_image }}">
     <div class="deck__side">
-      <section class="deck__card">
+      <section class="deck__card" data-quote-area>
+        {{ parts.prayer_flags() }}
         {{ parts.card_head(item, '/b/' ~ batch.id ~ '/code/' ~ previous if previous, '/b/' ~ batch.id ~ ('/code/' ~ following if following else ''), 'Forward' if following else 'Finish', note='card ' ~ position ~ ' of ' ~ total) }}
         {% if study.has_image %}{{ parts.picture(item) }}{% else %}{{ parts.show(item, meta=false) }}{% endif %}
+        {{ parts.quote_mark() }}
       </section>
       {% if batch.kind == 'starter' %}
         {# Every code has a line here; only the ones ticked on this card show. #}
@@ -71,20 +73,31 @@
             {% endif %}
           </fieldset>
         {% endif %}
+      {% elif batch.kind == 'round' %}
+        {# A round card: a jot and the codes on the same card, blind. #}
+        {{ parts.round_steps('code') }}
+        {% if locked %}
+          {% if jot %}<div class="note"><p class="pre">{{ jot }}</p><p class="said">your jot</p></div>{% endif %}
+        {% else %}
+          <label class="jot" data-key="j"><kbd>J</kbd> Jot <span class="legend-note">· yours alone until the round closes</span>
+            <textarea name="jot" rows="3" {% if study.jot_required %}required{% endif %}>{{ jot }}</textarea>
+          </label>
+        {% endif %}
+        {{ parts.code_fields(tree, own, locked, keys=true) }}
       {% else %}
         {{ parts.code_fields(tree, own, locked, keys=true) }}
       {% endif %}
       {% if locked %}
         <p class="muted">Locked.</p>
       {% else %}
-        {% if batch.kind != 'starter' %}
+        {% if batch.kind not in ('starter', 'round') %}
           <details class="fold"{{ ' open' if jot }}>
             <summary>Add a note</summary>
             <textarea name="note" rows="2" aria-label="Note to self, saved as a jotting">{{ jot }}</textarea>
           </details>
         {% endif %}
         {# First in the form, so Enter in the name box means this and not "add". #}
-        <button class="big big--go" data-key="Enter"><kbd>Enter</kbd><b>Next card</b></button>
+        <button class="big big--go" data-key="Enter"><kbd>Enter</kbd><b>{{ 'Save and forward' if batch.kind == 'round' else 'Next card' }}</b></button>
         {% if batch.kind == 'starter' %}<button name="action" value="add" class="quiet">Add the new code and stay on this card</button>{% endif %}
         {# Opens the reasons; picking one is what sends it. No keys: letters
            and digits are the codes' keys here. #}

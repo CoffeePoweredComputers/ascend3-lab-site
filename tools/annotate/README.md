@@ -23,7 +23,7 @@ for spreadsheet data, which column is which part.
 | `ethics` | a student's topic and ethics question; the lens they ticked is stored but hidden | questions about the question |
 | `projects` | a team's project submission: its slides, one at a time, with the links in it and its repository's README and file list | questions about the project |
 | `genai` | one student's reflection on their AI use for one deliverable and, where they handed them in, their chats with an assistant; the kind of card is stored but hidden | questions about the reflection, and about the chats |
-| `survey` | one student's written answer to one open-ended survey question, under the question and the closed-ended choices it explains; one study per question | questions about the answer |
+| `survey` | one student's written answer to one open-ended survey question, under the question and the closed-ended choices it explains; one study per question | codes, tick all that apply, written in four rounds |
 
 The stage guides people follow are in [`briefs/`](briefs/). A study's own
 version in `briefs/<kind>/` wins over the shared one.
@@ -104,12 +104,22 @@ are drawn from the cards nobody read (`Study.rounds_unread`), so coders are
 tested on cards they meet cold, as in the final pass, which codes every kept
 card.
 
-`survey` takes the `projects` pathway (Read and jot, then the codebook from
-everyone's jots, one blind round, the final pass) but keeps Themes, and its
-final pass deals every card to two people (`Study.final_overlap`). It loads
-with `import_table` from a sheet with `pid, question, chose, answer`; `pid` is
-the item's source key (`Study.id_column`), so a corrected re-download keeps the
-same items, and it is never shown. `--series` groups a survey's questions.
+`survey` works in rounds (`Study.rounds = 4`, `annotate/rounds.py`). When the
+team is locked the kept answers are shuffled once and cut into four quarters;
+no answer joins after that. Round 1 is read and jotted, then coded together at
+one meeting that writes codebook v1. Rounds 2 to 4 are each coded blind (a jot
+and codes on every card), reconciled where codes differ, and followed by a
+forward-only revision (add, rename or reword, merge, drop) that publishes the
+next version. Nothing is coded twice. A code's key is its identity across
+versions; merges and drops are kept in `code_change`. Themes counts agreed
+codes over all four rounds. It loads with `import_table` from a sheet with
+`pid, question, chose, answer`; `pid` is the item's source key
+(`Study.id_column`), so a corrected re-download keeps the same items, and it is
+never shown. `--series` groups a survey's questions.
+
+Every kind has Quote (`'`): a person marks a card, or a selected passage of
+it, to find again on their Quotes page. Marks are private to whoever made
+them; the lead's export has them in `quotes.csv`.
 
 ## What it guarantees
 
@@ -134,6 +144,9 @@ same items, and it is never shown. `--series` groups a survey's questions.
   their repositories, and those are shown as handed in. The tool itself still
   prints no team number and no submitter id.
 - **Published codebook versions do not change**, and a deck is pinned to one.
+  On the round pathway the blind codes stay recorded against the version
+  dealt; an answer's agreed codes are read through later renames, merges and
+  drops by code key.
 - **Agreement is frozen when a deck closes.**
 - **Any card can be flagged from any deck.** It goes to the lead; a card the
   lead keeps during the final pass is dealt back into it, and the pass does
@@ -145,7 +158,8 @@ same items, and it is never shown. `--series` groups a survey's questions.
 
 No real data is needed. The seed script makes a synthetic `decomp` study and a
 synthetic `ethics` study; add `--projects` for a `projects` one as well, and
-`--genai` for a `genai` one, and `--survey` for a series of three `survey` ones.
+`--genai` for a `genai` one, and `--survey` for a series of three `survey` ones
+at the trailhead and a fourth, `survey-midway`, already on round 3.
 
 ```bash
 cd tools/annotate
@@ -314,6 +328,7 @@ It refuses to take a card out of the reading once someone has seen it.
 | --- | --- |
 | `annotate/main.py` | routes |
 | `annotate/repo.py` | every query, and the blindness and immutability rules |
+| `annotate/rounds.py` | the round pathway: the deal, the round 1 meeting, rounds, reconcile, revise, agreed codes |
 | `annotate/studies.py` | what differs between kinds of study |
 | `annotate/auth.py` | identity from the gate, roster check |
 | `annotate/stats.py` | agreement statistics, pure functions |

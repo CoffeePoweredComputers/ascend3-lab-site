@@ -4,10 +4,12 @@
 {% block main %}
   {{ parts.prompt(item) }}
   <div class="deck {{ 'deck--sources' if study.jot_parts else ('deck--photo' if study.has_image) }}">
-    <section class="deck__card">
+    <section class="deck__card" data-quote-area>
+      {{ parts.prayer_flags() }}
       {{ parts.card_head(item, '/t/' ~ track.id ~ '/items/' ~ previous if previous, '/t/' ~ track.id ~ '/items/' ~ following if following) }}
       {% if study.jot_parts %}{{ parts.sources(item, part_jots, needs, 'jotform', frozen=frozen) }}
       {% elif study.has_image %}{{ parts.picture(item) }}{% else %}{{ parts.show(item, meta=false) }}{% endif %}
+      {{ parts.quote_mark() }}
     </section>
 
     <section class="deck__play">

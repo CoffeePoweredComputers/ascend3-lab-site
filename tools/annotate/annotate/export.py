@@ -12,7 +12,7 @@ import io
 import sqlite3
 import zipfile
 
-from annotate import repo
+from annotate import repo, studies
 
 ITEM_KEYS = "i.token, s.hash, s.homework, s.project"
 ITEM_JOIN = "JOIN item i ON i.id = {on} JOIN source s ON s.id = i.source_id JOIN track t ON t.id = i.track_id"
@@ -70,7 +70,20 @@ QUERIES = {
         LEFT JOIN item i ON i.id = m.item_id
         LEFT JOIN source s ON s.id = i.source_id
         WHERE t.dataset_id = :dataset
+          -- A jot on a card of a round still being coded is blind, to leads as well.
+          AND NOT (m.kind = 'jotting' AND EXISTS (
+              SELECT 1 FROM assignment a JOIN batch b ON b.id = a.batch_id
+              WHERE a.item_id = m.item_id AND b.kind = 'round' AND b.status = 'open'))
         ORDER BY m.id
+    """,
+    # The cards and passages each person marked with Quote. Private in the
+    # tool; the lead's export carries them, by coder code.
+    "quotes.csv": f"""
+        SELECT {ITEM_KEYS}, r.coder_code AS coder, q.passage, q.created_at
+        FROM quote q
+        JOIN roster r ON r.id = q.roster_id
+        {ITEM_JOIN.format(on="q.item_id")}
+        WHERE t.dataset_id = :dataset ORDER BY q.id
     """,
     # Every wording of every research question, oldest first. memos.csv has
     # each as first asked; the row with current = 1 is how it stands now.
@@ -147,6 +160,13 @@ QUERIES = {
 
 FINAL = "final_codes.csv"
 FILES = [*QUERIES, FINAL]
+# A study on the round pathway (Study.rounds) has two more.
+ROUNDS, HISTORY = "rounds.csv", "code_history.csv"
+
+
+def files(conn: sqlite3.Connection, dataset_id: int) -> list[str]:
+    kind = conn.execute("SELECT kind FROM dataset WHERE id = ?", (dataset_id,)).fetchone()["kind"]
+    return [*FILES, ROUNDS, HISTORY] if studies.get(kind).rounds else FILES
 
 
 def table(conn: sqlite3.Connection, name: str, dataset_id: int) -> str:
@@ -154,6 +174,10 @@ def table(conn: sqlite3.Connection, name: str, dataset_id: int) -> str:
     writer = csv.writer(out)
     if name == FINAL:
         header, rows = final_codes(conn, dataset_id)
+    elif name == ROUNDS:
+        header, rows = round_codes(conn, dataset_id)
+    elif name == HISTORY:
+        header, rows = code_history(conn, dataset_id)
     else:
         cursor = conn.execute(QUERIES[name], {"dataset": dataset_id})
         header, rows = [column[0] for column in cursor.description], cursor
@@ -169,6 +193,20 @@ def final_codes(conn: sqlite3.Connection, dataset_id: int) -> tuple[list[str], l
     header = ["token", "hash", "homework", "project", "codebook_version", "dimension", "code", "source"]
     rows = []
     for track in conn.execute("SELECT id FROM track WHERE dataset_id = ?", (dataset_id,)):
+        if _rounds(conn, track["id"]):
+            # The round pathway has no final pass: an answer's codes are its
+            # agreed ones, carried to the latest version. Held back until the
+            # final codebook is published.
+            from annotate import rounds
+
+            if not repo.is_open(conn, track["id"], 7):
+                continue
+            version = repo.latest_published(conn, track["id"])["n"]
+            items = _item_keys(conn, track["id"])
+            for item_id, (codes, source, _) in rounds.agreed(conn, track["id"])["items"].items():
+                for dimension, code in sorted(codes) or [("", "")]:
+                    rows.append((*items[item_id], version, dimension, code, source))
+            continue
         deck = repo.production(conn, track["id"])
         if not deck or deck["status"] != "closed":
             continue
@@ -183,6 +221,72 @@ def final_codes(conn: sqlite3.Connection, dataset_id: int) -> tuple[list[str], l
     return header, sorted(rows)
 
 
+def _rounds(conn: sqlite3.Connection, track_id: int) -> bool:
+    study = repo.study_of(conn, track_id)
+    return bool(study and study.rounds)
+
+
+def _item_keys(conn: sqlite3.Connection, track_id: int) -> dict[int, tuple]:
+    return {r["id"]: tuple(r)[1:] for r in conn.execute(
+        f"SELECT i.id, {ITEM_KEYS} FROM item i JOIN source s ON s.id = i.source_id WHERE i.track_id = ?", (track_id,)
+    )}
+
+
+def round_codes(conn: sqlite3.Connection, dataset_id: int) -> tuple[list[str], list[tuple]]:
+    """One row per answer of a settled round: its round, the codebook version
+    it was coded under, its agreed codes as they stand now and how they were
+    settled, each person's blind codes (rounds 2 on, as ticked), the why
+    given at reconcile, and everyone's jots. `hash` is the participant code,
+    the join key to the survey. Codes are "code" keys joined by ";"; blind
+    codes are "coder: code;code" joined by " | "."""
+    from annotate import rounds
+
+    header = ["token", "hash", "homework", "project", "round", "coded_under", "agreed_codes", "source", "blind_codes", "why", "jots"]
+    rows = []
+    for track in conn.execute("SELECT id FROM track WHERE dataset_id = ?", (dataset_id,)):
+        if not _rounds(conn, track["id"]):
+            continue
+        tid = track["id"]
+        items = _item_keys(conn, tid)
+        result = rounds.agreed(conn, tid)["items"]
+        decks = {b["round_no"]: b for b in conn.execute(
+            "SELECT b.*, v.n AS version_n FROM batch b JOIN codebook_version v ON v.id = b.version_id"
+            " WHERE b.track_id = ? AND b.kind IN ('meeting', 'round') AND b.status = 'closed'",
+            (tid,),
+        )}
+        for item_id, (codes, source, k) in result.items():
+            deck = decks[k]
+            blind = rounds.coded(conn, deck["id"]).get(item_id, {}) if deck["kind"] == "round" else {}
+            why = conn.execute(
+                "SELECT why FROM assignment WHERE batch_id = ? AND item_id = ? AND is_consensus = 1", (deck["id"], item_id)
+            ).fetchone()
+            rows.append((
+                *items[item_id], k, deck["version_n"], ";".join(sorted(c for _, c in codes)), source,
+                " | ".join(f"{who}: " + ";".join(sorted(c.split("/", 1)[1] for c in ticked)) for who, ticked in sorted(blind.items())),
+                why["why"] if why else "",
+                " | ".join(f"{who}: {text}" for who, text in rounds.jots_on(conn, tid, item_id)),
+            ))
+    return header, sorted(rows, key=lambda r: (r[4], r[1] or "", r[0]))
+
+
+def code_history(conn: sqlite3.Connection, dataset_id: int) -> tuple[list[str], list[tuple]]:
+    """Every published version's changes, code by code: added, renamed,
+    reworded, merged (into) and dropped. Version 1 lists its codes as added."""
+    from annotate import rounds
+
+    header = ["version", "published_at", "change", "code", "label", "was", "into"]
+    rows = []
+    for track in conn.execute("SELECT id FROM track WHERE dataset_id = ?", (dataset_id,)):
+        if not _rounds(conn, track["id"]):
+            continue
+        for v in conn.execute(
+            "SELECT * FROM codebook_version WHERE track_id = ? AND status = 'published' ORDER BY n", (track["id"],)
+        ).fetchall():
+            for x in rounds.changes(conn, track["id"], v["id"]):
+                rows.append((v["n"], v["published_at"], x["change"], x["key"], x["label"], x.get("was", ""), x.get("into", "")))
+    return header, rows
+
+
 def _inert(cell):
     """Coders write some of these cells. A spreadsheet would run one that
     starts like a formula, so it gets a leading apostrophe."""
@@ -194,6 +298,6 @@ def _inert(cell):
 def bundle(conn: sqlite3.Connection, dataset_id: int) -> bytes:
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
-        for name in FILES:
+        for name in files(conn, dataset_id):
             archive.writestr(name, table(conn, name, dataset_id))
     return out.getvalue()

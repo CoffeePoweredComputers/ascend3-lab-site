@@ -103,6 +103,47 @@
     });
   }
 
+  // Quote: mark this card, or the passage selected in it, to find again.
+  // Sent in the background, so a jot being written on the card stays as it
+  // is. The text goes as plain text and comes back as plain text.
+  const quoteForm = document.querySelector('[data-quote-form]');
+  if (quoteForm) {
+    // A click on the button must not clear the selection it is about to save.
+    document.querySelector('[data-quote]')?.addEventListener('mousedown', (event) => event.preventDefault());
+    quoteForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      event.stopPropagation();  // not a save of the card: unsaved typing stays unsaved
+      const area = document.querySelector('[data-quote-area]');
+      const picked = window.getSelection();
+      let passage = '';
+      if (area && picked && picked.rangeCount && !picked.isCollapsed && area.contains(picked.getRangeAt(0).commonAncestorContainer)) {
+        passage = picked.toString().replace(/\s+/g, ' ').trim().slice(0, 1000);
+      }
+      quoteForm.elements.passage.value = passage;
+      fetch(quoteForm.action, { method: 'POST', body: new FormData(quoteForm), headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+        .then((response) => (response.ok ? response.json() : Promise.reject(response)))
+        .then((data) => {
+          const button = document.querySelector('[data-quote]');
+          button.classList.toggle('is-on', data.on);
+          const flags = document.querySelector('[data-quote-flags]');
+          if (flags) flags.toggleAttribute('hidden', !data.on);
+          button.setAttribute('aria-pressed', String(data.on));
+          button.querySelector('[data-quote-word]').textContent = data.on ? 'Quoted' : 'Quote';
+          const mine = document.querySelector('[data-quote-mine]');
+          const list = mine.querySelector('[data-quote-list]');
+          list.replaceChildren(...data.quotes.map((text) => {
+            const line = document.createElement('li');
+            line.textContent = text || 'The whole card';
+            return line;
+          }));
+          mine.hidden = !data.quotes.length;
+          if (picked) picked.removeAllRanges();
+          say(passage ? (data.quotes.includes(passage) ? 'Passage saved' : 'Passage taken off') : (data.on ? 'Card marked' : 'Marks taken off'), 2500, true);
+        })
+        .catch(() => say('That was not saved. Try again.', 4000));
+    });
+  }
+
   // Has anything on this card been changed and not saved? A box with no name
   // is not sent, so typing in it changes nothing.
   let dirty = false;
@@ -117,14 +158,14 @@
   // fleeting: it goes after that long, or at the next thing typed. Without,
   // it stays until replaced.
   let noteTimer = 0;
-  const say = (text, ms) => {
+  const say = (text, ms, ok) => {
     let note = document.querySelector('.leave-note');
     if (!note) {
       note = document.createElement('p');
-      note.className = 'flash flash--error leave-note';
       note.setAttribute('role', 'alert');
       document.body.append(note);
     }
+    note.className = `flash ${ok ? 'flash--ok' : 'flash--error'} leave-note`;
     note.textContent = text;
     note.dataset.fleeting = ms ? 'yes' : '';
     clearTimeout(noteTimer);

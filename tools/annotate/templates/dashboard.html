@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# Where the person is on a study: the stage they are at, and their role. #}
-{% macro where(stages, next, t) %}{% if not next %}Finished{% elif next.n %}Stage {{ next.no }} of {{ stages | length - 1 }} · {{ next.title }}{% elif next.part %}Waiting for the lead to lock the team{% else %}Not started{% endif %} · {{ t.role }}{% endmacro %}
+{% macro where(stages, next, t) %}{% if not next %}Finished{% elif next.n %}Stage {{ next.no }} of {{ stages | length - 1 }} · {{ next.title }}{% if next.step %} · {{ next.step }}{% endif %}{% if next.tally %} · <b>{{ next.tally[0] }}</b> of {{ next.tally[1] }}{% endif %}{% elif next.part %}Waiting for the lead to lock the team{% else %}Not started{% endif %} · {{ t.role }}{% endmacro %}
 {% block main %}
   <div class="narrow topo">
     <p class="eyebrow">Annotation bench</p>

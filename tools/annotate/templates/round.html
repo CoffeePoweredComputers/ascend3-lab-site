@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}{{ stage.title }} · Annotation bench{% endblock %}
+{% block main %}
+  {{ parts.head() }}
+  {{ parts.round_steps(step) }}
+  {% set done = mine | selectattr('done_at') | list | length %}
+  {% set todo = mine | rejectattr('done_at') | first %}
+  {% set unsettled = cards | selectattr('consensus', 'none') | first %}
+
+  <section class="card pad hero">
+    {% if not rdeck %}
+      <p class="hero__big">Round {{ k }} · {{ size }} answer{{ '' if size == 1 else 's' }}</p>
+      {% if me.role == 'lead' %}
+        {% if view.draft %}
+          <p class="said">Publish the open codebook draft first.</p>
+        {% else %}
+          <form method="post" action="{{ root }}/t/{{ track.id }}/round/{{ k }}/deal">
+            <button data-key="Enter">Deal round {{ k }} under codebook v{{ view.latest.n }} <kbd>Enter</kbd></button>
+          </form>
+          <p class="said">Everyone gets every card, coded blind: a jot and the codes on each.</p>
+        {% endif %}
+      {% else %}
+        <p class="said">Waiting for the lead to deal it.</p>
+      {% endif %}
+    {% elif step == 'code' %}
+      {% if mine %}
+        <progress class="hero__bar" value="{{ done }}" max="{{ mine | length }}">{{ done }} of {{ mine | length }}</progress>
+        {% if submitted %}
+          <p class="hero__big">Submitted</p>
+          <p class="said">Waiting for the lead to close the round.</p>
+        {% elif todo %}
+          <p class="hero__big">{{ done }} of {{ mine | length }} coded</p>
+          <a class="button" href="{{ root }}/b/{{ rdeck.id }}/code/{{ todo.token }}" data-key="Enter">{{ 'Continue' if done else 'Start' }} <kbd>Enter</kbd></a>
+        {% else %}
+          <p class="hero__big">All {{ mine | length }} coded</p>
+          <form method="post" action="{{ root }}/b/{{ rdeck.id }}/submit">
+            <button data-key="Enter">Submit <kbd>Enter</kbd></button>
+            <span class="said">Submitting locks your codes for this round.</span>
+          </form>
+        {% endif %}
+        <ul class="chips rp-chips">
+          {% for m in mine %}<li><a class="chip {{ 'chip--done' if m.done_at }}" href="{{ root }}/b/{{ rdeck.id }}/code/{{ m.token }}">{{ m.token[:6] }}</a></li>{% endfor %}
+        </ul>
+      {% else %}
+        <p class="hero__big">Round {{ k }} is being coded</p>
+        <p class="said">You were not on the team when it was dealt.</p>
+      {% endif %}
+    {% elif step == 'reconcile' %}
+      {% set settled = cards | rejectattr('consensus', 'none') | list | length %}
+      <progress class="hero__bar" value="{{ settled }}" max="{{ cards | length }}">{{ settled }} of {{ cards | length }}</progress>
+      <p class="hero__big">{{ settled }} of {{ cards | length }} settled</p>
+      <a class="button" href="{{ root }}/t/{{ track.id }}/round/{{ k }}/reconcile/{{ (unsettled or cards[0]).item.token }}" data-key="Enter">Reconcile <kbd>Enter</kbd></a>
+      <p class="said">Only the cards coded differently. Together, on one screen; the lead records.</p>
+    {% elif step == 'revise' %}
+      <p class="hero__big">{{ 'Final revision' if last else 'Revise the codebook' }}</p>
+      <a class="button" href="{{ root }}/t/{{ track.id }}/round/{{ k }}/revise" data-key="Enter">{{ 'Open the draft' if view.draft else 'Open the revision' }} <kbd>Enter</kbd></a>
+      <p class="said">Forward only: nothing is coded again.</p>
+    {% else %}
+      <p class="hero__big">Round {{ k }} done</p>
+      {% if stage_next %}<a class="button" href="{{ root }}/t/{{ track.id }}/{{ stage_next.path }}" data-key="Enter">Next: {{ stage_next.title }} <kbd>Enter</kbd></a>{% endif %}
+    {% endif %}
+    {% if held %}<p class="said">{{ held }} card{{ ' is' if held == 1 else 's are' }} with the lead.</p>{% endif %}
+  </section>
+
+  {% if rdeck and rdeck.status == 'open' %}
+    <section class="card pad">
+      <h2>The team</h2>
+      <ul class="team">
+        {% for c in coders %}
+          <li>
+            <span class="id">{{ c.coder_code }}</span>
+            <progress value="{{ c.done }}" max="{{ c.total }}">{{ c.done }}/{{ c.total }}</progress>
+            <span class="said">{{ c.done }}/{{ c.total }}</span>
+            {% if c.submitted_at %}<span class="pill pill--ok">submitted</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      {% if me.role == 'lead' %}
+        <form method="post" action="{{ root }}/b/{{ rdeck.id }}/close">
+          <label class="check"><input type="checkbox" name="force" value="1"> Close with unfinished cards counted as missing</label>
+          <button class="quiet">Close round {{ k }}</button>
+          <span class="said">Closing freezes agreement and shows everyone's codes and jots for reconciling.</span>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if cards %}
+    <section class="card pad">
+      <h2>Coded differently</h2>
+      <ul class="chips rp-chips">
+        {% for c in cards %}<li><a class="chip {{ 'chip--done' if c.consensus is not none }}" href="{{ root }}/t/{{ track.id }}/round/{{ k }}/reconcile/{{ c.item.token }}">{{ c.item.token[:6] }}</a></li>{% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {{ strip(view) }}
+{% endblock %}
+
+{# Every round side by side, and the codebook's versions. "Alike" is
+   agreement before reconciling: cards everyone ticked exactly the same. #}
+{% macro strip(view) %}
+  <section class="card pad">
+    <h2>The rounds</h2>
+    <p class="said">{{ view.total }} answers in {{ view.rounds | length }} random parts{% if view.latest %} · codebook <b class="num">v{{ view.latest.n }}</b>{% endif %} · <b class="num">{{ view.agreed }}</b> coded and agreed</p>
+    <div class="strip">
+      {% for r in view.rounds %}
+        <div class="rnd rnd--{{ r.state }}">
+          <h3>Round {{ r.k }} {% if r.state == 'done' %}<span class="ok">✓</span>{% elif r.state == 'here' %}<span class="pill pill--here">{{ r.step | capitalize }}</span>{% endif %}</h3>
+          <dl>
+            <dt>Answers</dt><dd>{{ r.size }}</dd>
+            {% if r.k == 1 %}
+              <dt>Jotted</dt><dd>{% if r.read %}<span class="ok">✓</span> everyone{% else %}under way{% endif %}</dd>
+              <dt>Codes</dt><dd>together, as v1 was written</dd>
+              <dt>Alike</dt><dd>none: not coded blind</dd>
+              <dt>Gave</dt><dd>{{ 'v' ~ r.meeting.version_n if r.meeting and r.meeting.status == 'closed' else 'v1 · not yet' }}</dd>
+            {% elif not r.deck %}
+              <dt>Dealt</dt><dd>not yet</dd>
+              <dt>Under</dt><dd>v{{ r.k - 1 }}</dd>
+            {% else %}
+              <dt>Coded</dt><dd>{% if r.deck.status == 'closed' %}<span class="ok">✓</span> closed{% else %}under way{% endif %} · under v{{ r.deck.version_n }}</dd>
+              {% if r.deck.status == 'closed' %}
+                <dt>Alike</dt><dd><a class="alike" href="{{ root }}/b/{{ r.deck.id }}/agreement">{{ r.alike }} of {{ r.coded_by_all }}</a></dd>
+                <dt>Reconciled</dt><dd>{% if r.settled == r.splits %}<span class="ok">✓</span> {% endif %}{{ r.settled }} of {{ r.splits }}</dd>
+                <dt>Gave</dt><dd>{{ 'v' ~ r.gave.n ~ (' · draft' if r.gave.status == 'draft' else '') if r.gave else 'not yet' }}</dd>
+              {% endif %}
+            {% endif %}
+          </dl>
+        </div>
+      {% endfor %}
+    </div>
+    {% if view.versions %}
+      <h3 class="strip__versions">Codebook versions</h3>
+      <ul class="versions">
+        {% for v in view.versions %}<li><b class="num">v{{ v.n }}</b>{{ ' · draft' if v.status == 'draft' }} · {{ v.note or 'being written' }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+{% endmacro %}

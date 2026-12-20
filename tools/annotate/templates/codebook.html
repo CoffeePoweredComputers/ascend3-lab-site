@@ -41,7 +41,10 @@
   {# With no open coding, the codebook is written straight from everyone's jots. #}
   {% if study.jots_shared %}<p><a class="button quiet" href="{{ root }}/t/{{ track.id }}/jots">Everyone's jots</a></p>{% endif %}
 
-  {% if has_draft %}
+  {% if study.rounds %}
+    {# Written at the round 1 meeting and revised after each round, on their own pages. #}
+    <p><a class="button quiet" href="{{ root }}/t/{{ track.id }}/meeting">The round 1 meeting</a></p>
+  {% elif has_draft %}
     <p><a class="button" href="{{ root }}/t/{{ track.id }}/codebook/draft">Edit draft</a></p>
   {% else %}
     <form method="post" action="{{ root }}/t/{{ track.id }}/codebook/draft/new">

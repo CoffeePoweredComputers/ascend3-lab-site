@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}Round {{ k }} · reconcile · {{ item.token[:6] }}{% endblock %}
+{% block main %}
+  <div class="deck">
+    <section class="deck__card" data-quote-area>
+      {{ parts.prayer_flags() }}
+      {% call parts.card_head(item, back, forward, 'Forward') %}
+        {% if card.consensus is none %}<span class="pill pill--todo">to settle</span>{% else %}<span class="pill pill--ok">settled</span>{% endif %}
+      {% endcall %}
+      {{ parts.show(item, meta=false) }}
+      {{ parts.quote_mark() }}
+      <div class="jotted">
+        {% for who, text in jots %}<p class="said"><b>{{ who }} jotted</b> <span class="pre">{{ text }}</span></p>
+        {% else %}<p class="said">Nobody jotted on this card.</p>{% endfor %}
+      </div>
+    </section>
+
+    <section class="deck__play">
+      <form method="post" class="reconcile">
+        {% set both = card.both | map('extract', labels) | list %}
+        {{ parts.round_steps('reconcile') }}
+        <p class="lab">{{ 'Both' if coders | length == 2 else 'Everyone' }} ticked: {{ both | join(', ') if both else 'nothing' }}</p>
+        <div class="scroll">
+          <table class="splits">
+            <thead><tr><th>Split</th>{% for c in coders %}<th>{{ c }}</th>{% endfor %}<th>Agreed</th></tr></thead>
+            <tbody>
+              {% for code in card.split | sort %}
+                {% set agreed_on = card.consensus is not none and code in card.consensus %}
+                <tr class="split">
+                  <td>{{ labels.get(code, code) }}</td>
+                  {% for c in coders %}<td class="c">{{ '✓' if code in card.by_coder[c] else '☐' }}</td>{% endfor %}
+                  <td>
+                    <span class="pick">
+                      <label class="pick__one"><input type="radio" name="split-{{ code }}" value="on" required {% if card.consensus is not none and agreed_on %}checked{% endif %} {% if not recording %}disabled{% endif %}><span>On</span></label>
+                      <label class="pick__one"><input type="radio" name="split-{{ code }}" value="off" {% if card.consensus is not none and not agreed_on %}checked{% endif %} {% if not recording %}disabled{% endif %}><span>Off</span></label>
+                    </span>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if recording %}
+          <label data-key="w"><kbd>W</kbd> Why <small class="legend-note">optional, short</small> <input name="why" maxlength="500" value="{{ card.why }}" autocomplete="off"></label>
+          <button class="big big--go" data-key="Enter"><kbd>Enter</kbd><b>Record and forward</b></button>
+        {% else %}
+          {% if card.why %}<p class="said"><b>Why</b> {{ card.why }}</p>{% endif %}
+          <p class="said">The lead records each card.</p>
+        {% endif %}
+      </form>
+    </section>
+  </div>
+{% endblock %}

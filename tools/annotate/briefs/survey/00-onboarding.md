@@ -1,20 +1,21 @@
-Each card is one student's written answer to one open-ended survey question. This study is one question.
-
 ## The card
 
 - The question, at the top.
-- What the student chose on the closed-ended questions this answer explains, as chips.
+- The student's closed-ended choices, as chips.
 - The answer.
-- Names, emails and team ids were replaced with tags such as `[TEAMMATE_1]` or `[EMAIL]`. They are marked.
+- Names, emails and team ids are replaced by tags such as `[TEAMMATE_1]`. They are marked.
 
 ## The trail
 
-- Press Start to join. When everyone has, the lead locks the team.
-- The lead opens each stage. The team moves together.
-- Read and jot every card, write the codebook from everyone's jots, one blind round, then code every card. Every card in the final pass is coded by two people.
+- Press Start. When everyone has, the lead locks the team.
+- The answers are shuffled once and cut into four rounds.
+- Round 1: everyone reads and jots its answers, then the team codes them together and writes codebook v1.
+- Rounds 2 to 4: everyone jots and codes each answer blind; the team reconciles where codes differ, then revises the codebook.
+- Then themes and export.
 - You gain elevation for work done, never for speed.
 
 ## Keys
 
 - Every button shows its key. `Enter` is the main action, the arrows move between cards, `Esc` leaves.
+- `'` marks the card, or the passage you selected, as a quote. Only you see your quotes.
 - Refer to a card by its six-character id.

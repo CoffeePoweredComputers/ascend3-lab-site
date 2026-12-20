@@ -20,7 +20,9 @@ handed in no chat or used no AI. The team is on the reading.
 
 With --survey, a series of three invented survey-question studies,
 "survey-demo-q1" to "q3", one answer per student per question, with the same
-three people on each and the team at the trailhead.
+three people on each and the team at the trailhead; and "survey-midway", a
+fourth with sixteen answers already part-way: codebook v2 published, round 3
+dealt, the lead's cards coded and the two coders' still to do.
 """
 
 from __future__ import annotations
@@ -492,6 +494,123 @@ def survey() -> bool:
     return True
 
 
+# Invented answers for the part-way study, and the codes the seed gives them.
+MIDWAY_QUESTION = "What got in the way of finishing the project on time?"
+MIDWAY = [
+    ("M01", "We started late because nobody wanted to pick the idea.", ("scope",)),
+    ("M02", "Merging everyone's code the night before took hours.", ("tools",)),
+    ("M03", "One teammate stopped answering messages in week three.", ("team",)),
+    ("M04", "We kept adding features instead of finishing the first ones.", ("scope",)),
+    ("M05", "Other courses had exams the same week.", ("time",)),
+    ("M06", "Our tests broke every time someone renamed a file.", ("tools",)),
+    ("M07", "Nothing really, we finished early.", ()),
+    ("M08", "We did not agree on who owned which part.", ("team",)),
+    ("M09", "The idea was too big for four weeks.", ("scope", "time")),
+    ("M10", "I had a job on weekends.", ("time",)),
+    ("M11", "Git conflicts, and nobody knew how to fix them.", ("tools", "team")),
+    ("M12", "Meetings ran long and decided little.", ("team",)),
+    ("M13", "We underestimated how long the report would take.", ("time",)),
+    ("M14", "Changing the database halfway through.", ("scope", "tools")),
+    ("M15", "Two of us were sick in the last week.", ("time",)),
+    ("M16", "Waiting on feedback before we could move on.", ("time",)),
+]
+MIDWAY_CODES = {
+    "scope": ("Scope", "The size or shape of the idea made it slow: too big, unsettled, or growing."),
+    "team": ("Teamwork", "How the team worked together: silence, ownership, meetings."),
+    "time": ("Outside time", "Time taken by other courses, work or illness."),
+    "tools": ("Tooling", "Version control, tests, builds and other tools got in the way. Added after round 2."),
+}
+
+
+def survey_midway() -> bool:
+    """A survey study already on round 3, for walking the later screens.
+    Returns False if it was already there."""
+    from annotate import agreement, rounds
+
+    db.init()
+    with db.db() as conn:
+        if conn.execute("SELECT 1 FROM dataset WHERE slug = 'survey-midway'").fetchone():
+            return False
+    with tempfile.TemporaryDirectory() as scratch:
+        path = Path(scratch) / "midway.csv"
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["pid", "question", "chose", "answer"])
+            writer.writerows([pid, MIDWAY_QUESTION, "", answer] for pid, answer, _ in MIDWAY)
+        import_table.run(path, "survey-midway", "Question 4 (synthetic, part-way)", "survey", "Demo term", None, series=SURVEY_SERIES)
+    codes_of = {answer: codes for _, answer, codes in MIDWAY}
+    with db.db() as conn:
+        track = conn.execute(
+            "SELECT t.* FROM track t JOIN dataset d ON d.id = t.dataset_id WHERE d.slug = 'survey-midway'"
+        ).fetchone()
+        tid = track["id"]
+        people = []
+        for email, role in PEOPLE:
+            repo.add_roster(conn, tid, email, role)
+            repo.start(conn, track["dataset_id"], email)
+            people.append(conn.execute("SELECT * FROM roster WHERE track_id = ? AND email = ?", (tid, email)).fetchone())
+        repo.set_stage_done(conn, tid, 0, True, "seed")  # deals the four rounds
+
+        def answer_of(item):
+            return next(t["text"] for t in item["texts"] if t["part"] == "answer")
+
+        # Round 1: everyone read and jotted, then the meeting wrote v1.
+        for item in rounds.round_items(conn, tid, 1):
+            for p in people:
+                repo.mark_seen(conn, item["id"], p["id"])
+                repo.set_jotting(conn, tid, p["id"], item["id"], f"{p['coder_code']}: " + answer_of(item)[:40])
+        repo.set_stage_done(conn, tid, 1, True, "seed")
+        rounds.open_meeting(conn, tid, "seed")
+        for item in rounds.round_items(conn, tid, 1):
+            wanted = [c for c in codes_of[answer_of(item)] if c != "tools"]
+            batch = rounds.meeting(conn, tid)
+            have = {c["key"] for c in repo.version_tree(conn, batch["version_id"])[0]["codes"]}
+            for key in wanted:
+                if key not in have:
+                    label, definition = MIDWAY_CODES[key]
+                    repo.save_code(conn, tid, "codes", key, {"label": label, "definition": definition}, new=True)
+            rounds.meeting_record(conn, tid, item, wanted)
+        if len(repo.version_tree(conn, rounds.meeting(conn, tid)["version_id"])[0]["codes"]) < 2:
+            for key in ("scope", "team", "time"):
+                label, definition = MIDWAY_CODES[key]
+                if key not in {c["key"] for c in repo.version_tree(conn, rounds.meeting(conn, tid)["version_id"])[0]["codes"]}:
+                    repo.save_code(conn, tid, "codes", key, {"label": label, "definition": definition}, new=True)
+        rounds.publish_meeting(conn, tid, "seed")
+
+        # Round 2: coded blind, the lead's split from the others' on one card,
+        # settled, then v2 adds Tooling.
+        deck_id = rounds.deal_round(conn, tid, 2, "seed")
+        deck = repo.batch(conn, deck_id)
+        v1 = {c["key"] for c in repo.version_tree(conn, deck["version_id"])[0]["codes"]}
+        for n, p in enumerate(people):
+            for i, a in enumerate(repo.my_assignments(conn, deck_id, p["id"])):
+                keys = [c for c in codes_of[answer_of(a)] if c in v1]
+                if n == 0 and i == 0:
+                    keys = sorted(v1 - set(keys))[:1]  # the lead saw it differently
+                repo.set_jotting(conn, tid, p["id"], a["id"], f"{p['coder_code']}: " + answer_of(a)[:40])
+                repo.save_codes(conn, deck, a["assignment_id"], {"codes": keys})
+            repo.submit(conn, deck_id, p["id"])
+        agreement.snapshot(conn, deck)  # as closing does in the app
+        repo.close_batch(conn, deck, force=False)
+        deck = rounds.round_deck(conn, tid, 2)
+        for card in rounds.splits(conn, deck):
+            rounds.reconcile(conn, deck, card["item"]["id"], {c for c in card["split"] if c.split("/")[1] in codes_of[answer_of(card["item"])]}, "Seeded: the answer names it.")
+        rounds.revision_draft(conn, tid, 2, "seed")
+        rounds.add(conn, tid, *MIDWAY_CODES["tools"])
+        rounds.publish_revision(conn, tid, 2, "seed")
+
+        # Round 3: dealt under v2; the lead has coded, the others have not.
+        deck_id = rounds.deal_round(conn, tid, 3, "seed")
+        deck = repo.batch(conn, deck_id)
+        v2 = {c["label"]: c["key"] for c in repo.version_tree(conn, deck["version_id"])[0]["codes"]}
+        for a in repo.my_assignments(conn, deck_id, people[0]["id"]):
+            keys = [v2[MIDWAY_CODES[c][0]] for c in codes_of[answer_of(a)] if MIDWAY_CODES[c][0] in v2]
+            repo.set_jotting(conn, tid, people[0]["id"], a["id"], "lead: " + answer_of(a)[:40])
+            repo.save_codes(conn, deck, a["assignment_id"], {"codes": keys})
+        repo.submit(conn, deck_id, people[0]["id"])
+    return True
+
+
 def _team_and_codebook(conn, track_id: int, study: studies.Study, codebook) -> None:
     for email, role in PEOPLE:
         repo.add_roster(conn, track_id, email, role)
@@ -527,3 +646,4 @@ if __name__ == "__main__":
         print("Seeded the genai study." if genai() else "The genai study is already there.")
     if "--survey" in sys.argv:
         print("Seeded the survey studies." if survey() else "The survey studies are already there.")
+        print("Seeded the part-way survey study." if survey_midway() else "The part-way survey study is already there.")

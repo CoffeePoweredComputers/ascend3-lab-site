@@ -7,7 +7,7 @@ import pytest
 from conftest import CODER1, CODER2, LEAD
 from helpers import relock, tokens, track_id
 
-from annotate import db, import_table, repo, seed, stages, studies
+from annotate import db, import_table, repo, rounds, seed, stages, studies
 
 HEADERS = ["pid", "question", "chose", "answer"]
 QUESTION = "What made the project easier or harder for you?"
@@ -74,19 +74,23 @@ def test_a_row_with_an_answer_and_no_pid_is_refused(tmp_path, data_dir):
         load(write(tmp_path / "q.csv", [("", QUESTION, "", "An answer with no id.")]))
 
 
-def test_stages_two_and_three_are_off_the_trail(client, study):
-    assert studies.get("survey").no_stages == (2, 3)
+def test_it_takes_the_round_pathway(client, study):
+    """The rounds themselves are tested in test_rounds.py."""
+    survey = studies.get("survey")
+    assert survey.rounds == 4 and survey.no_stages == (2, 3, 5, 6)
     page = client.get(f"/t/{study}/stage/0", headers=LEAD).text
-    assert page.count('class="wp ') == len(stages.STAGES) - 2
-    assert '<span class="wp__title">Read and jot</span>' in page
-    for title in ("Questions", "Open coding"):
+    assert page.count('class="wp ') == len(stages.trail(survey)) == 8
+    assert '<span class="wp__title">Round 1: read and jot</span>' in page
+    for title in ("Questions", "Open coding", "Calibration", "Production"):
         assert f'<span class="wp__title">{title}</span>' not in page
-    for path in ("questions", "open"):
+    for path in ("questions", "open", "calibration", "production"):
         assert client.get(f"/t/{study}/{path}", headers=LEAD).status_code == 404
 
 
 def test_the_card_shows_question_choices_and_answer_and_never_the_pid(client, study):
     relock(study)
+    with db.db() as conn:  # both cards in round 1, so both are read (the deal would split them)
+        conn.execute("UPDATE item SET round = 1, coding_only = 0 WHERE track_id = ?", (study,))
     by_pid = {r["hash"]: r["token"] for r in item_rows(study)}
     page = client.get(f"/t/{study}/triage/{by_pid['X901']}", headers=CODER1).text
     assert QUESTION in page
@@ -99,14 +103,9 @@ def test_the_card_shows_question_choices_and_answer_and_never_the_pid(client, st
         assert "X901" not in text and "X902" not in text
 
 
-def test_the_final_pass_defaults_to_everything_coded_twice(client, study):
-    assert studies.get("survey").final_overlap == 100
-    assert all(s.final_overlap == 20 for k, s in studies.STUDIES.items() if k != "survey")
-    relock(study, done=(1, 4, 5))
-    assert 'name="overlap" type="number" min="0" max="100" value="100"' in client.get(f"/t/{study}/production", headers=LEAD).text
-    demo = track_id("demo")
-    relock(demo, done=(1, 2, 3, 4, 5))
-    assert 'name="overlap" type="number" min="0" max="100" value="20"' in client.get(f"/t/{demo}/production", headers=LEAD).text
+def test_no_other_kind_works_in_rounds():
+    assert [k for k, st in studies.STUDIES.items() if st.rounds] == ["survey"]
+    assert all(st.final_overlap == 20 for st in studies.STUDIES.values())
 
 
 def test_the_seed_makes_a_series_of_survey_studies(client):
@@ -116,3 +115,15 @@ def test_the_seed_makes_a_series_of_survey_studies(client):
     assert len(rows) == 3 and {(r["kind"], r["series"]) for r in rows} == {("survey", seed.SURVEY_SERIES)}
     page = client.get(f"/t/{track_id('survey-demo-q1')}/stage/0", headers=CODER2)
     assert page.status_code == 200
+
+
+def test_the_part_way_seed_stands_at_round_three(client):
+    assert seed.survey_midway() and not seed.survey_midway()
+    track = track_id("survey-midway")
+    with db.db() as conn:
+        assert repo.latest_published(conn, track)["n"] == 2
+        assert rounds.step(conn, track, 2) == "done" and rounds.step(conn, track, 3) == "code"
+        assert rounds.round_deck(conn, track, 3)["version_n"] == 2
+    for headers in (LEAD, CODER1):
+        assert client.get(f"/t/{track}/round/3", headers=headers).status_code == 200
+        assert client.get(f"/t/{track}/round/2/revise", headers=headers).status_code == 200

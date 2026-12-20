@@ -790,3 +790,139 @@ dialog.leave .leave__go { background: var(--surface-base); border: 1px solid var
 .survey__chip b { font-family: var(--font-mono); font-size: 0.875rem; color: var(--primary); margin-right: 0.35rem; }
 .survey__answer { font-size: 1.0625rem; line-height: 1.65; margin: 0.25rem 0 0; padding: 0.2rem 0 0.2rem 0.9rem; border-left: 4px solid var(--secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
 .survey__tag { font-family: var(--font-mono); font-size: 0.875rem; font-weight: 600; color: var(--survey-tag); background: var(--survey-tag-bg); border-radius: var(--radius-sm); padding: 0 0.25rem; }
+
+/* ---- the round pathway (Study.rounds: meeting, round, reconcile, revise)
+   and Quote. Text here is --text or a deliberate accent, never muted; the
+   accent colors below pass 4.5:1 on --surface-base in both themes, and the
+   outlines that carry meaning (--rp-mark) pass 3:1. ---- */
+:root { --rp-strong: #B45309; --rp-strong-bg: #FEF3C7; --rp-mark: #4B5694; --rp-ok-bg: #DCFCE7; --rp-here-bg: #DBEAFE; --rp-ok: #166534; --rp-here: #1D4ED8; }
+.dark { --rp-strong: #FCD34D; --rp-strong-bg: #4A3A10; --rp-mark: #93B8E8; --rp-ok-bg: #14432A; --rp-here-bg: #1E3A5F; --rp-ok: #86EFAC; --rp-here: #93C5FD; }
+.said { font-size: 0.875rem; margin: 0.35rem 0 0; color: var(--text); }
+.said b { font-family: var(--font-mono); color: var(--rp-here); }
+.lab { display: block; font-size: 0.875rem; font-weight: 700; color: var(--text); margin: 0 0 0.4rem; }
+.legend-note { font-size: 0.875rem; font-weight: 400; color: var(--text); }
+.num { font-family: var(--font-mono); color: var(--rp-here); }
+.ok { color: var(--rp-ok); font-weight: 700; }
+.pill { display: inline-block; padding: 0.05rem 0.55rem; font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; line-height: 1.5;
+  border-radius: 9999px; border: 1.5px solid var(--rp-mark); color: var(--text); background: var(--surface-base); vertical-align: middle; }
+.pill--ok { border-color: var(--rp-ok); background: var(--rp-ok-bg); }
+.pill--todo { border-color: var(--rp-strong); background: var(--rp-strong-bg); }
+.pill--here { border-color: var(--rp-here); background: var(--rp-here-bg); }
+.pill--stop { border-color: var(--danger); }
+
+/* Code, Reconcile, Revise inside a round */
+.rsteps { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0 0 0.75rem; padding: 0; }
+.rsteps li { padding: 0.05rem 0.6rem; border-radius: 9999px; border: 1.5px solid var(--rp-mark); font-size: 0.875rem; color: var(--text); }
+.rsteps .is-done { border-color: var(--rp-ok); background: var(--rp-ok-bg); }
+.rsteps .is-done::before { content: "✓ "; font-weight: 700; }
+.rsteps .is-here { border-color: var(--rp-here); background: var(--rp-here-bg); font-weight: 700; }
+
+/* A card's jots, once the blind work is over */
+.jotted { margin-top: 0.9rem; padding-top: 0.6rem; border-top: 1px dashed var(--border); }
+.jotted .said { font-size: 0.9375rem; }
+.deck__play .fold.rp-fold, .fold.rp-fold { color: var(--text); font-size: 0.875rem; }
+.fold.rp-fold > summary { color: var(--rp-here); }
+.jots th, .splits th { font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--rp-here); }
+
+/* The meeting's codes */
+.ticks { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+.ticks > li { margin: 0; }
+.ticks .tick { margin: 0; }
+.tick { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.5rem; align-items: baseline; padding: 0.4rem 0.6rem;
+  border: 1px solid var(--rp-mark); border-radius: var(--radius-md); background: var(--surface-base); cursor: pointer; }
+.tick:has(input:checked) { border: 2px solid var(--rp-ok); background: var(--rp-ok-bg); }
+.tick__name { font-weight: 600; color: var(--text); }
+.tick__def { grid-column: 2; font-size: 0.875rem; color: var(--text); }
+.addcode { margin: 0.9rem 0; padding: 0.6rem 0.75rem; border: 2px dashed var(--rp-here); border-radius: var(--radius-md); background: var(--surface-base); }
+.addcode legend { font-weight: 700; }
+.addcode label, .reword label, .stack label { display: block; font-size: 0.875rem; font-weight: 600; margin: 0.35rem 0; color: var(--text); }
+.reword { padding: 0.6rem 0; border-top: 1px solid var(--border); }
+
+/* Reconcile */
+.splits { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.splits th, .splits td { text-align: left; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: middle; color: var(--text); }
+.splits td.c { font-family: var(--font-mono); font-weight: 700; text-align: center; width: 3.2rem; }
+.splits tr.split td { background: var(--rp-strong-bg); }
+.splits tr.split td:first-child { box-shadow: inset 4px 0 0 var(--rp-strong); }
+.pick { display: inline-flex; gap: 0.3rem; }
+.pick__one { position: relative; cursor: pointer; }
+.pick__one input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.pick__one span { display: inline-block; padding: 0.15rem 0.65rem; font-size: 0.875rem; font-weight: 600; border: 1.5px solid var(--rp-mark); border-radius: var(--radius-md); background: var(--surface-base); color: var(--text); }
+.pick__one input:checked + span { border-color: var(--rp-ok); background: var(--rp-ok-bg); }
+.pick__one input:checked + span::before { content: "✓ "; }
+.pick__one input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Revise */
+.draft { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.draft > li { border: 1px solid var(--rp-mark); border-radius: var(--radius-md); padding: 0.55rem 0.75rem; background: var(--surface-base); color: var(--text); }
+.draft > li.is-new { border: 2px solid var(--rp-ok); }
+.draft > li.is-changed { border: 2px solid var(--rp-strong); }
+.draft__name { font-weight: 700; }
+.draft__def { font-size: 0.9375rem; margin: 0.15rem 0 0; }
+.draft__meta { font-size: 0.875rem; font-family: var(--font-mono); color: var(--rp-here); }
+.carry { margin: 0.5rem 0 0; font-size: 0.9375rem; font-weight: 700; color: var(--rp-strong); }
+.gone { margin: 0.6rem 0 0; color: var(--text); }
+.stack { margin-top: 0.4rem; }
+.since { margin-left: 0.4rem; font-family: var(--font-mono); font-size: 0.875rem; font-weight: 600; color: var(--rp-strong); }
+
+/* The rounds, side by side */
+.strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.6rem; }
+@media (max-width: 60rem) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 30rem) { .strip { grid-template-columns: 1fr; } }
+.rnd { background: var(--surface-base); border: 1.5px solid var(--rp-mark); border-top-width: 6px; border-radius: var(--radius-md); padding: 0.6rem 0.75rem; min-width: 0; color: var(--text); }
+.rnd--done { border-color: var(--rp-ok); }
+.rnd--here { border-color: var(--rp-here); border-width: 2px; border-top-width: 6px; }
+.rnd--ahead { border-style: dashed; border-top-style: solid; }
+.rnd h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; margin: 0; font-size: 1rem; }
+.rnd dl { margin: 0.4rem 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.6rem; font-size: 0.875rem; }
+.rnd dt { font-weight: 700; }
+.rnd dd { margin: 0; }
+.alike { font-family: var(--font-mono); font-weight: 700; color: var(--rp-here); }
+.strip__versions { margin: 1rem 0 0.3rem; font-size: 1rem; }
+.versions { margin: 0; padding-left: 1.2rem; color: var(--text); }
+.versions li { margin: 0.2rem 0; }
+
+/* Quote: one person's mark on a card, and its list */
+.quote { margin-top: 0.9rem; padding-top: 0.6rem; border-top: 1px dashed var(--border); }
+.quote__btn { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0.3rem 0.75rem; font-size: 0.875rem; font-weight: 600;
+  color: var(--text); background: var(--surface-base); border: 1.5px solid var(--rp-mark); border-radius: var(--radius-md); }
+.dark .quote__btn { color: var(--text); background: var(--surface-base); }
+.quote__btn kbd { margin: 0; }
+.quote__icon { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.quote__btn.is-on { border: 2px solid var(--rp-strong); background: var(--rp-strong-bg); }
+.quote__btn.is-on .quote__icon { fill: var(--rp-strong); stroke: var(--rp-strong); }
+.quote__mine { margin-top: 0.5rem; }
+.quote__head { margin: 0; font-size: 0.875rem; font-weight: 700; color: var(--text); }
+.quote__list { margin: 0.2rem 0 0; padding-left: 1.2rem; font-size: 0.875rem; color: var(--text); }
+.quote__list li { margin: 0.15rem 0; overflow-wrap: anywhere; }
+.quotes { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+.quotes > li { background: var(--surface-base); border: 1px solid var(--rp-mark); border-radius: var(--radius-md); padding: 0.6rem 0.85rem; color: var(--text); }
+.quotes blockquote { margin: 0.3rem 0; padding-left: 0.75rem; border-left: 4px solid var(--rp-strong); overflow-wrap: anywhere; }
+.quotes p { margin: 0.3rem 0; }
+.quotes__when { font-family: var(--font-mono); font-size: 0.875rem; }
+/* Keys on the new screens: 12px, the floor for short labels. */
+.quote__btn kbd, .said kbd, .tick kbd, .addcode kbd, .reconcile kbd, .meeting kbd, .jot kbd, .quotes kbd { font-size: 0.75rem; color: var(--text); }
+.rp-chips .chip { font-size: 0.875rem; color: var(--text); }
+.rp-chips .chip--done { color: var(--rp-ok); }
+
+/* A quoted card: a string of prayer flags pinned to its top edge at the right
+   corner, hanging in the card's top padding. Ten flags, two rounds of blue,
+   white, red, green, yellow; each is edged in ink so white and yellow show
+   on a light card. */
+.deck__card { position: relative; }
+/* The string hangs 22px; the card's head starts 30px down so nothing in it is
+   covered. Kept whether or not the string is shown, so marking a card never
+   moves its content. */
+.deck__card:has(> .prayer) { padding-top: 1.875rem; }
+.prayer { position: absolute; top: -1px; right: 0.75rem; width: 10.375rem; height: 1.75rem; overflow: visible; filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.28)); pointer-events: none; z-index: 1; }
+.prayer[hidden] { display: none; }
+.pf { stroke: #0F172A; stroke-width: 0.75; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 0; animation: pf-settle 0.7s ease-out both, pf-sway 2.8s ease-in-out 0.7s infinite alternate; }
+.pf:nth-of-type(even) { animation-delay: 0.07s, 1.5s; }
+.pf:nth-of-type(3n) { animation-duration: 0.7s, 3.5s; }
+.pf--blue { fill: #3B82F6; } .pf--white { fill: #FFFFFF; } .pf--red { fill: #EF4444; } .pf--green { fill: #16A34A; } .pf--yellow { fill: #FBBF24; }
+.pf-string { fill: none; stroke: var(--text); stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+.pf-knot { fill: var(--text); }
+/* The flags flutter and settle when the string is hung, then keep stirring a little, out of step with each other. */
+@keyframes pf-settle { from { transform: skewX(-16deg) scaleY(0.55); } 45% { transform: skewX(7deg) scaleY(1.04); } 75% { transform: skewX(-3deg); } to { transform: none; } }
+@keyframes pf-sway { from { transform: none; } 50% { transform: skewX(3.5deg) scaleY(0.985); } to { transform: skewX(-2.5deg); } }
+@media (prefers-reduced-motion: reduce) { .pf { animation: none; } }

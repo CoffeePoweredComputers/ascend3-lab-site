@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}{{ stage.title }} · Annotation bench{% endblock %}
+{% block main %}
+  {{ parts.head() }}
+
+  <section class="card pad hero">
+    {% if not batch %}
+      <p class="hero__big">The round 1 meeting</p>
+      <p class="said">Waiting for the lead to start it.</p>
+    {% elif batch.status == 'closed' %}
+      <p class="hero__big">Published as codebook v{{ batch.version_n }}</p>
+      <p class="said">Every round 1 answer carries the codes agreed at the meeting.</p>
+      {% if stage_next %}<a class="button" href="{{ root }}/t/{{ track.id }}/{{ stage_next.path }}" data-key="Enter">Next: {{ stage_next.title }} <kbd>Enter</kbd></a>{% endif %}
+    {% else %}
+      <progress class="hero__bar" value="{{ done | length }}" max="{{ cards | length }}">{{ done | length }} of {{ cards | length }}</progress>
+      <p class="hero__big">{{ done | length }} of {{ cards | length }} cards recorded</p>
+      {% if resume %}
+        <a class="button" href="{{ root }}/t/{{ track.id }}/meeting/{{ resume.token }}" data-key="Enter">{{ 'Continue' if done else 'Start' }} at card {{ resume.token[:6] }} <kbd>Enter</kbd></a>
+      {% elif me.role == 'lead' %}
+        <form method="post" action="{{ root }}/t/{{ track.id }}/meeting/publish">
+          <button data-key="Enter">Publish codebook v{{ batch.version_n }} <kbd>Enter</kbd></button>
+        </form>
+      {% else %}
+        <p class="said">Every card is recorded. The lead publishes v{{ batch.version_n }}.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  {% if batch %}
+    <section class="card pad">
+      <h2>Codes so far</h2>
+      {% for d in tree %}
+        <ul class="draft">
+          {% for c in d.codes %}
+            <li><span class="draft__name">{{ c.label }}</span> <span class="draft__meta">{{ counts.get(c.id, 0) }} card{{ '' if counts.get(c.id, 0) == 1 else 's' }}</span><p class="draft__def">{{ c.definition }}</p></li>
+          {% else %}
+            <li>None yet: the first card makes the first code.</li>
+          {% endfor %}
+        </ul>
+      {% endfor %}
+      <ul class="chips rp-chips">
+        {% for c in cards %}
+          <li><a class="chip {{ 'chip--done' if c.id in done }}" href="{{ root }}/t/{{ track.id }}/meeting/{{ c.token }}">{{ c.token[:6] }}</a></li>
+        {% endfor %}
+      </ul>
+      {{ parts.jots_table(shared) }}
+    </section>
+  {% endif %}
+{% endblock %}

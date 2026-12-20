@@ -366,6 +366,40 @@ MIGRATIONS = [
     -- name, and the dashboard shows the set as one card. Empty: its own card.
     ALTER TABLE dataset ADD COLUMN series TEXT NOT NULL DEFAULT '';
     """,
+    """
+    -- The round pathway (studies.Study.rounds). The round an item was dealt
+    -- to, from 1; 0 until the deal, which is made once when the team is locked.
+    ALTER TABLE item ADD COLUMN round INTEGER NOT NULL DEFAULT 0;
+    -- Why the team settled a card the way they did, on its consensus row.
+    ALTER TABLE assignment ADD COLUMN why TEXT NOT NULL DEFAULT '';
+    -- A code a codebook draft no longer has because it was merged into
+    -- another (into_key) or dropped. With the code keys, which stay the same
+    -- across versions, this is how a code is followed from one version to the
+    -- next: a rename or reword keeps its key.
+    CREATE TABLE code_change (
+        id            INTEGER PRIMARY KEY,
+        version_id    INTEGER NOT NULL REFERENCES codebook_version(id),
+        dimension_key TEXT NOT NULL,
+        code_key      TEXT NOT NULL,
+        change        TEXT NOT NULL,
+        into_key      TEXT,
+        UNIQUE (version_id, dimension_key, code_key)
+    );
+    CREATE INDEX item_round ON item(track_id, round);
+    """,
+    """
+    -- A card, or a passage on it, a person marked to find again. Theirs alone:
+    -- no page shows anyone else's. passage is '' for the whole card.
+    CREATE TABLE quote (
+        id         INTEGER PRIMARY KEY,
+        track_id   INTEGER NOT NULL REFERENCES track(id),
+        item_id    INTEGER NOT NULL REFERENCES item(id),
+        roster_id  INTEGER NOT NULL REFERENCES roster(id),
+        passage    TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+    );
+    CREATE INDEX quote_owner ON quote(roster_id, item_id);
+    """,
 ]
 
 

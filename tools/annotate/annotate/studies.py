@@ -64,6 +64,14 @@ class Study:
     # The share of the final pass, in percent, that two people code: what the
     # lead's deal form starts at.
     final_overlap: int = 20
+    # The round pathway, with this many rounds (0: not on it). The kept items
+    # are shuffled once and cut into this many equal parts when the lead locks
+    # the team. Round 1 is read and jotted, then coded together at one meeting
+    # that writes codebook v1. Each later round is coded blind with a jot on
+    # every card, reconciled where codes differ, and followed by a forward-only
+    # revision of the codebook. Its stages 2, 3, 5 and 6 must be in no_stages:
+    # the rounds take their place (stages.trail).
+    rounds: int = 0
     # A spreadsheet column holding an anonymous id for the row (import_table.py).
     # It is the item's source key, never a part, so it is never shown. Empty:
     # the row is known by a hash of everything in it.
@@ -166,8 +174,8 @@ STUDIES = {
     ),
     # One student's written answer to one open-ended survey question, with
     # the question and the closed-ended choices the answer explains. One study
-    # per question. The short pathway of `projects`, and every card in the
-    # final pass is coded by two people. Loaded by annotate/import_table.py.
+    # per question, coded in four rounds of a quarter each (Study.rounds).
+    # Loaded by annotate/import_table.py.
     "survey": Study(
         kind="survey",
         track_title="Answers",
@@ -187,10 +195,10 @@ STUDIES = {
         id_column="pid",
         about="Each item is one student's written answer to one open-ended question on an end-of-semester survey about open-ended team programming projects, shown with the question and the closed-ended choices the answer explains.",
         jot_required=True,
-        no_stages=(2, 3),
-        stage_titles=((1, "Read and jot"),),
+        no_stages=(2, 3, 5, 6),
+        stage_titles=((1, "Round 1: read and jot"), (4, "Round 1: codebook")),
         themes=True,
-        final_overlap=100,
+        rounds=4,
     ),
 }
 

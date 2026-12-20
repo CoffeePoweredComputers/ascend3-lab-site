@@ -21,13 +21,13 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Iterable, Optional
 
-from annotate import studies
+from annotate import stages, studies
 
 KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 STATUSES = ("untriaged", "pii_hold", "cleared", "excluded")
 
 ITEM_COLUMNS = """
-    i.id, i.track_id, i.token, i.kind, i.raw_path, i.shuffle_key, i.n_pages, i.coding_only,
+    i.id, i.track_id, i.token, i.kind, i.raw_path, i.shuffle_key, i.n_pages, i.coding_only, i.round,
     s.homework, s.project,
     st.status, st.rotation, st.crop_x, st.crop_y, st.crop_w, st.crop_h,
     st.legible, st.off_task, st.pii_visible, st.low_content, st.note, st.rev
@@ -282,19 +282,27 @@ def left_out(conn: sqlite3.Connection, track_id: int) -> tuple[int, ...]:
     return study.no_stages if study else ()
 
 
+def trail_numbers(conn: sqlite3.Connection, track_id: int) -> list[int]:
+    """This track's stage numbers in the order they are walked."""
+    study = study_of(conn, track_id)
+    return [s[0] for s in stages.trail(study)] if study else [s[0] for s in stages.STAGES]
+
+
 def team_stages(conn: sqlite3.Connection, track_id: int) -> tuple[int, ...]:
-    """The stages the lead finishes on this track, in order."""
-    out = left_out(conn, track_id)
-    return tuple(n for n in TEAM_STAGES if n not in out)
+    """The stages the lead finishes on this track, in order. Every round of the
+    round pathway is one."""
+    return tuple(n for n in trail_numbers(conn, track_id) if n in TEAM_STAGES or stages.round_of(n))
 
 
 def is_open(conn: sqlite3.Connection, track_id: int, stage: int) -> bool:
-    """A stage is open once the lead has finished every team stage before it.
-    One the study does not go through is never open."""
-    if stage in left_out(conn, track_id):
+    """A stage is open once the lead has finished every team stage before it
+    on the trail. One the study does not go through is never open."""
+    order = trail_numbers(conn, track_id)
+    if stage not in order:
         return False
+    before = order[: order.index(stage)]
     marks = stage_marks(conn, track_id)
-    return all(n in marks for n in team_stages(conn, track_id) if n < stage)
+    return all(n in marks for n in team_stages(conn, track_id) if n in before)
 
 
 def require_open(conn: sqlite3.Connection, track_id: int, stage: int) -> None:
@@ -308,6 +316,14 @@ def set_stage_done(conn: sqlite3.Connection, track_id: int, stage: int, done: bo
         raise Refused("That stage is not one the lead finishes.")
     if stage == 2 and not done and questions_closed(conn, track_id):
         raise Refused("The question set is closed and stays closed.")
+    study = study_of(conn, track_id)
+    if study and study.rounds and (stage == 4 or stages.round_of(stage)):
+        # Finished by publishing a codebook version, which cannot be taken back.
+        if not done:
+            raise Refused("A published codebook version stays published, so this stage stays finished.")
+        from annotate import rounds  # the round pathway's own rules
+
+        rounds.check_finished(conn, track_id, stage)
     if done:
         require_open(conn, track_id, stage)
         if stage == 0:
@@ -322,7 +338,7 @@ def set_stage_done(conn: sqlite3.Connection, track_id: int, stage: int, done: bo
             raise Refused(f"{counts['untriaged']} card(s) have not been cleaned yet. Nobody has reached them.")
         if stage == 3 and not (starter(conn, track_id) or {"status": ""})["status"] == "closed":
             raise Refused("Close the open-coding deck first.")
-        if stage == 4 and not latest_published(conn, track_id):
+        if stage == 4 and not (study and study.rounds) and not latest_published(conn, track_id):
             raise Refused("Publish the codebook first.")
         if stage == 5:
             # No bar on the figures: the lead decides. But the codebook that
@@ -347,6 +363,10 @@ def set_stage_done(conn: sqlite3.Connection, track_id: int, stage: int, done: bo
         )
         if stage == 0:
             divide_cleaning(conn, track_id)
+            if study and study.rounds:
+                from annotate import rounds
+
+                rounds.deal(conn, track_id)
 
 
 # ------------------------------------------------------------------------- items
@@ -432,6 +452,9 @@ def save_triage(
         _pull_from_open_batches(conn, item["id"])
     elif item["status"] != "cleared":
         _into_final_pass(conn, item["track_id"], item["id"])
+        from annotate import rounds
+
+        rounds.into_round(conn, item["id"])
     return status
 
 
@@ -632,6 +655,64 @@ def trail_stats(conn: sqlite3.Connection, track_id: int, me: sqlite3.Row) -> dic
     return {"feet": feet(conn, track_id, me["id"], me["email"]), "team_feet": feet(conn, track_id), "streak": streak}
 
 
+# ------------------------------------------------------------------------ quotes
+#
+# A card, or a passage on it, that one person marked to find again. Every
+# function takes the owner's roster id: nobody reads another person's marks.
+
+QUOTE_MAX = 1000
+
+
+def my_quotes(conn: sqlite3.Connection, roster_id: int, item_id: int) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT * FROM quote WHERE roster_id = ? AND item_id = ? ORDER BY id", (roster_id, item_id)
+    ).fetchall()
+
+
+def toggle_quote(conn: sqlite3.Connection, track_id: int, roster_id: int, item_id: int, passage: str) -> bool:
+    """With a passage: save it, or take it off if it is saved already. With
+    none: mark the whole card, or take every mark off a card already marked.
+    Returns whether the card is marked afterwards."""
+    passage = " ".join(passage.split())[:QUOTE_MAX]
+    if passage:
+        same = conn.execute(
+            "SELECT id FROM quote WHERE roster_id = ? AND item_id = ? AND passage = ?", (roster_id, item_id, passage)
+        ).fetchone()
+        if same:
+            conn.execute("DELETE FROM quote WHERE id = ?", (same["id"],))
+        else:
+            conn.execute(
+                "INSERT INTO quote (track_id, item_id, roster_id, passage, created_at) VALUES (?, ?, ?, ?, ?)",
+                (track_id, item_id, roster_id, passage, now()),
+            )
+    elif my_quotes(conn, roster_id, item_id):
+        conn.execute("DELETE FROM quote WHERE roster_id = ? AND item_id = ?", (roster_id, item_id))
+    else:
+        conn.execute(
+            "INSERT INTO quote (track_id, item_id, roster_id, passage, created_at) VALUES (?, ?, ?, '', ?)",
+            (track_id, item_id, roster_id, now()),
+        )
+    return bool(my_quotes(conn, roster_id, item_id))
+
+
+def quotes_of(conn: sqlite3.Connection, track_id: int, roster_id: int) -> list[dict]:
+    """One person's marks on a study, newest first, each with its card."""
+    rows = [dict(r) for r in conn.execute(
+        "SELECT q.*, i.token FROM quote q JOIN item i ON i.id = q.item_id WHERE q.track_id = ? AND q.roster_id = ? ORDER BY q.id DESC",
+        (track_id, roster_id),
+    )]
+    study = study_of(conn, track_id)
+    main = set(study.main_parts) if study and study.main_parts else None
+    start: dict[int, str] = {}
+    for r in rows:
+        if r["item_id"] not in start:
+            parts = conn.execute("SELECT part, text FROM item_text WHERE item_id = ? AND hidden = 0 ORDER BY ord, part", (r["item_id"],)).fetchall()
+            start[r["item_id"]] = " ".join(p["text"] for p in parts if main is None or p["part"] in main)
+    for r in rows:
+        r["card"] = start[r["item_id"]]
+    return rows
+
+
 # ------------------------------------------------------------------------- memos
 
 
@@ -793,19 +874,23 @@ def team_jots(conn: sqlite3.Connection, track_id: int) -> dict:
         raise Refused("In this study the jots are brought together at the merge.")
     if 1 not in stage_marks(conn, track_id):
         raise Refused("Jots are shared once the lead has finished the reading.")
+    items = [i for i in items_with_status(conn, track_id, ["cleared"]) if not i["coding_only"]]
+    shown = {i["id"] for i in items}
     jots: dict[tuple[int, int], str] = {}
     for m in conn.execute(
         f"SELECT m.item_id, m.roster_id, {JOT_TEXT} AS body FROM memo m"
         " WHERE m.track_id = ? AND m.kind = 'jotting' AND m.item_id IS NOT NULL ORDER BY m.id",
         (track_id,),
     ):
+        if m["item_id"] not in shown:
+            continue  # a card only coded, whose jots may belong to blind work
         key = (m["item_id"], m["roster_id"])
         jots[key] = (jots[key] + "\n\n" + m["body"]) if key in jots else m["body"]
     wrote = {roster_id for _, roster_id in jots}
     return {
         # Someone taken off the team since: what they jotted stays.
         "people": [r for r in roster(conn, track_id) if r["active"] or r["id"] in wrote],
-        "items": [i for i in items_with_status(conn, track_id, ["cleared"]) if not i["coding_only"]],
+        "items": items,
         "jots": jots,
     }
 
@@ -1349,6 +1434,9 @@ def discard_draft(conn: sqlite3.Connection, track_id: int) -> None:
     """Throw the draft away. Published versions are untouched."""
     version = draft(conn, track_id)
     if version:
+        if conn.execute("SELECT 1 FROM batch WHERE version_id = ?", (version["id"],)).fetchone():
+            raise Refused("The round 1 meeting is coding with this draft; it becomes v1 when published.")
+        conn.execute("DELETE FROM code_change WHERE version_id = ?", (version["id"],))
         conn.execute("DELETE FROM code WHERE dimension_id IN (SELECT id FROM dimension WHERE version_id = ?)", (version["id"],))
         conn.execute("DELETE FROM dimension WHERE version_id = ?", (version["id"],))
         conn.execute("DELETE FROM codebook_version WHERE id = ?", (version["id"],))
@@ -1616,6 +1704,11 @@ def close_batch(conn: sqlite3.Connection, batch: sqlite3.Row, force: bool) -> No
     if batch["kind"] == "production" and (held := triage_counts(conn, batch["track_id"])["pii_hold"]):
         # A card the lead keeps goes back into this deck, so the pass waits.
         raise Refused(f"{held} flagged card(s) are waiting for you. Keep or exclude them first.")
+    if batch["kind"] == "round":
+        from annotate import rounds
+
+        if held := rounds.waiting_flags(conn, batch["track_id"], batch["round_no"]):
+            raise Refused(f"{held} flagged card(s) of this round are waiting for you. Keep or exclude them first.")
     # Open coding has no submit: codes stay editable until the close, so it
     # waits on unfinished cards. Someone taken off the roster is not waited for.
     starter_deck = batch["kind"] == "starter"
@@ -1766,7 +1859,12 @@ def final_codes(conn: sqlite3.Connection, track_id: int) -> dict:
     return out
 
 
-def _closed_production(conn: sqlite3.Connection, track_id: int) -> sqlite3.Row:
+def _closed_production(conn: sqlite3.Connection, track_id: int) -> Optional[sqlite3.Row]:
+    study = study_of(conn, track_id)
+    if study and study.rounds:
+        # The round pathway has no final pass: its last round finishes the coding.
+        require_open(conn, track_id, 7)
+        return None
     deck = production(conn, track_id)
     if not deck or deck["status"] != "closed":
         raise Refused("This opens when the lead closes the final pass.")
@@ -1777,6 +1875,10 @@ def topic_map(conn: sqlite3.Connection, track_id: int) -> dict:
     """Every code of the final codebook with how many items it is on, two of
     them as examples, and the theme it has been put in."""
     deck = _closed_production(conn, track_id)
+    if deck is None:
+        from annotate import rounds
+
+        return rounds.topic_map(conn, track_id)
     final = final_codes(conn, track_id)
     on: dict[int, list[int]] = {}
     for item_id, (codes, _) in final["items"].items():

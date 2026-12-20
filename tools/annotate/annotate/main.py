@@ -14,18 +14,24 @@ from contextlib import asynccontextmanager
 from urllib.parse import quote, urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 from markupsafe import Markup, escape
 
-from annotate import agreement, assist, auth, config, db, export, images, llm, peaks, repo, stages, stats, studies
+from annotate import agreement, assist, auth, config, db, export, images, llm, peaks, repo, rounds, stages, stats, studies
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db.init()
+    # A round study whose team was locked before this version is dealt now
+    # (and on its first visit, for anything this misses).
+    with db.db() as conn:
+        for t in conn.execute("SELECT t.id, d.kind FROM track t JOIN dataset d ON d.id = t.dataset_id").fetchall():
+            if getattr(studies.STUDIES.get(t["kind"]), "rounds", 0):
+                rounds.deal(conn, t["id"])
     yield
 
 
@@ -292,6 +298,11 @@ def page(request: Request, name: str, status_code: int = 200, **context) -> Resp
             mates = team_positions(conn, track, user.email)
             if context.get("me"):
                 context["climb"] = repo.trail_stats(conn, track["id"], context["me"])
+                # A card on screen can be marked by its reader (Quote), for themselves alone.
+                item = context.get("item")
+                if item and context["me"]["id"] and isinstance(item, dict) and item.get("track_id") == track["id"]:
+                    context["quote_item"] = item
+                    context["my_quotes"] = repo.my_quotes(conn, context["me"]["id"], item["id"])
                 if context["me"]["role"] == "lead":
                     context["flagged"] = repo.triage_counts(conn, track["id"])["pii_hold"]
         context["trail"] = trail(context["nav"], f"trail-{track['id']}", mates)
@@ -633,20 +644,25 @@ def stage_rows(conn, track, user) -> list[dict]:
     started = repo.has_started(conn, track, user.email)
     marks = repo.stage_marks(conn, tid)
     published = repo.latest_published(conn, tid)
-    rounds = [b for b in repo.batches(conn, tid) if b["kind"] == "calibration"]
+    irr_rounds = [b for b in repo.batches(conn, tid) if b["kind"] == "calibration"]
     deck = repo.starter(conn, tid)
     final = repo.production(conn, tid)
     study = studies.get(track["dataset_kind"])
+    if study.rounds:
+        rounds.deal(conn, tid)
+        counts = repo.triage_counts(conn, tid, reading=True)
     photos = study.has_image
     titles = dict(study.stage_titles)
     team_stages = repo.team_stages(conn, tid)
+    walk = stages.trail(study)  # the stages this kind of study goes through, in order
+    order = [s[0] for s in walk]
     rows = []
-    for n, _, title, key, path in stages.STAGES:
-        if n in study.no_stages:
-            continue  # not on this kind of study's trail
+    for n, _, title, key, path in walk:
         # `part` is how far through the stage this person is, 0 to 1. The
-        # trail fills by it, so the path moves as the work is done.
-        part, progress = 0.0, ""
+        # trail fills by it, so the path moves as the work is done. On the
+        # round pathway `step` is where a round is (code, reconcile, revise)
+        # and `tally` the count the dashboard shows for it.
+        part, progress, step, tally = 0.0, "", "", None
         if key == "onboarding":
             part = 1.0 if started else 0.0
         elif key == "triage":
@@ -658,6 +674,8 @@ def stage_rows(conn, track, user) -> list[dict]:
             else:
                 share = read / cards if cards else 0
                 part, progress = (0.5 + 0.5 * share if photos else share), f"{read}/{cards}"
+                if study.rounds:
+                    tally = (read, cards)
         elif key == "questions":
             asked = {r["roster_id"] for r in conn.execute("SELECT DISTINCT roster_id FROM memo WHERE track_id = ? AND kind = 'rq'", (tid,))}
             part = 1.0 if me and me["id"] in asked else 0.0
@@ -667,13 +685,39 @@ def stage_rows(conn, track, user) -> list[dict]:
             coded = sum(1 for m in mine if m["done_at"])
             part = 1.0 if deck["status"] == "closed" else coded / len(mine) if mine else 0.0
             progress = f"{coded}/{len(mine)}" if mine else ""
+        elif key == "codebook" and study.rounds:
+            meeting = rounds.meeting(conn, tid)
+            cards = len(rounds.round_items(conn, tid, 1))
+            settled = len(rounds.recorded(conn, meeting["id"])) if meeting else 0
+            if meeting and meeting["status"] == "closed":
+                part, progress = 1.0, f"v{meeting['version_n']}"
+            else:
+                part, progress = 0.9 * settled / cards if cards else 0.0, f"{settled}/{cards}" if meeting else ""
+                tally = (settled, cards) if meeting else None
+        elif stages.round_of(n):
+            k = stages.round_of(n)
+            step = rounds.step(conn, tid, k)
+            deck = rounds.round_deck(conn, tid, k)
+            if step == "code" and deck and me:
+                mine = repo.my_assignments(conn, deck["id"], me["id"])
+                done_cards = sum(1 for m in mine if m["done_at"])
+                part = 0.4 * done_cards / len(mine) if mine else 0.0
+                tally = (done_cards, len(mine)) if mine else None
+            elif step == "reconcile":
+                cards = rounds.splits(conn, deck)
+                settled = sum(1 for c in cards if c["consensus"] is not None)
+                part, tally = 0.4 + 0.4 * settled / len(cards), (settled, len(cards))
+            elif step == "revise":
+                part = 0.85
+            progress = str(len(repo.batch_items(conn, deck["id"]))) if step == "done" else step if deck else ""
+            step = "" if step == "done" else step
         elif key == "codebook":
             merged = repo.job(conn, tid, "merge")
             part = 1.0 if published else 0.6 if repo.draft(conn, tid) else 0.3 if merged and merged["status"] == "ready" else 0.0
             progress = f"v{published['n']}" if published else ""
         elif key == "calibration":
-            part = 0.5 if any(b["status"] == "closed" for b in rounds) else 0.25 if rounds else 0.0
-            progress = str(len(rounds) or "")
+            part = 0.5 if any(b["status"] == "closed" for b in irr_rounds) else 0.25 if irr_rounds else 0.0
+            progress = str(len(irr_rounds) or "")
         elif key == "production" and final and me:
             mine = repo.my_assignments(conn, final["id"], me["id"])
             coded = sum(1 for m in mine if m["done_at"])
@@ -688,7 +732,7 @@ def stage_rows(conn, track, user) -> list[dict]:
         team = n in team_stages
         # Past the trailhead once you have started and the lead has locked the team.
         done = n in marks and (started or key != "onboarding")
-        locked = 1 <= n <= 7 and not all(m in marks for m in team_stages if m < n)
+        locked = n not in (0, 8) and not all(m in marks for m in team_stages if order.index(m) < order.index(n))
         rows.append({
             # `n` is the stage's number everywhere (URLs, stage_done). `no` is
             # where it comes on this study's trail, which differs from `n`
@@ -696,8 +740,11 @@ def stage_rows(conn, track, user) -> list[dict]:
             "n": n, "no": len(rows), "title": titles.get(n, title), "key": key, "path": path, "done": done, "locked": locked,
             "progress": "locked" if locked else progress,
             "part": 1.0 if done else 0.0 if locked else part,
-            # "auto" stages have nothing for the lead to finish.
-            "auto": not team or key == "onboarding",
+            # "auto" stages have nothing for the lead to finish. On the round
+            # pathway the meeting and the rounds finish by publishing.
+            "auto": not team or key == "onboarding" or (study.rounds and (n == 4 or n >= 9)),
+            "step": "" if done or locked else step,
+            "tally": None if done or locked else tally,
         })
     return rows
 
@@ -778,13 +825,21 @@ def dev_switch(email: str):
 # ---------------------------------------------------------------------- stages
 
 
+def stage_of(track, n: int) -> tuple:
+    """Stage n of this track's kind of study, or 404."""
+    found = stages.find(studies.get(track["dataset_kind"]), n)
+    if not found and 0 <= n < len(stages.STAGES):
+        found = stages.STAGES[n]  # off this study's trail: its page says not found
+    if not found:
+        raise HTTPException(404, "No such stage.")
+    return found
+
+
 @app.get("/t/{tid}/stage/{n}")
 def stage(request: Request, tid: int, n: int):
-    if n not in range(len(stages.STAGES)):
-        raise HTTPException(404, "No such stage.")
     with db.db() as conn:
         user, track, me = auth.require(conn, request, tid)
-    _, _, _, key, path = stages.STAGES[n]
+    _, _, _, key, path = stage_of(track, n)
     if key != "onboarding":
         return go(f"/t/{tid}/{path}")
     intro, cards = stages.sections(stages.brief(n, track["dataset_kind"]))
@@ -800,22 +855,21 @@ def stage(request: Request, tid: int, n: int):
 @app.get("/t/{tid}/guide/{n}")
 def guide(request: Request, tid: int, n: int):
     """A stage's guide, on a page of its own. Readable while the stage is locked."""
-    if n not in range(1, len(stages.STAGES)):
-        raise HTTPException(404, "No such stage.")
     with db.db() as conn:
         user, track, me = auth.require(conn, request, tid)
-    return page(request, "stage.html", user=user, track=track, me=me, at=stages.STAGES[n][3], guide_page=True)
+    if n == 0:
+        raise HTTPException(404, "No such stage.")
+    return page(request, "stage.html", user=user, track=track, me=me, at=stage_of(track, n)[3], guide_page=True)
 
 
 @app.post("/t/{tid}/stage/{n}/done")
 async def stage_done(request: Request, tid: int, n: int):
-    if n not in range(len(stages.STAGES)):
-        raise HTTPException(404, "No such stage.")
     form = await form_of(request)
     with db.db() as conn:
-        user, _, _ = auth.require(conn, request, tid, lead=True)
+        user, track, _ = auth.require(conn, request, tid, lead=True)
+        path = stage_of(track, n)[4]
         repo.set_stage_done(conn, tid, n, form.get("done") == "1", user.email)
-    return go(f"/t/{tid}/{stages.STAGES[n][4]}")
+    return go(f"/t/{tid}/{path}")
 
 
 @app.post("/t/{tid}/start")
@@ -856,11 +910,19 @@ def triage_list(request: Request, tid: int, status: str = ""):
     )
 
 
+def not_read_now(track, item) -> None:
+    """On the round pathway only round 1's answers are read and jotted; a
+    later round's are first seen in that round's blind deck."""
+    if item["round"] > 1 and item["status"] in repo.PASS and studies.get(track["dataset_kind"]).rounds:
+        raise HTTPException(404, f"That answer comes up in round {item['round']}.")
+
+
 @app.get("/t/{tid}/triage/{token}")
 def triage_item(request: Request, tid: int, token: str):
     with db.db() as conn:
         user, track, me = auth.require(conn, request, tid)
         item = own_item(conn, tid, token, me["role"])
+        not_read_now(track, item)
         counts = repo.triage_counts(conn, tid, reading=True)
         jot = repo.my_jot(conn, me["id"], item["id"])
         part_jots = repo.my_part_jots(conn, me["id"], item["id"])
@@ -909,6 +971,7 @@ async def triage_save(request: Request, tid: int, token: str):
         repo.require_open(conn, tid, 1)
         study = studies.get(track["dataset_kind"])
         item = own_item(conn, tid, token, me["role"])
+        not_read_now(track, item)
         before = repo.feet(conn, tid, me["id"], me["email"])
         label = dict(study.exclude_reasons).get(reason)
         if reason and not label:
@@ -1216,6 +1279,8 @@ async def codebook_edit(request: Request, tid: int, action: str):
     with db.db() as conn:
         user, track, _ = auth.require(conn, request, tid)
         repo.require_open(conn, tid, 4)
+        if studies.get(track["dataset_kind"]).rounds:
+            raise repo.Refused("In this study the codebook is written at the round 1 meeting and revised after each round.")
         parts = studies.get(track["dataset_kind"]).parts
         if action == "new":
             repo.new_draft(conn, tid, user.email)
@@ -1411,11 +1476,18 @@ async def batch_create(request: Request, tid: int):
 def batch_view(request: Request, bid: int):
     with db.db() as conn:
         user, track, me, batch, submitted = batch_context(conn, request, bid)
+        if batch["kind"] in ("round", "meeting"):  # these have pages of their own
+            return go(f"/t/{track['id']}/" + (f"round/{batch['round_no']}" if batch["kind"] == "round" else "meeting"))
         context = dict(
             coders=repo.batch_coders(conn, bid),
             mine=repo.my_assignments(conn, bid, me["id"]) if submitted is not None else [],
         )
-    return page(request, "batch.html", user=user, track=track, me=me, batch=batch, submitted=submitted, at=batch["kind"], **context)
+    return page(request, "batch.html", user=user, track=track, me=me, batch=batch, submitted=submitted, at=batch_at(batch), **context)
+
+
+def batch_at(batch) -> str:
+    """The trail key of the stage a deck belongs to."""
+    return f"round{batch['round_no']}" if batch["kind"] == "round" else batch["kind"]
 
 
 def my_assignment(conn, batch, me, token: str):
@@ -1443,8 +1515,10 @@ def code_form(request: Request, bid: int, token: str):
         return go(f"/t/{track['id']}/open", error="Generate your candidate codes first.")
     position = [m["token"] for m in mine].index(token)
     deck = {"back": f"/b/{bid}", "title": batch["title"], "value": sum(1 for m in mine if m["done_at"]), "max": len(mine)}
+    if batch["kind"] == "round":
+        deck.update(back=f"/t/{track['id']}/round/{batch['round_no']}", title=f"{batch['title']} · codebook v{batch['version_n']}")
     return page(
-        request, "code.html", user=user, track=track, me=me, batch=batch, item=item, tree=tree, at=batch["kind"], deck=deck,
+        request, "code.html", user=user, track=track, me=me, batch=batch, item=item, tree=tree, at=batch_at(batch), deck=deck,
         previous=mine[position - 1]["token"] if position else None,
         following=mine[position + 1]["token"] if position + 1 < len(mine) else None,
         own=own, jot=jot, position=position + 1, total=len(mine),
@@ -1476,6 +1550,8 @@ async def code_save(request: Request, bid: int, token: str):
             following = next((m["token"] for m in repo.my_assignments(conn, bid, me["id"]) if not m["done_at"]), None)
             if following:
                 return go(f"/b/{bid}/code/{following}", ok="Sent to the lead")
+            if batch["kind"] == "round":
+                return go(f"/t/{track['id']}/round/{batch['round_no']}", ok="Sent to the lead")
             return go(f"/b/{bid}", ok="Sent to the lead")
         if batch["kind"] == "starter":
             parts = studies.get(track["dataset_kind"]).parts
@@ -1488,6 +1564,14 @@ async def code_save(request: Request, bid: int, token: str):
                 return go(f"/b/{bid}/code/{token}", ok="Code added")
         else:
             tree = repo.version_tree(conn, batch["version_id"])
+            if batch["kind"] == "round":
+                # A round card takes a jot and codes together, blind.
+                auth.on_team(me)
+                jot = str(form.get("jot") or "").strip()
+                if not jot and studies.get(track["dataset_kind"]).jot_required:
+                    raise repo.Refused("Jot what you notice before moving on.")
+                if jot:
+                    repo.set_jotting(conn, track["id"], me["id"], item["id"], jot)
             repo.save_codes(conn, batch, item["assignment_id"], chosen_codes(form, tree))
         note = str(form.get("note") or "").strip()
         if note:
@@ -1496,16 +1580,20 @@ async def code_save(request: Request, bid: int, token: str):
         said = f"+{repo.FEET['coded']} ft" + passing(conn, track["id"], me, before)
     if following:
         return go(f"/b/{bid}/code/{following}", ok=said)
+    if batch["kind"] == "round":
+        return go(f"/t/{track['id']}/round/{batch['round_no']}", ok="Every card coded. Submit when ready.")
     return go(f"/b/{bid}", ok="Deck finished." if batch["kind"] == "starter" else "Deck finished. Submit when ready.")
 
 
 @app.post("/b/{bid}/submit")
 def batch_submit(request: Request, bid: int):
     with db.db() as conn:
-        _, _, me, _, submitted = batch_context(conn, request, bid)
+        _, track, me, batch, submitted = batch_context(conn, request, bid)
         if submitted is None:
             raise repo.Refused("You are not a coder on this batch.")
         repo.submit(conn, bid, me["id"])
+    if batch["kind"] == "round":
+        return go(f"/t/{track['id']}/round/{batch['round_no']}", ok="Submitted.")
     return go(f"/b/{bid}", ok="Submitted.")
 
 
@@ -1516,13 +1604,15 @@ async def batch_close(request: Request, bid: int):
         user, _, _, batch, _ = batch_context(conn, request, bid, lead=True)
         repo.close_batch(conn, batch, force=form.get("force") == "1")
         # Only on the close itself: a repeated POST must not rewrite frozen figures.
-        if batch["kind"] in ("calibration", "production") and batch["status"] != "closed":
+        if batch["kind"] in ("calibration", "production", "round") and batch["status"] != "closed":
             agreement.snapshot(conn, batch)
         if batch["kind"] == "starter" and batch["status"] != "closed":
             # Closing open coding is the lead finishing that stage: it opens the codebook.
             repo.set_stage_done(conn, batch["track_id"], 3, True, user.email)
     if batch["kind"] == "starter":
         return go(f"/t/{batch['track_id']}/codebook", ok="Open coding closed.")
+    if batch["kind"] == "round":
+        return go(f"/t/{batch['track_id']}/round/{batch['round_no']}", ok="Round closed. Agreement is frozen.")
     return go(f"/b/{bid}/review", ok="Batch closed.")
 
 
@@ -1538,7 +1628,8 @@ def batch_agreement(request: Request, bid: int):
     with db.db() as conn:
         user, track, me, batch = closed_batch(conn, request, bid)
         rows = agreement.for_batch(conn, bid)
-    return page(request, "agreement.html", user=user, track=track, me=me, batch=batch, rows=rows, at="calibration")
+    return page(request, "agreement.html", user=user, track=track, me=me, batch=batch, rows=rows,
+                at=batch_at(batch) if batch["kind"] == "round" else "calibration")
 
 
 @app.get("/b/{bid}/review")
@@ -1547,6 +1638,8 @@ def batch_review(request: Request, bid: int, all: int = 0):
         user, track, me, batch = closed_batch(conn, request, bid)
         if batch["kind"] == "starter":
             return go(f"/t/{track['id']}/codebook")  # open coding is reviewed at the merge
+        if batch["kind"] in ("round", "meeting"):  # reconciled on their own screens
+            return go(f"/t/{track['id']}/" + (f"round/{batch['round_no']}" if batch["kind"] == "round" else "meeting"))
         batch_items = repo.batch_items(conn, bid)
         coders = [c["coder_code"] for c in repo.batch_coders(conn, bid)]
         tree = repo.version_tree(conn, batch["version_id"]) if batch["version_id"] else []
@@ -1574,6 +1667,8 @@ async def consensus(request: Request, bid: int, token: str):
         _, track, me, batch, _ = batch_context(conn, request, bid)
         if batch["kind"] == "starter":
             raise HTTPException(404, "Open coding has no consensus.")
+        if batch["kind"] in ("round", "meeting"):
+            raise HTTPException(404, "This deck is settled on its own screen.")
         item = own_item(conn, track["id"], token, me["role"])
         if item["id"] not in {i["id"] for i in repo.batch_items(conn, bid)}:
             raise HTTPException(404, "That item is not in this batch.")
@@ -1638,7 +1733,8 @@ def themes_view(request: Request, tid: int):
                 topics=repo.topic_map(conn, tid) if ready else None,
                 themes=repo.themes(conn, tid),
                 run=repo.job(conn, tid, "themes"),
-                model=llm.mode(),
+                # The round pathway's themes are the team's alone: no model.
+                model="off" if studies.get(track["dataset_kind"]).rounds else llm.mode(),
             )
     return page(request, name, user=user, track=track, me=me, at="themes", **context)
 
@@ -1674,6 +1770,8 @@ async def themes_edit(request: Request, tid: int, action: str):
             if me["role"] != "lead":
                 raise HTTPException(403, "Only a lead on this track can do that.")
             study = studies.get(track["dataset_kind"])
+            if study.rounds:
+                raise HTTPException(404, "This study's themes are written without the model.")
             given = repo.topic_map(conn, tid)
             repo.start_job(conn, tid, "themes", 0, user.email)
         else:
@@ -1681,6 +1779,295 @@ async def themes_edit(request: Request, tid: int, action: str):
     if action == "propose":
         assist.run(tid, "themes", 0, lambda: assist.themes(study, given), assist.store_themes(tid))
     return go(f"/t/{tid}/themes")
+
+
+# ------------------------------------------------------------ the round pathway
+#
+# Studies with Study.rounds: the round 1 meeting that writes codebook v1, and
+# each later round's code, reconcile and revise (annotate/rounds.py).
+
+
+def round_study(track) -> studies.Study:
+    study = studies.get(track["dataset_kind"])
+    if not study.rounds:
+        raise HTTPException(404, "This study does not work in rounds.")
+    return study
+
+
+def round_card(conn, tid: int, token: str, k: int, role: str) -> dict:
+    item = own_item(conn, tid, token, role)
+    if item["round"] != k:
+        raise HTTPException(404, f"That card is not in round {k}.")
+    return item
+
+
+@app.get("/t/{tid}/meeting")
+def meeting_home(request: Request, tid: int):
+    """Round 1's codebook: the meeting's progress, the codes so far, and the
+    lead's Publish once every card is recorded."""
+    with db.db() as conn:
+        user, track, me = auth.require(conn, request, tid)
+        round_study(track)
+        context: dict = dict(batch=None)
+        if repo.is_open(conn, tid, 4):
+            batch = rounds.meeting(conn, tid)
+            if not batch and me["role"] == "lead":
+                batch = rounds.open_meeting(conn, tid, user.email)
+            cards = rounds.round_items(conn, tid, 1)
+            done = rounds.recorded(conn, batch["id"]) if batch else {}
+            counts = rounds.tick_counts(conn, batch["id"]) if batch else {}
+            tree = repo.version_tree(conn, batch["version_id"]) if batch else []
+            context = dict(
+                batch=batch, cards=cards, done=done, tree=tree, counts=counts,
+                resume=next((c for c in cards if c["id"] not in done), None),
+                shared=repo.team_jots(conn, tid),
+            )
+    return page(request, "meeting_home.html", user=user, track=track, me=me, at="codebook", **context)
+
+
+@app.get("/t/{tid}/meeting/{token}")
+def meeting_card(request: Request, tid: int, token: str):
+    """One round 1 card at the meeting: everyone's jots, the codes so far."""
+    with db.db() as conn:
+        user, track, me = auth.require(conn, request, tid)
+        round_study(track)
+        repo.require_open(conn, tid, 4)
+        batch = rounds.meeting(conn, tid)
+        if not batch:
+            return go(f"/t/{tid}/meeting")
+        item = round_card(conn, tid, token, 1, me["role"])
+        cards = rounds.round_items(conn, tid, 1)
+        done = rounds.recorded(conn, batch["id"])
+        tree = repo.version_tree(conn, batch["version_id"])
+        counts = rounds.tick_counts(conn, batch["id"])
+        jots = rounds.jots_on(conn, tid, item["id"])
+        shared = repo.team_jots(conn, tid)
+    tokens = [c["token"] for c in cards]
+    at = tokens.index(token) if token in tokens else -1
+    deck = {"back": f"/t/{tid}/meeting", "title": "Round 1: codebook", "value": len(done), "max": len(cards)}
+    return page(
+        request, "meeting.html", user=user, track=track, me=me, at="codebook", deck=deck, item=item, batch=batch,
+        tree=tree, counts=counts, jots=jots, shared=shared, ticked=done.get(item["id"]), position=at + 1, total=len(cards),
+        n_codes=sum(len(d["codes"]) for d in tree), recording=batch["status"] == "open" and me["role"] == "lead",
+        back=f"/t/{tid}/meeting/{tokens[at - 1]}" if at > 0 else None,
+        forward=f"/t/{tid}/meeting/{tokens[at + 1]}" if 0 <= at < len(tokens) - 1 else f"/t/{tid}/meeting",
+    )
+
+
+@app.post("/t/{tid}/meeting/{token}")
+async def meeting_save(request: Request, tid: int, token: str):
+    """The lead records what the team agreed on this card; the other actions
+    are reword (a code of the draft) and publish (v1, at the end)."""
+    form = await form_of(request)
+    get = lambda name: str(form.get(name) or "")  # noqa: E731
+    with db.db() as conn:
+        user, track, _ = auth.require(conn, request, tid, lead=True)
+        round_study(track)
+        repo.require_open(conn, tid, 4)
+        if token == "publish":
+            rounds.publish_meeting(conn, tid, user.email)
+            return go(f"/t/{tid}/meeting", ok="Published as codebook v1.")
+        if token == "reword":
+            rounds.reword(conn, tid, get("key"), get("label"), get("definition"))
+            back = get("back")
+            return go(f"/t/{tid}/meeting" + (f"/{back}" if re.fullmatch(r"[A-Za-z0-9_-]{1,40}", back) else ""), ok="Saved. It shows wherever it is ticked.")
+        item = round_card(conn, tid, token, 1, "lead")
+        new = (get("new_name"), get("new_definition")) if get("new_name").strip() else None
+        rounds.meeting_record(conn, tid, item, [str(v) for v in form.getlist("code")], new)
+        if form.get("action") == "add":
+            return go(f"/t/{tid}/meeting/{token}", ok="Code added and ticked.")
+        batch = rounds.meeting(conn, tid)
+        done = rounds.recorded(conn, batch["id"])
+        cards = rounds.round_items(conn, tid, 1)
+        after = [c for c in cards if c["shuffle_key"] > item["shuffle_key"]] + cards
+        following = next((c for c in after if c["id"] not in done), None)
+    if following:
+        return go(f"/t/{tid}/meeting/{following['token']}", ok="Recorded.")
+    return go(f"/t/{tid}/meeting", ok="Every card is recorded. Publish v1 when ready.")
+
+
+@app.get("/t/{tid}/round/{k}")
+def round_view(request: Request, tid: int, k: int):
+    """A round from 2 on: deal, code, close, reconcile and revise start here,
+    under the strip of every round."""
+    with db.db() as conn:
+        user, track, me = auth.require(conn, request, tid)
+        study = round_study(track)
+        if not 2 <= k <= study.rounds:
+            raise HTTPException(404, "No such round.")
+        deck = rounds.round_deck(conn, tid, k)
+        context = dict(
+            k=k, last=k == study.rounds, rdeck=deck, step=rounds.step(conn, tid, k), view=rounds.overview(conn, tid),
+            mine=repo.my_assignments(conn, deck["id"], me["id"]) if deck else [],
+            submitted=repo.has_submitted(conn, deck["id"], me["id"]) if deck else None,
+            coders=repo.batch_coders(conn, deck["id"]) if deck else [],
+            cards=rounds.splits(conn, deck) if deck and deck["status"] == "closed" else [],
+            held=rounds.waiting_flags(conn, tid, k), size=len(rounds.round_items(conn, tid, k)),
+        )
+    return page(request, "round.html", user=user, track=track, me=me, at=f"round{k}", **context)
+
+
+@app.post("/t/{tid}/round/{k}/deal")
+def round_deal(request: Request, tid: int, k: int):
+    with db.db() as conn:
+        user, track, _ = auth.require(conn, request, tid, lead=True)
+        round_study(track)
+        rounds.deal_round(conn, tid, k, user.email)
+    return go(f"/t/{tid}/round/{k}", ok=f"Round {k} dealt.")
+
+
+@app.get("/t/{tid}/round/{k}/reconcile/{token}")
+def reconcile_card(request: Request, tid: int, k: int, token: str):
+    """One card of a closed round that was not coded alike: everyone's jots,
+    what they ticked, and the codes to settle."""
+    with db.db() as conn:
+        user, track, me = auth.require(conn, request, tid)
+        round_study(track)
+        deck = rounds.round_deck(conn, tid, k)
+        if not deck or deck["status"] != "closed":
+            raise HTTPException(403, "This opens when the lead closes the round.")
+        cards = rounds.splits(conn, deck)
+        card = next((c for c in cards if c["item"]["token"] == token), None)
+        if not card:
+            raise HTTPException(404, "That card was coded alike.")
+        item = card["item"]
+        tree = repo.version_tree(conn, deck["version_id"])
+        jots = rounds.jots_on(conn, tid, item["id"])
+    tokens = [c["item"]["token"] for c in cards]
+    at = tokens.index(token)
+    labels = {f"{d['key']}/{c['key']}": c["label"] for d in tree for c in d["codes"]}
+    deck_bar = {"back": f"/t/{tid}/round/{k}", "title": f"Round {k} · reconcile", "value": sum(1 for c in cards if c["consensus"] is not None), "max": len(cards)}
+    return page(
+        request, "reconcile.html", user=user, track=track, me=me, at=f"round{k}", deck=deck_bar, item=item, card=card, k=k,
+        labels=labels, jots=jots, coders=sorted(card["by_coder"]), recording=me["role"] == "lead",
+        back=f"/t/{tid}/round/{k}/reconcile/{tokens[at - 1]}" if at else None,
+        forward=f"/t/{tid}/round/{k}/reconcile/{tokens[at + 1]}" if at + 1 < len(tokens) else f"/t/{tid}/round/{k}",
+    )
+
+
+@app.post("/t/{tid}/round/{k}/reconcile/{token}")
+async def reconcile_save(request: Request, tid: int, k: int, token: str):
+    form = await form_of(request)
+    with db.db() as conn:
+        _, track, _ = auth.require(conn, request, tid, lead=True)
+        round_study(track)
+        deck = rounds.round_deck(conn, tid, k)
+        if not deck:
+            raise HTTPException(404, "No such round.")
+        item = round_card(conn, tid, token, k, "lead")
+        cards = rounds.splits(conn, deck)
+        card = next((c for c in cards if c["item"]["id"] == item["id"]), None)
+        if not card:
+            raise repo.Refused("That card was coded alike; there is nothing to settle.")
+        missing = [c for c in card["split"] if form.get("split-" + c) not in ("on", "off")]
+        if missing:
+            raise repo.Refused("Say On or Off for every code they split on.")
+        on = {c for c in card["split"] if form.get("split-" + c) == "on"}
+        rounds.reconcile(conn, deck, item["id"], on, str(form.get("why") or ""))
+        cards = rounds.splits(conn, deck)
+        after = [c for c in cards if c["item"]["shuffle_key"] > item["shuffle_key"]] + cards
+        following = next((c for c in after if c["consensus"] is None), None)
+    if following:
+        return go(f"/t/{tid}/round/{k}/reconcile/{following['item']['token']}", ok="Settled.")
+    return go(f"/t/{tid}/round/{k}", ok="Every split card is settled.")
+
+
+@app.get("/t/{tid}/round/{k}/revise")
+def revise_view(request: Request, tid: int, k: int):
+    """The forward-only revision after round k: add, rename or reword, merge,
+    drop, then publish the next version."""
+    with db.db() as conn:
+        user, track, me = auth.require(conn, request, tid)
+        study = round_study(track)
+        if not 2 <= k <= study.rounds:
+            raise HTTPException(404, "No such round.")
+        if rounds.step(conn, tid, k) not in ("revise", "done"):
+            return go(f"/t/{tid}/round/{k}", error="Revising starts when every split card is settled.")
+        draft = repo.draft(conn, tid)
+        if not draft and me["role"] == "lead" and rounds.step(conn, tid, k) == "revise":
+            draft = rounds.revision_draft(conn, tid, k, user.email)
+        shown = draft or repo.latest_published(conn, tid)
+        tree = repo.version_tree(conn, shown["id"])
+        changed = rounds.changes(conn, tid, shown["id"])
+        agreed = rounds.agreed(conn, tid)
+        carrying: dict[str, int] = {}
+        for codes, _, _ in agreed["items"].values():
+            for _, key in codes:
+                carrying[key] = carrying.get(key, 0) + 1
+        context = dict(
+            k=k, last=k == study.rounds, draft=draft, shown=shown, tree=tree, changed=changed,
+            by_key={c["key"]: [x["change"] for x in changed if x["key"] == c["key"]] for d in tree for c in d["codes"]},
+            gone=[x for x in changed if x["change"] in ("merged", "dropped")],
+            carrying=carrying, since=rounds.since(conn, tid), coded=len(agreed["items"]),
+        )
+    return page(request, "revise.html", user=user, track=track, me=me, at=f"round{k}", **context)
+
+
+@app.post("/t/{tid}/round/{k}/revise/{action}")
+async def revise_edit(request: Request, tid: int, k: int, action: str):
+    form = await form_of(request)
+    get = lambda name: str(form.get(name) or "")  # noqa: E731
+    with db.db() as conn:
+        user, track, _ = auth.require(conn, request, tid, lead=True)
+        study = round_study(track)
+        if rounds.step(conn, tid, k) != "revise":
+            raise repo.Refused("This revision is not open.")
+        rounds.revision_draft(conn, tid, k, user.email)
+        if action == "add":
+            if k == study.rounds:
+                raise repo.Refused("After the last round a new code would be on no answer.")
+            rounds.add(conn, tid, get("label"), get("definition"))
+            said = "Added. It applies from the next round."
+        elif action == "edit":
+            rounds.reword(conn, tid, get("key"), get("label"), get("definition"))
+            said = "Saved. It shows on every answer carrying it."
+        elif action == "merge":
+            rounds.merge(conn, tid, get("from"), get("into"))
+            said = "Merged."
+        elif action == "drop":
+            rounds.drop(conn, tid, get("key"))
+            said = "Dropped."
+        elif action == "discard":
+            repo.discard_draft(conn, tid)
+            said = "Changes discarded."
+        elif action == "publish":
+            rounds.publish_revision(conn, tid, k, user.email)
+            version = repo.latest_published(conn, tid)
+            return go(f"/t/{tid}/round/{k}", ok=("Published the final codebook" if k == study.rounds else "Published") + f", v{version['n']}.")
+        else:
+            raise HTTPException(404, "Unknown revision action.")
+    return go(f"/t/{tid}/round/{k}/revise", ok=said)
+
+
+# ---------------------------------------------------------------------- quotes
+
+
+@app.post("/t/{tid}/quote/{token}")
+async def quote_toggle(request: Request, tid: int, token: str):
+    """Mark a card, or a passage on it, to find again. With a passage it is
+    saved (or taken off, if it was saved already); with none, the card is
+    marked, or every mark on it taken off. The person's own, never shown to anyone else."""
+    form = await form_of(request)
+    with db.db() as conn:
+        _, track, me = auth.require(conn, request, tid)
+        auth.on_team(me)
+        item = own_item(conn, tid, token, me["role"])
+        repo.toggle_quote(conn, tid, me["id"], item["id"], str(form.get("passage") or ""))
+        mine = [q["passage"] for q in repo.my_quotes(conn, me["id"], item["id"])]
+    if "application/json" in request.headers.get("accept", ""):
+        return JSONResponse({"on": bool(mine), "quotes": mine})
+    # Without script: back to the card's page, if that is where it came from.
+    back = urlsplit(request.headers.get("referer", "")).path
+    prefix = f"{config.ROOT_PATH}/t/{tid}/"
+    return go(back[len(config.ROOT_PATH):] if back.startswith(prefix) else f"/t/{tid}/quotes")
+
+
+@app.get("/t/{tid}/quotes")
+def quotes_view(request: Request, tid: int):
+    with db.db() as conn:
+        user, track, me = auth.require(conn, request, tid)
+        rows = repo.quotes_of(conn, tid, me["id"]) if me["id"] else []
+    return page(request, "quotes.html", user=user, track=track, me=me, at="quotes", rows=rows)
 
 
 # ----------------------------------------------------------- roster and export
@@ -1714,7 +2101,8 @@ async def roster_edit(request: Request, tid: int):
 def export_view(request: Request, tid: int):
     with db.db() as conn:
         user, track, me = auth.require(conn, request, tid, lead=True)
-    return page(request, "export.html", user=user, track=track, me=me, files=export.FILES, at="export")
+        names = export.files(conn, track["dataset_id"])
+    return page(request, "export.html", user=user, track=track, me=me, files=names, at="export")
 
 
 @app.get("/t/{tid}/export.zip")

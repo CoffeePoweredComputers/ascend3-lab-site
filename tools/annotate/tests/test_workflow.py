@@ -161,6 +161,11 @@ def test_questions_asked_before_they_could_be_edited_come_through_untouched(clie
     post(client, f"/t/{study}/memos", CODER1, kind="rq", body="What ethical tensions do students articulate having?")
     post(client, f"/t/{study}/memos", CODER1, kind="rq", body="What general concerns do students express?")
     conn = db.connect()
+    conn.execute("DROP TABLE quote")  # and everything added after question_edit
+    conn.execute("DROP TABLE code_change")
+    conn.execute("DROP INDEX item_round")
+    conn.execute("ALTER TABLE item DROP COLUMN round")
+    conn.execute("ALTER TABLE assignment DROP COLUMN why")
     conn.execute("DROP TABLE question_edit")
     conn.execute("ALTER TABLE memo DROP COLUMN part")
     conn.execute("ALTER TABLE item DROP COLUMN n_pages")

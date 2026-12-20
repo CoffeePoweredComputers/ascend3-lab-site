@@ -10,8 +10,9 @@
   {% set side_by_side = mode == 'read' and study.jot_parts %}
   <form method="post" class="deck {{ 'deck--sources' if side_by_side else ('deck--photo' if study.has_image) }}">
     {% if mode == 'clean' %}<input type="hidden" name="mode" value="clean">{% endif %}
-    <section class="deck__card submission">
-      {% call parts.card_head(item, back, forward, nav=mode != 'resolve') %}
+    <section class="deck__card submission" {% if mode == 'read' %}data-quote-area{% endif %}>
+      {{ parts.prayer_flags() }}
+      {% call parts.card_head(item, back, forward, 'Forward' if study.rounds else 'Next', nav=mode != 'resolve') %}
         {% if mode == 'clean' %}<span class="badge badge--warn">needs cleaning</span>{% endif %}
         {% if mode == 'resolve' %}<span class="badge badge--warn">{{ 'with the lead' if item.status == 'pii_hold' else item.status }}</span>{% endif %}
       {% endcall %}
@@ -39,6 +40,7 @@
         {{ parts.picture(item) }}
       {% endif %}
       {% if not study.has_image and not side_by_side %}{{ parts.texts(item) }}{% endif %}
+      {% if mode == 'read' %}{{ parts.quote_mark() }}{% endif %}
     </section>
 
     <section class="deck__play">
@@ -63,7 +65,7 @@
             <textarea name="jot" rows="3" {% if study.jot_required and mode == 'read' %}required{% endif %}>{{ jot }}</textarea>
           </label>
         {% endif %}
-        <button name="action" value="next" class="big big--go" data-key="Enter"><kbd>Enter</kbd><b>{{ 'Save and next' if study.jot_parts else 'Next card' }}</b><small>{{ 'every source needs a jot' if study.jot_parts and study.jot_required and not frozen else 'Ctrl+Enter from the box' }}</small></button>
+        <button name="action" value="next" class="big big--go" data-key="Enter"><kbd>Enter</kbd><b>{{ 'Save and next' if study.jot_parts else 'Save and forward' if study.rounds else 'Next card' }}</b><small>{{ 'every source needs a jot' if study.jot_parts and study.jot_required and not frozen else 'Ctrl+Enter from the box' }}</small></button>
       {% else %}
         <button name="action" value="clear" class="big big--go" data-key="k"><kbd>K</kbd><b>Keep</b><small>{{ 'readable, on task, nothing identifying left' if study.has_image else 'it belongs in the data' }}</small></button>
       {% endif %}

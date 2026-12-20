@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from fastapi import HTTPException, Request
 
-from annotate import config
+from annotate import config, studies
 
 DEV_COOKIE = "annotate_dev"
 
@@ -72,6 +72,12 @@ def require(conn: sqlite3.Connection, request: Request, track_id: int, lead: boo
         raise HTTPException(403, "Only a lead on this track can do that.")
     if user.uid and me["id"] and not me["uid"]:
         conn.execute("UPDATE roster SET uid = ? WHERE id = ?", (user.uid, me["id"]))
+    if studies.get(track["dataset_kind"]).rounds:
+        # A round study locked before it had rounds is dealt on its first
+        # visit, before any card is shown (rounds.deal does nothing twice).
+        from annotate import rounds
+
+        rounds.deal(conn, track_id)
     return user, track, me
 
 

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Quotes · Annotation bench{% endblock %}
+{% block main %}
+  <h1>Quotes</h1>
+  <p class="said">Cards and passages you marked with <kbd>'</kbd> Quote. Only you see these.</p>
+  {% if not me.id %}
+    <p class="said">You are not on this study's team, so you have none.</p>
+  {% endif %}
+  <ul class="quotes">
+    {% for q in rows %}
+      <li>
+        <a class="id" href="{{ root }}/t/{{ track.id }}/items/{{ q.token }}">{{ q.token[:6] }}</a>
+        {% if q.passage %}<blockquote>{{ q.passage }}</blockquote>
+        {% else %}<p><span class="pill">whole card</span> {{ q.card | truncate(160) }}</p>{% endif %}
+        <span class="quotes__when">{{ q.created_at[:10] }}</span>
+      </li>
+    {% else %}
+      {% if me.id %}<li>None yet.</li>{% endif %}
+    {% endfor %}
+  </ul>
+{% endblock %}

@@ -38,8 +38,15 @@ def test_the_migration_applies_to_an_existing_database(data_dir):
         conn.execute("INSERT INTO dataset (slug, title) VALUES ('older', 'Older study')")
     conn = db.connect()
     try:
-        conn.execute(f"PRAGMA user_version = {len(db.MIGRATIONS) - 1}")
+        # Back to just before the series migration (later ones undone too).
+        series = next(i for i, m in enumerate(db.MIGRATIONS) if "ADD COLUMN series" in m)
+        conn.execute(f"PRAGMA user_version = {series}")
         conn.execute("ALTER TABLE dataset DROP COLUMN series")
+        conn.execute("DROP TABLE quote")
+        conn.execute("DROP TABLE code_change")
+        conn.execute("DROP INDEX item_round")
+        conn.execute("ALTER TABLE item DROP COLUMN round")
+        conn.execute("ALTER TABLE assignment DROP COLUMN why")
         db._migrate(conn)
         assert conn.execute("PRAGMA user_version").fetchone()[0] == len(db.MIGRATIONS)
         assert conn.execute("SELECT series FROM dataset WHERE slug = 'older'").fetchone()["series"] == ""

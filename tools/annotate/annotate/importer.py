@@ -95,6 +95,9 @@ def add_item(
         stored = {r["part"]: r["text"] for r in conn.execute("SELECT part, text FROM item_text WHERE item_id = ?", (existing["id"],))}
         return "kept" if existing["sha256"] == digest and stored == texts else "changed"
 
+    if study.rounds and conn.execute("SELECT 1 FROM item WHERE track_id = ? AND round > 0 LIMIT 1", (track_id,)).fetchone():
+        # The rounds were cut when the team was locked, once.
+        raise ValueError("This study's rounds have been dealt, so no new item can join it.")
     token = repo.new_token()
     relative = None
     if photo:

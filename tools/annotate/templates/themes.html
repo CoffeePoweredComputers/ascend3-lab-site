@@ -16,6 +16,7 @@
           <tr>
             <td>
               <a href="{{ base }}/code/{{ c.dimension }}/{{ c.key }}">{{ c.label }}</a>{% if study.parts | length > 1 %} <span class="badge badge--warn">{{ c.part }}</span>{% endif %}
+              {% if c.since and c.since > 1 %} <span class="since" title="Added after round {{ c.since - 1 }}: applied only from round {{ c.since }} on">since Round {{ c.since }}</span>{% endif %}
               {% if c.examples %}<br><small class="muted">{{ c.examples[0] | truncate(140) }}</small>{% endif %}
             </td>
             <td>{{ c.n }}</td>

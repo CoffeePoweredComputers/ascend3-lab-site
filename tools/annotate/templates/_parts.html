@@ -364,4 +364,65 @@
   </dl>
 {% endmacro %}
 
+{# A quoted card: a string of five prayer flags (blue, white, red, green,
+   yellow, twice over) pinned to its top edge at the right corner. Only the viewer's own Quote;
+   deck.js shows and hides it as the mark is saved. #}
+{% macro prayer_flags() %}
+  {% if quote_item %}
+    <svg class="prayer" data-quote-flags viewBox="0 0 166 28" role="img" aria-label="You quoted this card" {% if not my_quotes %}hidden{% endif %}><title>You quoted this card</title><path class="pf pf--blue" d="M9.5 1.8L21.5 3.9L22.2 16.9Q16.2 17 10.2 14.8Z"/><path class="pf pf--white" d="M24.5 4.3L36.5 6L37.5 19Q31.5 19.4 25.5 17.3Z"/><path class="pf pf--red" d="M39.5 6.3L51.5 7.5L52 20.5Q46 21.1 40 19.3Z"/><path class="pf pf--green" d="M54.5 7.7L66.5 8.4L67.7 21.4Q61.7 22.3 55.7 20.7Z"/><path class="pf pf--yellow" d="M69.5 8.5L81.5 8.7L82.3 21.7Q76.3 22.8 70.3 21.5Z"/><path class="pf pf--blue" d="M84.5 8.7L96.5 8.5L97.2 21.5Q91.2 22.8 85.2 21.7Z"/><path class="pf pf--white" d="M99.5 8.4L111.5 7.7L112.5 20.7Q106.5 22.3 100.5 21.4Z"/><path class="pf pf--red" d="M114.5 7.5L126.5 6.3L127 19.3Q121 21.1 115 20.5Z"/><path class="pf pf--green" d="M129.5 6L141.5 4.3L142.7 17.3Q136.7 19.4 130.7 19Z"/><path class="pf pf--yellow" d="M144.5 3.9L156.5 1.8L157.3 14.8Q151.3 17 145.3 16.9Z"/><path class="pf-string" d="M1.5 5L3 0.5Q83 17 163 0.5L164.5 5"/><circle class="pf-knot" cx="3" cy="0.5" r="1.5"/><circle class="pf-knot" cx="163" cy="0.5" r="1.5"/></svg>
+  {% endif %}
+{% endmacro %}
+
+{# The reader's own mark on the card on screen (Quote): a button with its
+   key, and the passages saved, under the card. With text selected in the
+   card it saves that passage (deck.js); with nothing selected it marks the
+   card, or takes every mark off a marked one. Nobody else sees these. #}
+{% macro quote_mark() %}
+  {% if quote_item %}
+    <div class="quote">
+      <button type="submit" form="quote-form" class="quote__btn{{ ' is-on' if my_quotes }}" data-key="'" data-quote aria-pressed="{{ 'true' if my_quotes else 'false' }}"
+              title="Select a passage first to save only that. With nothing selected it marks the card, or takes your marks off.">
+        <svg class="quote__icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.75h8v12.5l-4-3-4 3z"></path></svg>
+        <kbd>'</kbd><span data-quote-word>{{ 'Quoted' if my_quotes else 'Quote' }}</span>
+      </button>
+      <div class="quote__mine" data-quote-mine {% if not my_quotes %}hidden{% endif %}>
+        <p class="quote__head">Your quotes</p>
+        <ul class="quote__list" data-quote-list>
+          {% for q in my_quotes %}<li>{{ q.passage or 'The whole card' }}</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{# Everyone's jots on round 1's cards, side by side, folded. #}
+{% macro jots_table(shared) %}
+  <details class="fold rp-fold">
+    <summary>All jots side by side · {{ shared['items'] | length }} answers</summary>
+    <div class="scroll">
+      <table class="jots">
+        <thead><tr><th>Their answer</th>{% for p in shared.people %}<th>{{ p.coder_code }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for i in shared['items'] %}
+            {% set answer = (i.texts | selectattr('part', 'in', study.main_parts or study.parts) | map(attribute='text') | join(' ')) %}
+            <tr>
+              <td>{{ answer | truncate(220) }}</td>
+              {% for p in shared.people %}<td>{{ shared.jots.get((i.id, p.id)) or '' }}</td>{% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+{% endmacro %}
+
+{# Inside a round: code, reconcile, revise, with the one under way marked. #}
+{% macro round_steps(step) %}
+  {% set order = ['code', 'reconcile', 'revise'] %}
+  {% set here = order.index(step) if step in order else 3 %}
+  <ol class="rsteps" aria-label="Steps of this round">
+    {% for s in order %}<li class="{{ 'is-done' if loop.index0 < here else 'is-here' if loop.index0 == here }}">{{ s | capitalize }}</li>{% endfor %}
+  </ol>
+{% endmacro %}
+
 {% macro stat(value) %}{% if value is none %}<span class="muted">undefined</span>{% else %}{{ '%.2f' | format(value) }}{% endif %}{% endmacro %}

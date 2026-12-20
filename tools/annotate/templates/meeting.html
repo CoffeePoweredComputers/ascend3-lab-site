@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}Round 1: codebook · {{ item.token[:6] }}{% endblock %}
+{% block main %}
+  {# One round 1 card at the meeting, on one shared screen. The lead records
+     what the team agrees; everyone else sees the same page. #}
+  <div class="deck">
+    <section class="deck__card" data-quote-area>
+      {{ parts.prayer_flags() }}
+      {% call parts.card_head(item, back, forward, 'Forward', note='card ' ~ position ~ ' of ' ~ total ~ ' · ' ~ n_codes ~ ' code' ~ ('' if n_codes == 1 else 's') ~ ' so far') %}
+        {% if ticked is none %}<span class="pill pill--todo">not recorded</span>{% else %}<span class="pill pill--ok">recorded</span>{% endif %}
+      {% endcall %}
+      {{ parts.show(item, meta=false) }}
+      {{ parts.quote_mark() }}
+      <div class="jotted">
+        {% for who, text in jots %}<p class="said"><b>{{ who }} jotted</b> <span class="pre">{{ text }}</span></p>
+        {% else %}<p class="said">Nobody jotted on this card.</p>{% endfor %}
+      </div>
+      {{ parts.jots_table(shared) }}
+    </section>
+
+    <section class="deck__play">
+      <form method="post" class="meeting">
+        <fieldset class="dimension">
+          <legend>Codes so far <small class="legend-note">tick all that apply</small></legend>
+          {% set codes = tree[0].codes if tree else [] %}
+          {% if codes %}
+            <ul class="ticks">
+              {% for c in codes %}
+                {% set key = '1234567890'[loop.index0] if loop.index0 < 10 else '' %}
+                <li>
+                  <label class="tick">
+                    <input type="checkbox" name="code" value="{{ c.key }}" {% if ticked and tree[0].key ~ '/' ~ c.key in ticked %}checked{% endif %}
+                           {% if not recording %}disabled{% endif %} {% if key %}data-key="{{ key }}"{% endif %}>
+                    <span class="tick__name">{% if key %}<kbd>{{ key }}</kbd>{% endif %}{{ c.label }}</span>
+                    <span class="tick__def">{{ c.definition }} · {{ counts.get(c.id, 0) }} card{{ '' if counts.get(c.id, 0) == 1 else 's' }}</span>
+                  </label>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="said">No codes yet. Make the first one below.</p>
+          {% endif %}
+        </fieldset>
+        {% if recording %}
+          <fieldset class="addcode">
+            <legend>Add a code <small class="legend-note">this card is its example</small></legend>
+            <label data-key="a"><kbd>A</kbd> Name <input name="new_name" maxlength="80" data-needs="new_definition" autocomplete="off"></label>
+            <label>Definition <textarea name="new_definition" rows="2"></textarea></label>
+            <button name="action" value="add" class="quiet">Add and tick</button>
+          </fieldset>
+          <button class="big big--go" data-key="Enter"><kbd>Enter</kbd><b>Record and forward</b><small>nothing ticked records none of these</small></button>
+        {% elif batch.status == 'open' %}
+          <p class="said">The lead records each card. This page shows what is saved; reload to follow.</p>
+        {% else %}
+          <p class="said">Published as codebook v{{ batch.version_n }}.</p>
+        {% endif %}
+      </form>
+      {% if recording and codes %}
+        <details class="fold rp-fold">
+          <summary>Rename or reword a code</summary>
+          <p class="said">The same code: the new wording shows on every card it is ticked on.</p>
+          {% for c in codes %}
+            <form method="post" action="{{ root }}/t/{{ track.id }}/meeting/reword" class="reword">
+              <input type="hidden" name="key" value="{{ c.key }}"><input type="hidden" name="back" value="{{ item.token }}">
+              <label>Name <input name="label" maxlength="80" value="{{ c.label }}" required></label>
+              <label>Definition <textarea name="definition" rows="2" required>{{ c.definition }}</textarea></label>
+              <button class="quiet">Save {{ c.label }}</button>
+            </form>
+          {% endfor %}
+        </details>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}
