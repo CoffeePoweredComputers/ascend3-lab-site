@@ -2,7 +2,7 @@
 /**
  * /purplex — Purplex, the lab's programming-practice platform.
  *
- * A short intro with an overview video beside it, a link out to purplex.org, a demo
+ * A heading, then an overview video (left) beside a short intro (right), a link out to purplex.org, a demo
  * picker and funders. The video (public/assets/purplex/) is the lab's pitch video: 38 s,
  * captions in purplex-overview.en.vtt, loaded only when played.
  *
@@ -60,32 +60,11 @@ const NAV_ROUTES = [
 
   <section id="about" class="section">
     <div class="container max-w-6xl">
-      <div class="grid gap-8 lg:gap-12 lg:grid-cols-2 lg:items-center">
-        <div>
-          <p class="font-mono text-sm text-primary mb-2">&gt; purplex</p>
-          <h1 class="font-heading text-3xl lg:text-4xl font-bold text-text mb-5">Purplex</h1>
-          <p class="text-lg text-text leading-relaxed max-w-2xl">
-            Purplex is the ASCEND Lab's platform for programming practice. It runs Explain in
-            Plain Language (EiPL), Debug-fix, Prompt, Probeable and Refute problems, plus
-            multiple choice.
-          </p>
-          <p class="mt-4 text-text leading-relaxed max-w-2xl">
-            Code runs in a sandbox, in Python, Java or C, and AI grades the plain-language
-            explanations. Problems can be embedded in other sites and tools; the demos below are
-            embedded that way.
-          </p>
-          <div class="mt-6">
-            <a
-              href={PURPLEX_ORIGIN}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white dark:text-slate-900 rounded-lg font-medium text-sm hover:bg-primary/90 no-underline transition-colors"
-            >
-              Visit purplex.org <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </div>
+      <p class="font-mono text-sm text-primary mb-2">&gt; purplex</p>
+      <h1 class="font-heading text-3xl lg:text-4xl font-bold text-text mb-6">Purplex</h1>
 
+      <!-- Under the heading: video on the left, description on the right, tops level. -->
+      <div class="grid gap-8 lg:gap-12 lg:grid-cols-2 lg:items-start">
         <!-- Overview video: not autoplayed and not fetched until the visitor presses play
              (preload="none"), with English captions. Narration is an AI voice. -->
         <figure class="m-0">
@@ -112,6 +91,29 @@ const NAV_ROUTES = [
             made with Eleven Music, both generated with ElevenLabs (elevenlabs.io).
           </figcaption>
         </figure>
+
+        <div>
+          <p class="text-lg text-text leading-relaxed max-w-2xl">
+            Purplex is the ASCEND Lab's platform for programming practice. It runs Explain in
+            Plain Language (EiPL), Debug-fix, Prompt, Probeable and Refute problems, plus
+            multiple choice.
+          </p>
+          <p class="mt-4 text-text leading-relaxed max-w-2xl">
+            Code runs in a sandbox, in Python, Java or C, and AI grades the plain-language
+            explanations. Problems can be embedded in other sites and tools; the demos below are
+            embedded that way.
+          </p>
+          <div class="mt-6">
+            <a
+              href={PURPLEX_ORIGIN}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white dark:text-slate-900 rounded-lg font-medium text-sm hover:bg-primary/90 no-underline transition-colors"
+            >
+              Visit purplex.org <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   </section>
