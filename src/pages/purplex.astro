@@ -2,7 +2,9 @@
 /**
  * /purplex — Purplex, the lab's programming-practice platform.
  *
- * A short intro, a link out to purplex.org, a demo picker and funders.
+ * A short intro with an overview video beside it, a link out to purplex.org, a demo
+ * picker and funders. The video (public/assets/purplex/) is the lab's pitch video: 38 s,
+ * captions in purplex-overview.en.vtt, loaded only when played.
  *
  * Demo picker: two radio groups styled as the site's chips (problem type,
  * language) and one button. Not every type has every language (Java and C
@@ -57,28 +59,59 @@ const NAV_ROUTES = [
   <Navigation slot="nav" links={SECTIONS} logoHref="/" routeLinks={NAV_ROUTES} />
 
   <section id="about" class="section">
-    <div class="container max-w-4xl">
-      <p class="font-mono text-sm text-primary mb-2">&gt; purplex</p>
-      <h1 class="font-heading text-3xl lg:text-4xl font-bold text-text mb-5">Purplex</h1>
-      <p class="text-lg text-text leading-relaxed max-w-2xl">
-        Purplex is the ASCEND Lab's platform for programming practice. It runs Explain in
-        Plain Language (EiPL), Debug-fix, Prompt, Probeable and Refute problems, plus
-        multiple choice.
-      </p>
-      <p class="mt-4 text-text leading-relaxed max-w-2xl">
-        Code runs in a sandbox, in Python, Java or C, and AI grades the plain-language
-        explanations. Problems can be embedded in other sites and tools; the demos below are
-        embedded that way.
-      </p>
-      <div class="mt-6">
-        <a
-          href={PURPLEX_ORIGIN}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white dark:text-slate-900 rounded-lg font-medium text-sm hover:bg-primary/90 no-underline transition-colors"
-        >
-          Visit purplex.org <span aria-hidden="true">↗</span>
-        </a>
+    <div class="container max-w-6xl">
+      <div class="grid gap-8 lg:gap-12 lg:grid-cols-2 lg:items-center">
+        <div>
+          <p class="font-mono text-sm text-primary mb-2">&gt; purplex</p>
+          <h1 class="font-heading text-3xl lg:text-4xl font-bold text-text mb-5">Purplex</h1>
+          <p class="text-lg text-text leading-relaxed max-w-2xl">
+            Purplex is the ASCEND Lab's platform for programming practice. It runs Explain in
+            Plain Language (EiPL), Debug-fix, Prompt, Probeable and Refute problems, plus
+            multiple choice.
+          </p>
+          <p class="mt-4 text-text leading-relaxed max-w-2xl">
+            Code runs in a sandbox, in Python, Java or C, and AI grades the plain-language
+            explanations. Problems can be embedded in other sites and tools; the demos below are
+            embedded that way.
+          </p>
+          <div class="mt-6">
+            <a
+              href={PURPLEX_ORIGIN}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white dark:text-slate-900 rounded-lg font-medium text-sm hover:bg-primary/90 no-underline transition-colors"
+            >
+              Visit purplex.org <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Overview video: not autoplayed and not fetched until the visitor presses play
+             (preload="none"), with English captions. Narration is an AI voice. -->
+        <figure class="m-0">
+          <video
+            class="block w-full aspect-video rounded-lg border border-border bg-slate-900"
+            controls
+            playsinline
+            preload="none"
+            poster="/assets/purplex/purplex-overview-poster.jpg"
+            aria-label="Purplex overview video, 38 seconds, with narration and captions"
+          >
+            <source src="/assets/purplex/purplex-overview.mp4" type="video/mp4" />
+            <track
+              kind="captions"
+              src="/assets/purplex/purplex-overview.en.vtt"
+              srclang="en"
+              label="English"
+              default
+            />
+            <a href="/assets/purplex/purplex-overview.mp4">Download the Purplex overview video (MP4)</a>
+          </video>
+          <figcaption class="mt-3 text-sm text-text">
+            A 38-second overview of Purplex. The narration is an AI voice generated with
+            ElevenLabs (elevenlabs.io).
+          </figcaption>
+        </figure>
       </div>
     </div>
   </section>
