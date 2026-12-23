@@ -16,9 +16,14 @@
       "description": "Write a prompt describing a function from examples of its behavior. An AI writes the code from your prompt, and that code is tested."
     },
     {
-      "key": "Probeable",
-      "name": "Probeable",
+      "key": "Probeable Code",
+      "name": "Probeable Code",
       "description": "Try inputs on a mystery function to work out what it does, then write it yourself."
+    },
+    {
+      "key": "Probeable Spec",
+      "name": "Probeable Spec",
+      "description": "Try inputs on a mystery function to work out what it does, then explain it in plain English. An AI turns your explanation into code, which is then tested."
     },
     {
       "key": "Refute",
@@ -45,7 +50,13 @@
     { "id": "ascend-prompt-python", "type": "Prompt", "language": "Python", "title": "Write the prompt (Python)" },
     { "id": "ascend-prompt-java", "type": "Prompt", "language": "Java", "title": "Write the prompt (Java)" },
     { "id": "ascend-prompt-c", "type": "Prompt", "language": "C", "title": "Write the prompt (C)" },
-    { "id": "ascend-probeable-python", "type": "Probeable", "language": "Python", "title": "Probe, then code (Python)" },
-    { "id": "ascend-refute-python", "type": "Refute", "language": "Python", "title": "Refute the claim (Python)" }
+    { "id": "ascend-probeable-python", "type": "Probeable Code", "language": "Python", "title": "Probe, then code (Python)" },
+    { "id": "ascend-probeable-java", "type": "Probeable Code", "language": "Java", "title": "Probe, then code (Java)" },
+    { "id": "ascend-probeable-c", "type": "Probeable Code", "language": "C", "title": "Probe, then code (C)" },
+    { "id": "ascend-probeable-spec-java", "type": "Probeable Spec", "language": "Java", "title": "Probe, then explain (Java)" },
+    { "id": "ascend-probeable-spec-c", "type": "Probeable Spec", "language": "C", "title": "Probe, then explain (C)" },
+    { "id": "ascend-refute-python", "type": "Refute", "language": "Python", "title": "Refute the claim (Python)" },
+    { "id": "ascend-refute-java", "type": "Refute", "language": "Java", "title": "Refute the claim (Java)" },
+    { "id": "ascend-refute-c", "type": "Refute", "language": "C", "title": "Refute the claim (C)" }
   ]
 }
