@@ -7,9 +7,9 @@
  * captions in purplex-overview.en.vtt, loaded only when played.
  *
  * Demo picker: two radio groups styled as the site's chips (problem type,
- * language) and one button. Not every type has every language (Java and C
- * exist only for Debug-fix), so languages without a demo for the chosen type
- * are disabled and the selection moves to one that has a demo. The button
+ * language) and one button. Every type has every language today; a language
+ * without a demo for the chosen type would be disabled and the selection
+ * moved to one that has a demo. The button
  * shows the chosen problem's Purplex embed full content width in one panel
  * under the picker. The iframe is created only when the button is pressed,
  * so this page makes no requests to purplex.org on load. Types, languages and
@@ -38,6 +38,8 @@ const { types, languages, interfaceLanguages, demos } = data;
 const initialType = types[0].key;
 const hasDemo = (type: string, lang: string) =>
   demos.some((d) => d.type === type && d.language === lang);
+// Type keys may contain spaces ("Probeable Code"); element ids may not.
+const typeInputId = (key: string) => `demo-type-${key.replace(/\s+/g, '-')}`;
 const initialLang = languages.find((l) => hasDemo(initialType, l)) ?? languages[0];
 
 const SECTIONS = [
@@ -142,12 +144,12 @@ const NAV_ROUTES = [
                 <input
                   type="radio"
                   name="demo-type"
-                  id={`demo-type-${t.key}`}
+                  id={typeInputId(t.key)}
                   value={t.key}
                   checked={t.key === initialType}
                   class="sr-only"
                 />
-                <label for={`demo-type-${t.key}`}>
+                <label for={typeInputId(t.key)}>
                   <span class="demo-chip__check" aria-hidden="true">✓</span>{t.key}
                 </label>
               </span>
