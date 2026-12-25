@@ -21,20 +21,28 @@
 
     <section class="deck__play">
       <form method="post" class="meeting">
-        <fieldset class="dimension">
-          <legend>Codes so far <small class="legend-note">tick all that apply</small></legend>
+        {# One line per code. deck.js folds the definitions: one shows on a
+           ticked code, on a row opened by its arrow, or on all of them. Without
+           script every definition shows. #}
+        <fieldset class="dimension codes" data-defs>
+          <legend>Codes so far <small class="legend-note">tick all that apply</small>
+            <button type="button" class="link codes__all" data-defs-all>Show all definitions</button></legend>
           {% set codes = tree[0].codes if tree else [] %}
           {% if codes %}
-            <ul class="ticks">
+            <ul class="rows">
               {% for c in codes %}
-                {% set key = '1234567890'[loop.index0] if loop.index0 < 10 else '' %}
+                {% set n = counts.get(c.id, 0) %}
                 <li>
-                  <label class="tick">
-                    <input type="checkbox" name="code" value="{{ c.key }}" {% if ticked and tree[0].key ~ '/' ~ c.key in ticked %}checked{% endif %}
-                           {% if not recording %}disabled{% endif %} {% if key %}data-key="{{ key }}"{% endif %}>
-                    <span class="tick__name">{% if key %}<kbd>{{ key }}</kbd>{% endif %}{{ c.label }}</span>
-                    <span class="tick__def">{{ c.definition }} · {{ counts.get(c.id, 0) }} card{{ '' if counts.get(c.id, 0) == 1 else 's' }}</span>
-                  </label>
+                  <div class="row">
+                    <label>
+                      <input type="checkbox" name="code" value="{{ c.key }}" {% if ticked and tree[0].key ~ '/' ~ c.key in ticked %}checked{% endif %}
+                             {% if not recording %}disabled{% endif %}>
+                      <span class="row__name">{{ c.label }}</span>
+                    </label>
+                    <span class="row__n">{{ n }} card{{ '' if n == 1 else 's' }}</span>
+                    <button type="button" class="row__more" aria-expanded="false" aria-label="Definition of {{ c.label }}"></button>
+                  </div>
+                  <p class="row__def">{{ c.definition }}</p>
                 </li>
               {% endfor %}
             </ul>
@@ -43,12 +51,12 @@
           {% endif %}
         </fieldset>
         {% if recording %}
-          <fieldset class="addcode">
-            <legend>Add a code <small class="legend-note">this card is its example</small></legend>
-            <label data-key="a"><kbd>A</kbd> Name <input name="new_name" maxlength="80" data-needs="new_definition" autocomplete="off"></label>
+          <details class="addcode" {% if not codes %}open{% endif %}>
+            <summary data-key="a"><kbd>A</kbd> Add a code <small class="legend-note">this card is its example</small></summary>
+            <label>Name <input name="new_name" maxlength="80" data-needs="new_definition" autocomplete="off"></label>
             <label>Definition <textarea name="new_definition" rows="2"></textarea></label>
             <button name="action" value="add" class="quiet">Add and tick</button>
-          </fieldset>
+          </details>
           <button class="big big--go" data-key="Enter"><kbd>Enter</kbd><b>Record and forward</b><small>nothing ticked records none of these</small></button>
         {% elif batch.status == 'open' %}
           <p class="said">The lead records each card. This page shows what is saved; reload to follow.</p>

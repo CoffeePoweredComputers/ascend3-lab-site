@@ -824,17 +824,36 @@ dialog.leave .leave__go { background: var(--surface-base); border: 1px solid var
 .fold.rp-fold > summary { color: var(--rp-here); }
 .jots th, .splits th { font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--rp-here); }
 
-/* The meeting's codes */
-.ticks { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
-.ticks > li { margin: 0; }
-.ticks .tick { margin: 0; }
-.tick { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.5rem; align-items: baseline; padding: 0.4rem 0.6rem;
-  border: 1px solid var(--rp-mark); border-radius: var(--radius-md); background: var(--surface-base); cursor: pointer; }
-.tick:has(input:checked) { border: 2px solid var(--rp-ok); background: var(--rp-ok-bg); }
-.tick__name { font-weight: 600; color: var(--text); }
-.tick__def { grid-column: 2; font-size: 0.875rem; color: var(--text); }
-.addcode { margin: 0.9rem 0; padding: 0.6rem 0.75rem; border: 2px dashed var(--rp-here); border-radius: var(--radius-md); background: var(--surface-base); }
-.addcode legend { font-weight: 700; }
+/* The meeting's codes: one line each, so a long codebook stays on the screen.
+   .is-folding and .is-all are set by deck.js; without it every definition shows. */
+.rows { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.rows > li { margin: 0; border-bottom: 1px solid var(--border); }
+.rows > li:last-child { border-bottom: 0; }
+.rows > li:has(input:checked) { background: var(--rp-ok-bg); box-shadow: inset 4px 0 0 var(--rp-ok); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; padding: 0 0.35rem 0 0.5rem; }
+.row label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.45rem; margin: 0; padding: 0.3rem 0; cursor: pointer; }
+.row__name { font-weight: 600; color: var(--text); }
+.row__n { font-family: var(--font-mono); font-size: 0.875rem; color: var(--rp-here); white-space: nowrap; }
+button.row__more, .dark button.row__more { width: 1.75rem; height: 1.75rem; margin: 0; padding: 0; font-size: 0.875rem; line-height: 1;
+  color: var(--text); background: var(--surface-base); border: 1px solid var(--rp-mark); border-radius: var(--radius-sm); }
+.row__more::before { content: "▸"; }
+.row__more[aria-expanded="true"]::before { content: "▾"; }
+.row__def { margin: 0; padding: 0 0.6rem 0.45rem 1.8rem; font-size: 0.875rem; color: var(--text); }
+.codes__all { margin-left: 0.5rem; font-family: var(--font-body); font-size: 0.875rem; font-weight: 600; text-decoration: underline; }
+.codes:not(.is-folding) .row__more, .codes:not(.is-folding) .codes__all { display: none; }
+.codes.is-folding:not(.is-all) li:not(.is-open):not(:has(input:checked)) .row__def { display: none; }
+/* Beside the card, the list scrolls inside the panel once it would push
+   Record off the screen: 8rem is the bar, the gaps and the fold below. */
+@media (min-width: 1001px) {
+  .meeting { display: flex; flex-direction: column; max-height: calc(100vh - 8rem); }
+  .meeting > * { flex: none; }
+  .meeting > .codes { flex: 0 1 auto; min-height: 9rem; display: flex; flex-direction: column; }
+  .meeting .rows { min-height: 0; overflow-y: auto; }
+  /* Rename or reword is as long as the codebook: let the page scroll it. */
+  .deck__play:has(.rp-fold[open]) { position: static; }
+}
+.addcode { margin: 0.6rem 0; padding: 0.45rem 0.75rem; border: 2px dashed var(--rp-here); border-radius: var(--radius-md); background: var(--surface-base); }
+.addcode > summary { font-family: var(--font-heading); font-size: 0.875rem; font-weight: 700; color: var(--text); cursor: pointer; }
 .addcode label, .reword label, .stack label { display: block; font-size: 0.875rem; font-weight: 600; margin: 0.35rem 0; color: var(--text); }
 .reword { padding: 0.6rem 0; border-top: 1px solid var(--border); }
 

@@ -37,6 +37,40 @@
     if (other) el.addEventListener('input', () => { other.required = el.value.trim() !== ''; });
   });
 
+  // The meeting's codes, one line each. A definition shows on a ticked code,
+  // on a row opened by its arrow, or on all of them: that choice is kept
+  // from card to card.
+  document.querySelectorAll('[data-defs]').forEach((box) => {
+    const KEY = 'annotate-defs-all';
+    const all = box.querySelector('[data-defs-all]');
+    let showAll = false;
+    try { showAll = localStorage.getItem(KEY) === '1'; } catch (e) { /* private window */ }
+    const sync = () => {
+      box.classList.toggle('is-all', showAll);
+      if (all) all.textContent = showAll ? 'Hide definitions' : 'Show all definitions';
+      box.querySelectorAll('.rows > li').forEach((li) => {
+        const tick = li.querySelector('input[type="checkbox"]');
+        li.querySelector('.row__more').setAttribute('aria-expanded', String(showAll || li.classList.contains('is-open') || tick.checked));
+      });
+    };
+    box.classList.add('is-folding');
+    box.addEventListener('change', sync);
+    box.addEventListener('click', (event) => {
+      const more = event.target.closest('.row__more');
+      if (more) { more.closest('li').classList.toggle('is-open'); sync(); }
+    });
+    if (all) all.addEventListener('click', () => {
+      showAll = !showAll;
+      try { localStorage.setItem(KEY, showAll ? '1' : '0'); } catch (e) { /* private window */ }
+      sync();
+    });
+    sync();
+  });
+  // Opening Add a code puts the cursor in its name.
+  document.querySelectorAll('details.addcode').forEach((fold) => {
+    fold.addEventListener('toggle', () => { if (fold.open) fold.querySelector('input').focus(); });
+  });
+
   // A search box over a list: a row that does not mention every word typed is
   // hidden. Enter ticks the first row left, rather than sending the card.
   document.querySelectorAll('[data-filters]').forEach((box) => {
