@@ -826,6 +826,8 @@ dialog.leave .leave__go { background: var(--surface-base); border: 1px solid var
 
 /* The meeting's codes: one line each, so a long codebook stays on the screen.
    .is-folding and .is-all are set by deck.js; without it every definition shows. */
+.codes { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.5rem 0.9rem 0.6rem; background: var(--surface-base); }
+.codes__head { margin: 0; font-family: var(--font-heading); font-weight: 600; font-size: 0.875rem; color: var(--text); }
 .rows { list-style: none; margin: 0.4rem 0 0; padding: 0; }
 .rows > li { margin: 0; border-bottom: 1px solid var(--border); }
 .rows > li:last-child { border-bottom: 0; }
@@ -848,7 +850,7 @@ button.row__more, .dark button.row__more { width: 1.75rem; height: 1.75rem; marg
   .meeting { display: flex; flex-direction: column; max-height: calc(100vh - 8rem); }
   .meeting > * { flex: none; }
   .meeting > .codes { flex: 0 1 auto; min-height: 9rem; display: flex; flex-direction: column; }
-  .meeting .rows { min-height: 0; overflow-y: auto; }
+  .meeting .rows { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   /* Rename or reword is as long as the codebook: let the page scroll it. */
   .deck__play:has(.rp-fold[open]) { position: static; }
 }

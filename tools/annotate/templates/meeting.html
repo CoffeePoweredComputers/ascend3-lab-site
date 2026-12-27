@@ -24,9 +24,11 @@
         {# One line per code. deck.js folds the definitions: one shows on a
            ticked code, on a row opened by its arrow, or on all of them. Without
            script every definition shows. #}
-        <fieldset class="dimension codes" data-defs>
-          <legend>Codes so far <small class="legend-note">tick all that apply</small>
-            <button type="button" class="link codes__all" data-defs-all>Show all definitions</button></legend>
+        {# A div, not a fieldset: a fieldset's contents do not shrink with it,
+           so the list could not scroll inside the panel. #}
+        <div class="codes" role="group" aria-labelledby="codes-head" data-defs>
+          <p class="codes__head"><span id="codes-head">Codes so far</span> <small class="legend-note">tick all that apply</small>
+            <button type="button" class="link codes__all" data-defs-all>Show all definitions</button></p>
           {% set codes = tree[0].codes if tree else [] %}
           {% if codes %}
             <ul class="rows">
@@ -49,7 +51,7 @@
           {% else %}
             <p class="said">No codes yet. Make the first one below.</p>
           {% endif %}
-        </fieldset>
+        </div>
         {% if recording %}
           <details class="addcode" {% if not codes %}open{% endif %}>
             <summary data-key="a"><kbd>A</kbd> Add a code <small class="legend-note">this card is its example</small></summary>
