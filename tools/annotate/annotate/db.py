@@ -400,6 +400,11 @@ MIGRATIONS = [
     );
     CREATE INDEX quote_owner ON quote(roster_id, item_id);
     """,
+    """
+    -- The merge meeting has looked at this proposed code and agrees on it.
+    -- Cleared when a personal code is moved into or out of it.
+    ALTER TABLE mcode ADD COLUMN agreed INTEGER NOT NULL DEFAULT 0;
+    """,
 ]
 
 

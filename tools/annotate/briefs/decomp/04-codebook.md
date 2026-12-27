@@ -12,7 +12,7 @@ Each code has a label, a definition, include when, exclude when, and an example 
 ## The merge
 
 1. The lead runs the merge, once. It groups codes that mean the same thing and proposes a name and definition for each group. Codes about different sources are never grouped together.
-2. Meet, with one screen shared. For each personal code, choose where it goes: into a proposed code, a code of its own, or dropped.
+2. Meet, with one screen shared. For each personal code, choose where it goes by dragging it: onto a proposed code's pile, onto New team code for a code of its own, or onto Dropped. Click a code or a pile's name to read it, and press Agree on a pile once the team has settled it.
 3. Rewrite names and definitions until everyone would apply them the same way.
 4. When nothing is undecided, write the result to the codebook draft.
 

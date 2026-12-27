@@ -4,7 +4,7 @@ Turn everyone's own codes into one codebook two people would apply the same way.
 
 1. The lead runs the merge, once. It groups codes that mean the same thing and proposes a name and definition for each group.
 2. Meet, with one screen shared. Go through the proposed codes.
-3. For each personal code, choose where it goes: into a proposed code, a code of its own, or dropped. Moving codes out of a group is how you split it.
+3. For each personal code, choose where it goes by dragging it: onto a proposed code's pile, onto New team code for a code of its own, or onto Dropped. Click a code or a pile's name to read it, and press Agree on a pile once the team has settled it. Moving codes out of a group is how you split it.
 4. Rewrite names and definitions until everyone would apply them the same way.
 5. When nothing is undecided, write the result to the codebook draft.
 

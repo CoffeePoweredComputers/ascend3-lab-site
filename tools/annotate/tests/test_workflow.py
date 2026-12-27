@@ -161,7 +161,8 @@ def test_questions_asked_before_they_could_be_edited_come_through_untouched(clie
     post(client, f"/t/{study}/memos", CODER1, kind="rq", body="What ethical tensions do students articulate having?")
     post(client, f"/t/{study}/memos", CODER1, kind="rq", body="What general concerns do students express?")
     conn = db.connect()
-    conn.execute("DROP TABLE quote")  # and everything added after question_edit
+    conn.execute("ALTER TABLE mcode DROP COLUMN agreed")  # and everything added after question_edit
+    conn.execute("DROP TABLE quote")
     conn.execute("DROP TABLE code_change")
     conn.execute("DROP INDEX item_round")
     conn.execute("ALTER TABLE item DROP COLUMN round")
@@ -516,11 +517,15 @@ def test_the_merge_proposes_one_codebook_from_everyones(client, merged):
     # were put together, an example and the jots behind them.
     page = client.get(f"/t/{track}/merge", headers=CODER1).text
     assert "1 proposed · 1 undecided · 0 dropped" in page
-    proposed = page[page.index("<h2>Proposed codes</h2>"):]
-    for text in ("Who answers", "Who is responsible", "2 of 2 cards shared", "same name", ">coder1<", ">coder2<", ">lead<", "blame lands on the programmer"):
-        assert text in proposed, text
-    undecided = page[page.index("<h2>Undecided</h2>"):page.index("<h2>Proposed codes</h2>")]
-    assert 'code__name">Privacy' in undecided and 'code__name">Who answers' not in undecided
+    # The sorting table: a chip per personal code, the undecided in the tray
+    # and the rest in the pile of their proposed code.
+    tray = page[page.index('data-zone="undecided"'):page.index('class="mpiles"')]
+    assert 'mchip__name">Privacy<' in tray and 'mchip__name">Who answers<' not in tray
+    piles = page[page.index('class="mpiles"'):]
+    for text in ("Who answers", "Who is responsible", "2 of 2 cards shared", "same name", "coder1 ·", "coder2 ·", "lead ·", "blame lands on the programmer"):
+        assert text in piles, text
+    assert 'data-zone="own"' in piles and 'data-zone="drop"' in piles  # a new team code, and the dropped
+    assert "0 of 1 team codes agreed" in page and "static/merge.js" in page
 
     with db.db() as conn:
         ids = {(r["email"].split("@")[0], r["name"]): r["id"] for r in conn.execute("SELECT p.id, p.name, r.email FROM pcode p JOIN roster r ON r.id = p.roster_id WHERE p.status = 'own'")}
@@ -540,7 +545,17 @@ def test_the_merge_proposes_one_codebook_from_everyones(client, merged):
     move("lead", "Who answers", "drop")
     assert "2 proposed · 0 undecided · 1 dropped" in client.get(f"/t/{track}/merge", headers=LEAD).text
     move("lead", "Who answers", "undecided")
+    # The meeting marks a proposed code as agreed. A pile that gains or loses a code is open again.
+    agree = lambda on, to=None: post(client, f"/t/{track}/merge/agree", CODER2, mcode=str(to or mcode), on=on)  # noqa: E731
+    assert "error=" not in agree("1")
+    assert "1 of 2 team codes agreed" in client.get(f"/t/{track}/merge", headers=LEAD).text
     move("lead", "Who answers", str(mcode))
+    assert "0 of 2 team codes agreed" in client.get(f"/t/{track}/merge", headers=LEAD).text
+    agree("1")
+    move("lead", "Who answers", str(mcode))  # dropped where it already is: nothing changed
+    assert "1 of 2 team codes agreed" in client.get(f"/t/{track}/merge", headers=LEAD).text
+    assert "error=" not in agree("0") and "0 of 2 team codes agreed" in client.get(f"/t/{track}/merge", headers=LEAD).text
+    assert "error=" in agree("1", to=999)
     assert "error=" in move("lead", "Who answers", "999")
     post(client, f"/t/{track}/merge/code", CODER2, mcode=str(mcode), name="Responsibility", definition="The question is who answers for a harm.")
 

@@ -42,6 +42,7 @@ def test_the_migration_applies_to_an_existing_database(data_dir):
         series = next(i for i, m in enumerate(db.MIGRATIONS) if "ADD COLUMN series" in m)
         conn.execute(f"PRAGMA user_version = {series}")
         conn.execute("ALTER TABLE dataset DROP COLUMN series")
+        conn.execute("ALTER TABLE mcode DROP COLUMN agreed")
         conn.execute("DROP TABLE quote")
         conn.execute("DROP TABLE code_change")
         conn.execute("DROP INDEX item_round")

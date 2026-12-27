@@ -1165,7 +1165,8 @@ def store_merge(conn: sqlite3.Connection, track_id: int, groups: list[dict]) -> 
 def merge_view(conn: sqlite3.Connection, track_id: int) -> dict:
     """The meeting's page: proposed codes with the personal codes in each,
     then the undecided and the dropped. Each personal code carries its owner,
-    how many cards it is on, an example and its owner's jots on those cards."""
+    how many cards it is on, an example, its owner's jots on those cards, and
+    the other people's codes that sit on some of the same cards."""
     _closed_starter(conn, track_id)
     sources = studies.by_part([dict(r) for r in conn.execute(
         "SELECT p.*, r.email, (SELECT COUNT(*) FROM pcode_use u WHERE u.pcode_id = p.id) AS uses"
@@ -1195,13 +1196,38 @@ def merge_view(conn: sqlite3.Connection, track_id: int) -> dict:
         s["photo"] = photos.get(examples[s["id"]])
         s["jots"] = [body for item_id in used.get(s["id"], []) for body in jots.get((s["roster_id"], item_id), [])][:6]
     proposed = studies.by_part([dict(m) for m in conn.execute("SELECT * FROM mcode WHERE track_id = ? ORDER BY part, ord, id", (track_id,))])
+    names = {m["id"]: m["name"] for m in proposed}
+    # Each person gets a letter and a color, the same on every code of theirs.
+    coders = [{"roster_id": r, "n": n, "letter": chr(65 + n % 26)} for n, r in enumerate(sorted({s["roster_id"] for s in sources}))]
+    coder = {c["roster_id"]: c for c in coders}
+    cards = {s["id"]: set(used.get(s["id"], [])) for s in sources}
+    for s in sources:
+        s["n"], s["letter"] = coder[s["roster_id"]]["n"], coder[s["roster_id"]]["letter"]
+        coder[s["roster_id"]].update(who=s["who"], codes=coder[s["roster_id"]].get("codes", 0) + 1)
+        s["where"] = "dropped" if s["dropped"] else "in " + names[s["mcode_id"]] if s["mcode_id"] else "not sorted yet"
+    for s in sources:
+        # Someone else's code about the same part that is on some of the same cards.
+        shares = [(len(cards[s["id"]] & cards[o["id"]]), o) for o in sources if o["roster_id"] != s["roster_id"] and o["part"] == s["part"]]
+        s["shares"] = [{"shared": k, "code": o} for k, o in sorted(shares, key=lambda x: -x[0]) if k]
+        s["near"] = {str(x["code"]["id"]): x["shared"] for x in s["shares"]}
     for m in proposed:
         m["sources"] = [s for s in sources if s["mcode_id"] == m["id"] and not s["dropped"]]
+        by: dict[int, set[int]] = {}
+        for s in m["sources"]:
+            by.setdefault(s["roster_id"], set()).update(cards[s["id"]])
+        on = set().union(*by.values()) if by else set()
+        # A card is shared when codes from two or more people in the pile are on it.
+        m["cards"], m["coders"] = len(on), len(by)
+        m["shared"] = sum(1 for c in on if sum(c in v for v in by.values()) > 1)
+    kept = [m for m in proposed if m["sources"]]
     return {
-        "proposed": [m for m in proposed if m["sources"]],
+        "proposed": kept,
         "empty": [m for m in proposed if not m["sources"]],
         "undecided": [s for s in sources if not s["mcode_id"] and not s["dropped"]],
         "dropped": [s for s in sources if s["dropped"]],
+        "sources": sources,
+        "coders": coders,
+        "agreed": sum(1 for m in kept if m["agreed"]),
     }
 
 
@@ -1253,7 +1279,17 @@ def move_pcode(conn: sqlite3.Connection, track_id: int, pcode_id: int, to: str) 
         if row["part"] != code["part"]:
             raise Refused(f"That proposed code is about the {row['part']}; this one is about the {code['part']}.")
         target, dropped = row["id"], 0
+    if target != code["mcode_id"]:
+        # What the meeting agreed on was the pile as it stood: a pile that gains or loses a code is open again.
+        conn.execute("UPDATE mcode SET agreed = 0 WHERE id IN (?, ?)", (code["mcode_id"], target))
     conn.execute("UPDATE pcode SET mcode_id = ?, dropped = ? WHERE id = ?", (target, dropped, pcode_id))
+
+
+def agree_mcode(conn: sqlite3.Connection, track_id: int, mcode_id: int, on: bool) -> None:
+    """The meeting's mark that a proposed code has been looked at and stands."""
+    _closed_starter(conn, track_id)
+    if not conn.execute("UPDATE mcode SET agreed = ? WHERE id = ? AND track_id = ?", (int(on), mcode_id, track_id)).rowcount:
+        raise Refused("No such proposed code.")
 
 
 def save_mcode(conn: sqlite3.Connection, track_id: int, mcode_id: int, name: str, definition: str) -> None:

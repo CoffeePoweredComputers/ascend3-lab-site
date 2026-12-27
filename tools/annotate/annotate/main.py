@@ -1425,6 +1425,8 @@ async def merge_edit(request: Request, tid: int, action: str):
             repo.move_pcode(conn, tid, int(get("pcode")), get("to"))
         elif action == "code" and get("mcode").isdigit():
             repo.save_mcode(conn, tid, int(get("mcode")), get("name"), get("definition"))
+        elif action == "agree" and get("mcode").isdigit():
+            repo.agree_mcode(conn, tid, int(get("mcode")), get("on") == "1")
         elif action == "write":
             repo.merge_to_draft(conn, tid, user.email, studies.get(track["dataset_kind"]).parts)
             return go(f"/t/{tid}/codebook/draft", ok="Written to the draft. Edit it here, then publish.")

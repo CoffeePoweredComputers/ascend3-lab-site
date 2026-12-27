@@ -1,72 +1,145 @@
 {% extends "base.html" %}
 {% block title %}Merge · Annotation bench{% endblock %}
+{% block head %}<script defer src="{{ root }}/static/merge.js"></script>{% endblock %}
 {% set base = root ~ '/t/' ~ track.id ~ '/merge' %}
+{% set many_parts = study.parts | length > 1 %}
 
-{# One personal code, with the single action the meeting has on it: where it goes. #}
-{% macro source(s, here=none) %}
-  <div class="source">
-    <p class="code__name">{{ s.name }} <span class="badge">{{ s.who }}</span> <span class="badge">{{ s.uses }} card{{ '' if s.uses == 1 else 's' }}</span>{% if s.origin == 'model' %} <span class="badge badge--warn">from a candidate</span>{% endif %}</p>
+{# The sorting table. Every personal code is a chip; a proposed code is a pile
+   of them. Chips are moved by dragging (static/merge.js posts the same
+   /merge/move the meeting has always used), and clicking a chip or a pile's
+   name opens it in the panel on the right. #}
+
+{% macro cards(n) %}{{ n }} card{{ '' if n == 1 else 's' }}{% endmacro %}
+
+{# One personal code. data-near: the other people's codes it shares cards with. #}
+{% macro chip(s) %}
+  <span class="mchip who--{{ s.n % 6 }}" draggable="true" tabindex="0" role="button" data-code="{{ s.id }}" data-part="{{ s.part }}"
+        data-near='{{ s.near | tojson }}' title="{{ s.who }}: {{ cards(s.uses) }}"><b class="mwho">{{ s.letter }}</b><span class="mchip__name">{{ s.name }}</span>{% if many_parts %} <span class="badge badge--warn">{{ s.part }}</span>{% endif %}<span class="mchip__n">{{ s.uses }}</span></span>
+{% endmacro %}
+
+{# What a pile holds right now, in one line. #}
+{% macro stat(m) %}
+  {% if m.sources | length == 1 %}One code · {{ cards(m.cards) }}
+  {% elif m.coders == 1 %}{{ m.sources | length }} codes, all from {{ m.sources[0].who }}
+  {% else %}<progress class="mshare" value="{{ m.shared }}" max="{{ m.cards or 1 }}"></progress> {{ m.shared }} of {{ cards(m.cards) }} shared{% endif %}
+{% endmacro %}
+
+{% macro agree(m, long=false) %}
+  <form method="post" action="{{ base }}/agree" data-live>
+    <input type="hidden" name="mcode" value="{{ m.id }}">
+    <input type="hidden" name="on" value="{{ 0 if m.agreed else 1 }}">
+    <button class="magree {{ 'is-on' if m.agreed else 'quiet' }}" aria-pressed="{{ 'true' if m.agreed else 'false' }}">{{ '✓ Agreed' if m.agreed else ('Agree on this code' if long else 'Agree') }}</button>
+  </form>
+{% endmacro %}
+
+{% macro definition(s) %}
+  <div class="mdef who--{{ s.n % 6 }}">
+    <p class="mdef__name"><b class="mwho">{{ s.letter }}</b> {{ s.name }}</p>
+    <p class="mdef__by">{{ s.who }} · {{ cards(s.uses) }}{% if s.origin == 'model' %} · from a candidate{% endif %}</p>
     <p>{{ s.definition }}</p>
-    {% if s.photo %}<a href="{{ base }}/cards/{{ s.id }}"><img class="thumb" alt="Its example diagram" src="{{ root }}/img/{{ s.photo }}"></a>{% endif %}
-    {% if s.example %}<p class="meta">e.g. {{ s.example | truncate(220) }} · <a href="{{ base }}/cards/{{ s.id }}">all its cards</a></p>{% endif %}
-    {% if s.jots %}
-      <details class="fold">
-        <summary>{{ s.who }}'s jots on its cards</summary>
-        {% for j in s.jots %}<p class="pre note">{{ j }}</p>{% endfor %}
-      </details>
-    {% endif %}
-    <form method="post" action="{{ base }}/move" class="row">
-      <input type="hidden" name="pcode" value="{{ s.id }}">
-      <select name="to" aria-label="Where {{ s.name }} goes">
-        {% for m in view.proposed + view.empty if m.part == s.part and m.id != here %}<option value="{{ m.id }}">Into: {{ m.name }}</option>{% endfor %}
-        <option value="own">A code of its own</option>
-        <option value="drop">Drop it</option>
-        {% if here or s.dropped %}<option value="undecided">Set aside</option>{% endif %}
-      </select>
-      <button class="quiet">Move</button>
-    </form>
   </div>
 {% endmacro %}
 
 {% block main %}
   <p class="crumb"><a href="{{ root }}/t/{{ track.id }}/codebook">Codebook</a> / merge</p>
   <h1>Merge</h1>
-  <p class="task">{{ view.proposed | length }} proposed · {{ view.undecided | length }} undecided · {{ view.dropped | length }} dropped</p>
+  <p class="flash flash--error" role="alert" id="mflash" hidden></p>
 
-  <section class="card pad">
-    <form method="post" action="{{ base }}/write" class="row">
-      <button {% if view.undecided or has_draft %}class="quiet"{% endif %}>Write these to the codebook draft</button>
-      <span class="hint">{{ 'Decide the undecided codes first.' if view.undecided else 'A draft is open already.' if has_draft else 'Then edit and publish it there.' }}</span>
-    </form>
-  </section>
-
-  {% if view.undecided %}
-    <h2>Undecided</h2>
-    <section class="card pad">
-      {% for s in view.undecided %}{{ source(s) }}{% endfor %}
-    </section>
-  {% endif %}
-
-  <h2>Proposed codes</h2>
-  {% for m in view.proposed %}
-    <section class="card pad" id="m{{ m.id }}">
-      <form method="post" action="{{ base }}/code" class="stack">
-        <input type="hidden" name="mcode" value="{{ m.id }}">
-        <label>Name {% if study.parts | length > 1 %}<span class="badge badge--warn">{{ m.part }}</span>{% endif %} <input name="name" required maxlength="80" value="{{ m.name }}"></label>
-        <label>Definition <textarea name="definition" rows="2" required>{{ m.definition }}</textarea></label>
-        <button class="quiet">Save</button>
+  <div class="mboard" id="mboard" data-base="{{ base }}">
+    <div class="mbar">
+      <strong>{{ view.agreed }} of {{ view.proposed | length }} team codes agreed</strong>
+      <span>{{ view.proposed | length }} proposed · {{ view.undecided | length }} undecided · {{ view.dropped | length }} dropped</span>
+      <button type="button" class="quiet" data-undo disabled>Undo last move</button>
+      <form method="post" action="{{ base }}/write" class="mbar__write">
+        <button {% if view.undecided or has_draft %}class="quiet"{% endif %}>Write these to the codebook draft</button>
+        <span>{{ 'Sort the undecided codes first.' if view.undecided else 'A draft is open already.' if has_draft else 'Then edit and publish it there.' }}</span>
       </form>
-      {% if m.reason %}<p class="meta">Why together: {{ m.reason }}</p>{% endif %}
-      {% for s in m.sources %}{{ source(s, m.id) }}{% endfor %}
-    </section>
-  {% else %}
-    <p class="muted">None. Keep undecided codes as codes of their own, or put them together.</p>
-  {% endfor %}
+    </div>
+    <p class="mlegend">{% for c in view.coders %}<span class="who--{{ c.n % 6 }}"><b class="mwho">{{ c.letter }}</b> {{ c.who }} · {{ c.codes }} code{{ '' if c.codes == 1 else 's' }}</span>{% endfor %}</p>
 
-  {% if view.dropped %}
-    <details class="fold">
-      <summary>Dropped ({{ view.dropped | length }})</summary>
-      <section class="card pad">{% for s in view.dropped %}{{ source(s) }}{% endfor %}</section>
-    </details>
-  {% endif %}
+    <div class="mgrid">
+      <section class="card mtray" data-zone="undecided" aria-label="Not sorted yet">
+        <h2>Undecided · {{ view.undecided | length }}</h2>
+        <p class="mnote">Biggest first.</p>
+        {% for s in view.undecided | sort(attribute='uses', reverse=true) %}{{ chip(s) }}{% else %}<p class="mnote">Every code has a place.</p>{% endfor %}
+      </section>
+
+      <div class="mpiles">
+        <div class="mpile mpile--new" data-zone="own">
+          <p><b>+ New team code</b><br>Drag a code here</p>
+        </div>
+        {% for m in view.proposed %}
+          <section class="mpile {{ 'is-agreed' if m.agreed }}" id="m{{ m.id }}" data-zone="{{ m.id }}" data-part="{{ m.part }}">
+            <div class="mpile__head">
+              <h3><button type="button" class="link mpile__name" data-open="m{{ m.id }}">{{ m.name }}</button>{% if many_parts %} <span class="badge badge--warn">{{ m.part }}</span>{% endif %}</h3>
+              {{ agree(m) }}
+            </div>
+            <p class="mnote">{{ stat(m) }}</p>
+            <p class="mnear" aria-live="off"></p>
+            {% for s in m.sources %}{{ chip(s) }}{% endfor %}
+          </section>
+        {% endfor %}
+        <section class="mpile mpile--bin" data-zone="drop">
+          <h3>Dropped · {{ view.dropped | length }}</h3>
+          {% for s in view.dropped %}{{ chip(s) }}{% else %}<p class="mnote">Codes the team decides not to keep.</p>{% endfor %}
+        </section>
+      </div>
+
+      <aside class="card minsp" aria-label="What is open">
+        <div data-panel="help">
+          <h2>How to sort</h2>
+          <ol>
+            <li><b>Drag a code</b> onto a pile. Piles that share cards with it turn green while you drag.</li>
+            <li><b>Drag it onto "New team code"</b> to start a pile of one.</li>
+            <li><b>Click a code</b> to read its definition, example and jots here.</li>
+            <li><b>Click a pile's name</b> to read what is in it, rename it and agree on it.</li>
+          </ol>
+          <p>Undo reverses the last move.</p>
+        </div>
+
+        {% for s in view.sources %}
+          <div data-panel="c{{ s.id }}" hidden>
+            <p class="eyebrow">Code · {{ s.where }}</p>
+            {{ definition(s) }}
+            {% if s.photo %}<a href="{{ base }}/cards/{{ s.id }}"><img class="thumb" alt="Its example diagram" src="{{ root }}/img/{{ s.photo }}"></a>{% endif %}
+            {% if s.example %}<p class="mexample">e.g. {{ s.example | truncate(220) }}</p>{% endif %}
+            <p><a href="{{ base }}/cards/{{ s.id }}">All its cards</a></p>
+            {% if s.jots %}
+              <details class="fold">
+                <summary>{{ s.who }}'s jots on its cards</summary>
+                {% for j in s.jots %}<p class="pre note">{{ j }}</p>{% endfor %}
+              </details>
+            {% endif %}
+            <h3 class="minsp__h">Shares cards with</h3>
+            {% for x in s.shares %}
+              <div class="mdef who--{{ x.code.n % 6 }}">
+                <p class="mdef__name"><b class="mwho">{{ x.code.letter }}</b> {{ x.code.name }}</p>
+                <p class="mdef__by">{{ x.shared }} shared · {{ x.code.where }}</p>
+                <p>{{ x.code.definition }}</p>
+              </div>
+            {% else %}
+              <p>No one else's code is on any of its cards.</p>
+            {% endfor %}
+          </div>
+        {% endfor %}
+
+        {% for m in view.proposed %}
+          <div data-panel="m{{ m.id }}" hidden>
+            <p class="eyebrow">Team code</p>
+            <form method="post" action="{{ base }}/code" data-live>
+              <input type="hidden" name="mcode" value="{{ m.id }}">
+              <label>Name <input name="name" required maxlength="80" value="{{ m.name }}"></label>
+              <label>Definition <textarea name="definition" rows="4" required>{{ m.definition }}</textarea></label>
+              <button class="quiet">Save</button>
+            </form>
+            <p class="mnote">{{ stat(m) }}</p>
+            {% if m.reason %}<p><b>Why together:</b> {{ m.reason }}</p>{% endif %}
+            <h3 class="minsp__h">What went in</h3>
+            {% for s in m.sources %}{{ definition(s) }}{% endfor %}
+            {{ agree(m, long=true) }}
+          </div>
+        {% endfor %}
+      </aside>
+    </div>
+  </div>
 {% endblock %}
