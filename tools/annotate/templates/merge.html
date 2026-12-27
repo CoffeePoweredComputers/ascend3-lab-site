@@ -14,7 +14,20 @@
 {# One personal code. data-near: the other people's codes it shares cards with. #}
 {% macro chip(s) %}
   <span class="mchip who--{{ s.n % 6 }}" draggable="true" tabindex="0" role="button" data-code="{{ s.id }}" data-part="{{ s.part }}"
-        data-near='{{ s.near | tojson }}' title="{{ s.who }}: {{ cards(s.uses) }}"><b class="mwho">{{ s.letter }}</b><span class="mchip__name">{{ s.name }}</span>{% if many_parts %} <span class="badge badge--warn">{{ s.part }}</span>{% endif %}<span class="mchip__n">{{ s.uses }}</span></span>
+        data-near='{{ s.near | tojson }}' title="{{ s.who }}: {{ cards(s.uses) }}"><b class="mwho">{{ s.letter }}</b><span class="mchip__name">{{ s.name }}</span><span class="mchip__n">{{ s.uses }}</span></span>
+{% endmacro %}
+
+{# Loose codes. Where a study has several parts they are grouped by part,
+   since a code about one part can only join a pile about the same part. #}
+{% macro loose(codes) %}
+  {% if many_parts %}
+    {% for part in study.parts %}
+      {% set mine = codes | selectattr('part', 'equalto', part) | list %}
+      {% if mine %}<h3 class="mpart">{{ part }} · {{ mine | length }}</h3>{% for s in mine %}{{ chip(s) }}{% endfor %}{% endif %}
+    {% endfor %}
+  {% else %}
+    {% for s in codes %}{{ chip(s) }}{% endfor %}
+  {% endif %}
 {% endmacro %}
 
 {# What a pile holds right now, in one line. #}
@@ -61,7 +74,7 @@
       <section class="card mtray" data-zone="undecided" aria-label="Not sorted yet">
         <h2>Undecided · {{ view.undecided | length }}</h2>
         <p class="mnote">Biggest first.</p>
-        {% for s in view.undecided | sort(attribute='uses', reverse=true) %}{{ chip(s) }}{% else %}<p class="mnote">Every code has a place.</p>{% endfor %}
+        {% if view.undecided %}{{ loose(view.undecided | sort(attribute='uses', reverse=true)) }}{% else %}<p class="mnote">Every code has a place.</p>{% endif %}
       </section>
 
       <div class="mpiles">
@@ -81,7 +94,7 @@
         {% endfor %}
         <section class="mpile mpile--bin" data-zone="drop">
           <h3>Dropped · {{ view.dropped | length }}</h3>
-          {% for s in view.dropped %}{{ chip(s) }}{% else %}<p class="mnote">Codes the team decides not to keep.</p>{% endfor %}
+          {% if view.dropped %}{{ loose(view.dropped) }}{% else %}<p class="mnote">Codes the team decides not to keep.</p>{% endif %}
         </section>
       </div>
 

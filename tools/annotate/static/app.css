@@ -982,10 +982,12 @@ button.mpile__name:hover { text-decoration: underline; filter: none; }
 button.magree.is-on, .dark button.magree.is-on { color: var(--secondary); background: var(--surface-base); border-color: var(--secondary); }
 .mnear { min-height: 1.35rem; margin: 0.1rem 0; font-size: 0.875rem; font-weight: 700; color: var(--secondary); }
 .mshare { width: 5rem; height: 0.5rem; vertical-align: middle; accent-color: var(--text-muted); }
-.mchip { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; margin: 0.15rem 0.25rem 0.15rem 0; padding: 0.3rem 0.7rem 0.3rem 0.35rem; font-size: 0.875rem; font-weight: 600; line-height: 1.25; background: var(--surface-base); border: 1.5px solid var(--who); border-radius: 9999px; cursor: grab; user-select: none; }
+.mchip { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; margin: 0.15rem 0.25rem 0.15rem 0; padding: 0.3rem 0.7rem 0.3rem 0.35rem; font-size: 0.875rem; font-weight: 600; line-height: 1.25; background: var(--surface-base); border: 1.5px solid var(--who); border-radius: 1rem; cursor: grab; user-select: none; }
 .mchip:active { cursor: grabbing; }
 .mchip.is-open { box-shadow: 0 0 0 3px var(--primary); }
-.mchip__n { font-family: var(--font-mono); font-weight: 500; }
+.mchip__name { min-width: 0; overflow-wrap: anywhere; }
+.mchip__n { flex: none; font-family: var(--font-mono); font-weight: 500; }
+.mpart { margin: 0.6rem 0 0.15rem; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
 /* While a code is being dragged every pile it can go in is a target. */
 .is-dragging [data-zone]:not(.is-no) { outline: 2px dashed var(--text-muted); outline-offset: 2px; }
 .mpile.is-near, .is-dragging .mpile.is-near { outline: 2.5px solid var(--secondary); outline-offset: 2px; }
