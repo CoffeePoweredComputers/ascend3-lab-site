@@ -51,7 +51,6 @@ const collaborators = getGroup('collaborators');
             <h4 class="font-heading font-bold text-2xl text-text">{pi.name}</h4>
             <p class="font-mono text-sm text-primary mt-1">{pi.role}</p>
             <p class="text-text text-sm mt-1">{pi.institution}</p>
-            <p class="text-text mt-4 leading-relaxed">{pi.bio}</p>
             <div class="flex flex-wrap gap-4 mt-4 justify-center md:justify-start">
               {hrefFor(pi.id) && (
                 <a
@@ -140,7 +139,6 @@ const collaborators = getGroup('collaborators');
               name={m.name}
               role={m.role}
               photo={m.photo ?? undefined}
-              bio={m.bio ?? undefined}
               website={m.website ?? undefined}
               profileHref={hrefFor(m.id)}
             />
@@ -183,7 +181,6 @@ const collaborators = getGroup('collaborators');
               name={m.name}
               role={m.role}
               photo={m.photo ?? undefined}
-              bio={m.bio ?? undefined}
               website={m.website ?? undefined}
               institution={m.institution}
               isCollaborator={true}
