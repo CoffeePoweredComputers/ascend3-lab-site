@@ -27,7 +27,7 @@ BACKUP_EVERY_SECONDS = 24 * 3600
 # app rather than with CHECK, so a new value needs no table rebuild.
 MIGRATIONS = [
     """
-    -- How one person writes, and how their share image looks. owner is a
+    -- How one person writes. owner is a
     -- member's email, or 'lab' for the lab's own account. A person with no row
     -- here gets the lab's default rules and nothing else.
     CREATE TABLE style (
@@ -40,9 +40,6 @@ MIGRATIONS = [
         linkedin     TEXT NOT NULL DEFAULT '',
         bluesky      TEXT NOT NULL DEFAULT '',
         website      TEXT NOT NULL DEFAULT '',
-        card_theme   TEXT NOT NULL DEFAULT 'light',
-        card_accent  TEXT NOT NULL DEFAULT 'blue',
-        card_layout  TEXT NOT NULL DEFAULT 'title',
         updated_at   TEXT NOT NULL,
         updated_by   TEXT NOT NULL
     );
@@ -100,19 +97,29 @@ MIGRATIONS = [
         edited_by     TEXT,
         PRIMARY KEY (kit_id, owner, moment, platform)
     );
-    -- One person's share image for one moment, as they left the editor: a
-    -- JSON object of texts and choices. A picture they put behind it is never
-    -- sent here; it stays in their browser.
-    CREATE TABLE card (
-        kit_id     INTEGER NOT NULL REFERENCES kit(id),
-        owner      TEXT NOT NULL,
-        moment     TEXT NOT NULL,
-        design     TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        PRIMARY KEY (kit_id, owner, moment)
+    -- A picture someone put in a kit's photo bank. The file is under
+    -- /data/photos/<kit>/<id>.<kind>; kind is png, jpg or webp.
+    CREATE TABLE photo (
+        id          INTEGER PRIMARY KEY,
+        kit_id      INTEGER NOT NULL REFERENCES kit(id),
+        uploaded_by TEXT NOT NULL,
+        name        TEXT NOT NULL,
+        kind        TEXT NOT NULL,
+        bytes       INTEGER NOT NULL,
+        created_at  TEXT NOT NULL
     );
 
-    -- A model run. kind: facts, accepted or talk; owner is '' for the
+    -- What one person said happened at the conference, for their
+    -- after-the-talk posts.
+    CREATE TABLE recap (
+        kit_id     INTEGER NOT NULL REFERENCES kit(id),
+        owner      TEXT NOT NULL,
+        body       TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (kit_id, owner)
+    );
+
+    -- A model run. kind: facts, accepted, talk or after; owner is '' for the
     -- first two. status: working, ready or failed.
     CREATE TABLE job (
         kit_id      INTEGER NOT NULL REFERENCES kit(id),

@@ -40,7 +40,7 @@
           <li class="tree__root">{{ (kit.title | truncate(34)) }}/
             <ul>
               {{ leaf('/kit/' ~ kit.id, at == 'kit', 'overview', 'facts', '', kit.confirmed) }}
-              {% for m, dir in [('accepted', 'accepted'), ('talk', 'day-of-talk')] %}
+              {% for m, dir in [('accepted', 'accepted'), ('talk', 'day-of-talk'), ('after', 'after-talk')] %}
                 <li><span class="tree__dir">{{ dir }}/</span>
                   {% if m == 'talk' and not kit.talk_date %}
                     <ul><li class="tree__none">needs a talk date</li></ul>
@@ -53,7 +53,7 @@
                   {% endif %}
                 </li>
               {% endfor %}
-              {{ leaf('/kit/' ~ kit.id ~ '/card', at == 'card', 'share-image', '', '-', false) }}
+              {{ leaf('/kit/' ~ kit.id ~ '/photos', at == 'photos', 'photos/ (' ~ photo_count ~ ')', '', '-', false) }}
               {{ leaf('/kit/' ~ kit.id ~ '/edit', at == 'edit', 'people-and-details', '', '-', false) }}
             </ul>
           </li>

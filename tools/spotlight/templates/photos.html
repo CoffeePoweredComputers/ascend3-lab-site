@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Photos · Spotlight{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">{{ kit.title | truncate(90) }}</p>
+      <h1>Photos</h1>
+    </div>
+    <span class="badge">{{ photos | length }} of {{ most }}</span>
+  </header>
+  <p class="task">Pictures for this paper: a figure, the title slide, the talk, the poster, the group. Everyone on the paper can add to it and use what is here.</p>
+
+  <form method="post" action="{{ root }}/kit/{{ kit.id }}/photos" enctype="multipart/form-data" class="section">
+    <label>Add pictures <small>PNG, JPEG or WebP, up to 10 MB each and 40 MB at a time</small>
+      <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" multiple required>
+    </label>
+    <button>Upload</button>
+    <p class="hint">A picture is kept exactly as uploaded, with whatever the camera stored in it, which on a phone can include where it was taken. Ask the people in a photo before it is posted.</p>
+  </form>
+
+  {% if photos %}
+    <ul class="photos">
+      {% for p in photos %}
+        <li>
+          <a href="{{ root }}/kit/{{ kit.id }}/photos/{{ p.id }}"><img src="{{ root }}/kit/{{ kit.id }}/photos/{{ p.id }}" alt="{{ p.name }}" loading="lazy"></a>
+          <p class="photos__name">{{ p.name }}</p>
+          <p class="photos__by">{{ p.uploaded_by }} · {{ '%.1f' | format(p.bytes / 1048576) }} MB</p>
+          <div class="photos__do">
+            <a class="button quiet" href="{{ root }}/kit/{{ kit.id }}/photos/{{ p.id }}?save=1">Download</a>
+            {% if p.mine %}
+              <form method="post" action="{{ root }}/kit/{{ kit.id }}/photos/{{ p.id }}/delete"><button class="quiet">Delete</button></form>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No pictures yet.</p>
+  {% endif %}
+{% endblock %}

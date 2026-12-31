@@ -18,9 +18,6 @@ from spotlight.auth import User
 from spotlight.prompts import PLATFORMS, ROLES
 
 LAB = config.LAB
-THEMES = ("light", "dark")
-ACCENTS = ("blue", "green", "amber")
-LAYOUTS = ("title", "finding")
 MAX_SAMPLES = 3
 MAX_AUTHORS = 12
 MAX_CREDITS = 12
@@ -117,7 +114,6 @@ def style(conn: sqlite3.Connection, owner: str) -> dict:
         return {
             "owner": owner, "saved": False, "display_name": "", "persona": "", "rules": config.default_rules(),
             "samples": [""] * MAX_SAMPLES, "x_handle": "", "linkedin": "", "bluesky": "", "website": "",
-            "card_theme": "light", "card_accent": "blue", "card_layout": "title",
         }
     out = dict(row)
     try:
@@ -126,10 +122,6 @@ def style(conn: sqlite3.Connection, owner: str) -> dict:
         samples = []
     out.update(saved=True, samples=samples + [""] * (MAX_SAMPLES - len(samples)))
     return out
-
-
-def _pick(value, allowed: tuple) -> str:
-    return value if value in allowed else allowed[0]
 
 
 def save_style(conn: sqlite3.Connection, owner: str, form, by: str) -> None:
@@ -143,19 +135,15 @@ def save_style(conn: sqlite3.Connection, owner: str, form, by: str) -> None:
         linkedin_url(form.get("linkedin")),
         bluesky_handle(form.get("bluesky")),
         web_url(form.get("website"), "website"),
-        _pick(form.get("card_theme"), THEMES),
-        _pick(form.get("card_accent"), ACCENTS),
-        _pick(form.get("card_layout"), LAYOUTS),
         clock.stamp(),
         by,
     )
     conn.execute(
         "INSERT INTO style (owner, display_name, persona, rules, samples, x_handle, linkedin, bluesky, website,"
-        " card_theme, card_accent, card_layout, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        " updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         " ON CONFLICT (owner) DO UPDATE SET display_name = excluded.display_name, persona = excluded.persona,"
         " rules = excluded.rules, samples = excluded.samples, x_handle = excluded.x_handle, linkedin = excluded.linkedin,"
-        " bluesky = excluded.bluesky, website = excluded.website, card_theme = excluded.card_theme,"
-        " card_accent = excluded.card_accent, card_layout = excluded.card_layout, updated_at = excluded.updated_at,"
+        " bluesky = excluded.bluesky, website = excluded.website, updated_at = excluded.updated_at,"
         " updated_by = excluded.updated_by",
         (owner, *values),
     )
@@ -350,18 +338,18 @@ def update_kit(conn: sqlite3.Connection, kit: dict, form) -> None:
     # Drafts belong to the people on the paper. Taking someone off it must not
     # quietly throw their work away. What keeps a person on it: a post someone
     # edited, a post with an earlier text kept for Restore (a rewrite clears the
-    # edit mark, and what it replaced may be their own words), or a share image
-    # they saved. Posts nobody touched since the model first wrote them
+    # edit mark, and what it replaced may be their own words), or what they
+    # wrote about how the conference went. Posts nobody touched since the model first wrote them
     # (confirming the overview writes everyone's) go with the person.
     gone = {a["email"] for a in authors(conn, kit["id"])} - {e for e, _ in people}
     for email in gone:
         held = conn.execute(
             "SELECT 1 FROM draft WHERE kit_id = ? AND owner = ? AND (edited_by IS NOT NULL OR COALESCE(previous, '') != '')"
-            " UNION ALL SELECT 1 FROM card WHERE kit_id = ? AND owner = ?",
+            " UNION ALL SELECT 1 FROM recap WHERE kit_id = ? AND owner = ?",
             (kit["id"], email, kit["id"], email),
         ).fetchone()
         if held:
-            raise Refused(f"{email} has edited posts or a saved share image in this kit. They stay on it.")
+            raise Refused(f"{email} has edited posts in this kit. They stay on it.")
     for email in gone:
         for table in ("draft", "job"):
             conn.execute(f"DELETE FROM {table} WHERE kit_id = ? AND owner = ?", (kit["id"], email))
@@ -431,7 +419,7 @@ def kits_for(conn: sqlite3.Connection, user: User) -> list[dict]:
 def delete_kit(conn: sqlite3.Connection, user: User, kit: dict) -> None:
     if not (user.pi or kit["created_by"] == user.email):
         raise Refused("Only the person who made a kit, or the PI, can delete it.")
-    for table in ("draft", "job", "card", "kit_author"):
+    for table in ("draft", "job", "photo", "recap", "kit_author"):
         conn.execute(f"DELETE FROM {table} WHERE kit_id = ?", (kit["id"],))
     conn.execute("DELETE FROM kit WHERE id = ?", (kit["id"],))
 
@@ -662,58 +650,112 @@ def finish_job(conn: sqlite3.Connection, kit_id: int, kind: str, key: str, run: 
     )
 
 
-# ------------------------------------------------------------- share image
+# --------------------------------------------------------------- photo bank
 
-CARD_TEXTS = {"kicker": 80, "corner": 80, "headline": 300, "sub": 300, "authors": 300, "footer": 120, "number": 16, "caption": 200}
-CARD_CHOICES = {
-    "size": ("wide", "linkedin", "square"), "theme": ("light", "dark"), "accent": ("blue", "green", "amber"),
-    "layout": ("title", "finding", "number"), "align": ("left", "center"), "band": ("top", "bottom", "none"),
-    "ground": ("plain", "contours", "picture"),
-}
-CARD_RANGES = {"scale": (70, 140, 100), "dim": (0, 90, 55)}
-CARD_FLAGS = ("rule", "show_authors")
+PHOTO_KINDS = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}
+MAX_PHOTO = 10 * 1024 * 1024
+MAX_PHOTOS = 30
 
 
-def card_design(value) -> dict:
-    """A design as it is kept: only the known texts, choices, sizes and
-    switches, each within its bounds. Anything else in what was sent is dropped."""
-    value = value if isinstance(value, dict) else {}
-    out = {}
-    for name, limit in CARD_TEXTS.items():
-        out[name] = line(value.get(name) if isinstance(value.get(name), str) else "", limit)
-    for name, allowed in CARD_CHOICES.items():
-        out[name] = value.get(name) if value.get(name) in allowed else allowed[0]
-    for name, (low, high, usual) in CARD_RANGES.items():
-        given = value.get(name)
-        out[name] = min(high, max(low, int(given))) if isinstance(given, (int, float)) and not isinstance(given, bool) else usual
-    for name in CARD_FLAGS:
-        out[name] = value.get(name) is not False
-    return out
+def photo_kind(data: bytes) -> str:
+    """What a file is, from its first bytes, never from its name or what the
+    browser called it. Empty for anything that is not a PNG, JPEG or WebP."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    return ""
 
 
-def card(conn: sqlite3.Connection, kit_id: int, owner: str, moment: str) -> Optional[dict]:
-    row = conn.execute("SELECT design FROM card WHERE kit_id = ? AND owner = ? AND moment = ?", (kit_id, owner, moment)).fetchone()
+def photo_dir(kit_id: int):
+    return config.data_dir() / "photos" / str(int(kit_id))
+
+
+def photo_path(row: dict):
+    # Built from two numbers and one of three fixed endings: nothing a person typed.
+    return photo_dir(row["kit_id"]) / f"{int(row['id'])}.{row['kind'] if row['kind'] in PHOTO_KINDS else 'bin'}"
+
+
+def photos(conn: sqlite3.Connection, kit_id: int) -> list[dict]:
+    return [dict(r) for r in conn.execute("SELECT * FROM photo WHERE kit_id = ? ORDER BY id DESC", (kit_id,)).fetchall()]
+
+
+def photo(conn: sqlite3.Connection, kit_id: int, photo_id: int) -> Optional[dict]:
+    row = conn.execute("SELECT * FROM photo WHERE kit_id = ? AND id = ?", (kit_id, photo_id)).fetchone()
+    return dict(row) if row else None
+
+
+def add_photos(conn: sqlite3.Connection, kit: dict, user: User, files: list[tuple[str, bytes]]) -> int:
+    """Put pictures in a kit's bank. All of them or none: each is checked
+    before the first is kept."""
+    if not files:
+        raise Refused("Choose at least one picture.")
+    have = conn.execute("SELECT COUNT(*) FROM photo WHERE kit_id = ?", (kit["id"],)).fetchone()[0]
+    if have + len(files) > MAX_PHOTOS:
+        raise Refused(f"A kit holds {MAX_PHOTOS} pictures. This one has {have}.")
+    kinds = []
+    for name, data in files:
+        shown = line(name, 120) or "picture"
+        if len(data) > MAX_PHOTO:
+            raise Refused(f"{shown} is over 10 MB.")
+        kind = photo_kind(data)
+        if not kind:
+            raise Refused(f"{shown} is not a PNG, JPEG or WebP picture. A photo from an iPhone may be HEIC: export it as JPEG first.")
+        kinds.append((shown, kind))
+    photo_dir(kit["id"]).mkdir(parents=True, exist_ok=True)
+    written = []
     try:
-        return card_design(json.loads(row["design"])) if row else None
-    except ValueError:
-        return None
+        for (shown, kind), (_, data) in zip(kinds, files):
+            cursor = conn.execute(
+                "INSERT INTO photo (kit_id, uploaded_by, name, kind, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (kit["id"], user.email, shown, kind, len(data), clock.stamp()),
+            )
+            path = photo_path({"kit_id": kit["id"], "id": cursor.lastrowid, "kind": kind})
+            written.append(path)
+            path.write_bytes(data)
+    except BaseException:  # the rows go with the transaction; the files must go too
+        for path in written:
+            path.unlink(missing_ok=True)
+        raise
+    return len(files)
 
 
-def save_card(conn: sqlite3.Connection, kit_id: int, owner: str, moment: str, raw: str) -> None:
-    try:
-        design = card_design(json.loads(raw)) if len(raw) <= 8000 else None
-    except ValueError:
-        design = None
-    if design is None:
-        raise Refused("That design could not be saved.")
-    conn.execute(
-        "INSERT OR REPLACE INTO card (kit_id, owner, moment, design, updated_at) VALUES (?, ?, ?, ?, ?)",
-        (kit_id, owner, moment, json.dumps(design), clock.stamp()),
-    )
+def may_delete_photo(user: User, kit: dict, row: dict) -> bool:
+    return user.pi or user.email in (row["uploaded_by"], kit["created_by"])
 
 
-def reset_card(conn: sqlite3.Connection, kit_id: int, owner: str, moment: str) -> None:
-    conn.execute("DELETE FROM card WHERE kit_id = ? AND owner = ? AND moment = ?", (kit_id, owner, moment))
+def delete_photo(conn: sqlite3.Connection, user: User, kit: dict, photo_id: int) -> None:
+    row = photo(conn, kit["id"], photo_id)
+    if not row:
+        raise Refused("That picture is not in this kit.")
+    if not may_delete_photo(user, kit, row):
+        raise Refused("Only whoever uploaded a picture, whoever made the kit, or the PI can delete it.")
+    conn.execute("DELETE FROM photo WHERE id = ?", (row["id"],))
+    photo_path(row).unlink(missing_ok=True)
+
+
+# ------------------------------------------------------- how the talk went
+
+RECAP = 1500
+
+
+def recap(conn: sqlite3.Connection, kit_id: int, owner: str) -> str:
+    row = conn.execute("SELECT body FROM recap WHERE kit_id = ? AND owner = ?", (kit_id, owner)).fetchone()
+    return row["body"] if row else ""
+
+
+def save_recap(conn: sqlite3.Connection, kit_id: int, owner: str, value) -> None:
+    body = text(value, RECAP)
+    if body:
+        conn.execute(
+            "INSERT INTO recap (kit_id, owner, body, updated_at) VALUES (?, ?, ?, ?)"
+            " ON CONFLICT (kit_id, owner) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at",
+            (kit_id, owner, body, clock.stamp()),
+        )
+    else:
+        conn.execute("DELETE FROM recap WHERE kit_id = ? AND owner = ?", (kit_id, owner))
 
 
 def fail_orphans(conn: sqlite3.Connection) -> None:

@@ -152,10 +152,11 @@ def write_posts(conn, kit: dict, key: str, moment: str, instruction: str, user: 
     who = repo.voice(conn, kit, key)
     style, named, version = repo.style(conn, key), repo.people(conn, kit), kit["facts_version"]
     instruction = repo.line(instruction, 300)
+    story = repo.recap(conn, kit["id"], key) if moment == "after" else ""
     run = repo.start_job(conn, kit["id"], moment, key, user.email)
 
     def ask(fix: str = "") -> dict:
-        system, asked = prompts.posts(kit, kit["sheet"], moment, who["name"], who["role"], style, named, instruction, fix)
+        system, asked = prompts.posts(kit, kit["sheet"], moment, who["name"], who["role"], style, named, instruction, fix, story)
         return _clean_posts(llm.json_of(llm.chat(system, asked, kind="posts", temperature=0.6)))
 
     def think() -> dict:

@@ -2,7 +2,7 @@
 
 import json
 
-from conftest import S1, S2, drafts_of, flash, kit_form, ready_kit, sheet_form, stored
+from conftest import S1, S2, drafts_of, flash, kit_form, make_kit, make_pdf, ready_kit, sheet_form, stored
 
 from spotlight import counts, db, jobs, llm, repo
 from spotlight.auth import User
@@ -169,40 +169,27 @@ def test_a_run_that_was_given_up_on_cannot_land_on_top_of_what_came_after(client
 
 def test_a_paper_that_is_not_public_yet_says_so_on_every_page(client, clock):
     kit = ready_kit(client, S1, public_from="2027-02-01")
-    for path in ("", "/facts", "/accepted", "/card"):
+    for path in ("", "/facts", "/accepted", "/photos"):
         assert "Not public before 2027-02-01." in client.get(f"/kit/{kit}{path}", headers=S1).text, path
     clock.set("2027-02-01T12:00")
     assert "Not public before" not in client.get(f"/kit/{kit}/accepted", headers=S1).text
 
 
-def test_the_share_image_starts_from_the_kit_and_the_viewers_style_and_is_saved_as_edited(client):
-    import html
-    import re
+def test_after_the_talk_is_written_only_when_asked_and_from_what_the_person_says_happened(client, monkeypatch):
+    kit = make_kit(client, S1, pdf=make_pdf())
+    client.post(f"/kit/{kit}/facts", data=sheet_form(stored(kit)), headers=S1)  # confirming, model on
+    assert drafts_of(kit, "student1@example.edu") and not drafts_of(kit, "student1@example.edu", "after")
+    assert "after-talk/" in client.get(f"/kit/{kit}", headers=S1).text
 
-    client.post("/style", data={"card_theme": "dark", "card_accent": "green", "card_layout": "finding"}, headers=S1)
-    kit = ready_kit(client, S1)
-
-    def design(path, who=S1):
-        page = client.get(path, headers=who).text
-        return json.loads(html.unescape(re.search(r'data-card data-design="([^"]*)"', page).group(1))), page
-
-    mine, page = design(f"/kit/{kit}/card")
-    assert (mine["theme"], mine["accent"], mine["layout"]) == ("dark", "green", "finding")
-    assert mine["headline"].startswith("Mock finding") and mine["sub"] == "Tracing by Hand: An Invented Study" and mine["footer"] == "Accepted at Invented Conference 2027"
-    assert 'data-name="spotlight-%d-accepted.png"' % kit in page and "Back to my style" not in page
-    lab, _ = design(f"/kit/{kit}/card?look=lab")
-    assert (lab["theme"], lab["accent"], lab["layout"]) == ("light", "blue", "title")
-
-    sent = {**mine, "headline": "<b>My own headline</b>", "size": "square", "scale": 999, "ground": "lasers", "extra": "dropped", "rule": False}
-    assert client.post(f"/kit/{kit}/card", data={"moment": "accepted", "look": "mine", "design": json.dumps(sent)}, headers=S1).status_code == 303
-    kept, page = design(f"/kit/{kit}/card")
-    assert kept["headline"] == "<b>My own headline</b>" and "<b>My own" not in page  # kept as typed, shown as text
-    assert (kept["size"], kept["scale"], kept["ground"], kept["rule"]) == ("square", 140, "plain", False) and "extra" not in kept
-    assert "Back to my style" in page
-    assert design(f"/kit/{kit}/card", S2)[0]["headline"] != kept["headline"]  # one person's design is theirs
-    assert "could not be saved" in flash(client.post(f"/kit/{kit}/card", data={"design": "not json"}, headers=S1))
-    client.post(f"/kit/{kit}/card", data={"moment": "accepted", "look": "mine", "reset": "1"}, headers=S1)
-    assert design(f"/kit/{kit}/card")[0]["headline"].startswith("Mock finding")
+    asked = []
+    real = llm.chat
+    monkeypatch.setattr(llm, "chat", lambda system, user, **kw: asked.append(user) or real(system, user, **kw))
+    client.post(f"/kit/{kit}/after/write", data={"as": "student1@example.edu", "story": "STORY-ONE: someone from Leeds asked about grading."}, headers=S1)
+    assert drafts_of(kit, "student1@example.edu", "after")["linkedin"]["body"]
+    assert "<what_happened>\nSTORY-ONE: someone from Leeds asked about grading.\n</what_happened>" in asked[-1]
+    assert "STORY-ONE" in client.get(f"/kit/{kit}/after", headers=S1).text  # kept, so a rewrite still has it
+    assert "STORY-ONE" not in client.get(f"/kit/{kit}/after?as=lab", headers=S1).text  # and it is that person's only
+    assert "Those are someone else" in flash(client.post(f"/kit/{kit}/after/write", data={"as": "student1@example.edu", "story": "x"}, headers=S2))
 def test_lengths_are_counted_the_way_each_platform_counts():
     assert counts.x_len("a" * 280) == 280
     assert counts.x_len("Read it: https://example.org/a/very/long/link/that/goes/on/and/on") == 9 + 23

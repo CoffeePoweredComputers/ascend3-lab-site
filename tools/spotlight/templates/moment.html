@@ -8,7 +8,8 @@
     </div>
   </header>
   <p class="task">
-    {% if moment == 'talk' %}Posts for the morning of the talk{% if kit.talk_date %}: {{ kit.talk_date }}{{ ', ' ~ kit.talk_time ~ ' ' ~ kit.talk_tz if kit.talk_time }}{{ ', ' ~ kit.talk_where if kit.talk_where }}{% endif %}.
+    {% if moment == 'after' %}Posts for after the talk: a thank-you and a look back at the conference. They are written from what you say happened, so they are not written until you ask.
+    {% elif moment == 'talk' %}Posts for the morning of the talk{% if kit.talk_date %}: {{ kit.talk_date }}{{ ', ' ~ kit.talk_time ~ ' ' ~ kit.talk_tz if kit.talk_time }}{{ ', ' ~ kit.talk_where if kit.talk_where }}{% endif %}.
     {% else %}Posts announcing that the paper was accepted{{ ' at ' ~ kit.venue if kit.venue }}.{% endif %}
     Each person on the paper has their own set.
   </p>
@@ -34,6 +35,11 @@
   {% if editable and ready %}
     <form method="post" action="{{ root }}/kit/{{ kit.id }}/{{ moment }}/write" class="section">
       <input type="hidden" name="as" value="{{ who.key }}">
+      {% if moment == 'after' %}
+        <label>How did it go? <small>who you met, what people asked, what stood out. The posts say nothing about the conference that is not here</small>
+          <textarea name="story" rows="4" maxlength="1500">{{ story }}</textarea>
+        </label>
+      {% endif %}
       <div class="row">
         <label>{{ 'Rewrite with one instruction' if drafts else 'One instruction for this set' }} <small>optional, such as "shorter" or "lead with the classroom result"</small>
           <input name="instruction" maxlength="300">
@@ -104,5 +110,5 @@
     </form>
   {% endif %}
 
-  <p class="hint">Attach the <a href="{{ root }}/kit/{{ kit.id }}/card?moment={{ moment }}{{ '&look=lab' if who.key == LAB }}">share image</a> to the first post. Counts are how each platform counts: on X a link is 23 characters whatever its length.</p>
+  <p class="hint">Pictures for these posts are in the <a href="{{ root }}/kit/{{ kit.id }}/photos">photo bank</a>. Counts are how each platform counts: on X a link is 23 characters whatever its length.</p>
 {% endblock %}

@@ -11,7 +11,7 @@ def style_of(owner: str) -> dict:
 
 
 def style_form(**changes) -> dict:
-    form = {"display_name": "Student One", "persona": "PERSONA-ONE: dry and plain.", "rules": "No exclamation marks.\nOne hashtag.", "sample": ["An old post of mine.", "", ""], "card_theme": "dark", "card_accent": "amber", "card_layout": "finding"}
+    form = {"display_name": "Student One", "persona": "PERSONA-ONE: dry and plain.", "rules": "No exclamation marks.\nOne hashtag.", "sample": ["An old post of mine.", "", ""]}
     form.update(changes)
     return form
 
@@ -29,7 +29,6 @@ def test_a_member_can_change_or_remove_the_labs_rules_and_put_them_back(client):
     mine = style_of("student1@example.edu")
     assert mine["rules"] == "No exclamation marks.\nOne hashtag." and mine["saved"]
     assert mine["samples"] == ["An old post of mine.", "", ""]
-    assert (mine["card_theme"], mine["card_accent"], mine["card_layout"]) == ("dark", "amber", "finding")
     assert style_of("student2@example.edu")["rules"] == config.default_rules()  # nobody else's changed
 
     assert client.post("/style/reset", headers=S1).status_code == 303
@@ -47,12 +46,6 @@ def test_handles_are_tidied_and_a_bad_one_is_refused_with_the_form_kept(client):
     assert client.post("/style", data=style_form(linkedin="https://evil.example/in/me"), headers=S1).status_code == 400
     assert client.post("/style", data=style_form(website="javascript:alert(1)"), headers=S1).status_code == 400
     assert style_of("student1@example.edu")["x_handle"] == "Student_One"
-
-
-def test_a_look_that_is_not_on_offer_falls_back_to_the_first(client):
-    client.post("/style", data=style_form(card_theme="neon", card_accent="#ff00ff", card_layout="sideways"), headers=S1)
-    mine = style_of("student1@example.edu")
-    assert (mine["card_theme"], mine["card_accent"], mine["card_layout"]) == ("light", "blue", "title")
 
 
 def test_only_the_pi_sets_the_lab_accounts_style(client):

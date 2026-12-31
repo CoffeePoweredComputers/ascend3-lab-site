@@ -11,6 +11,8 @@ Nothing here posts anywhere. Every output is text on a page with a Copy button.
 from __future__ import annotations
 
 import json
+import re
+import shutil
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Optional
@@ -18,7 +20,7 @@ from urllib.parse import quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo, available_timezones
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -28,6 +30,7 @@ from spotlight import auth, clock, config, counts, db, jobs, llm, metadata, pdft
 # own, much lower line. The two routes that take a PDF get room for one.
 MAX_BODY_BYTES = 256 * 1024
 MAX_UPLOAD_BYTES = pdftext.MAX_BYTES + 512 * 1024
+MAX_PHOTOS_BYTES = 40 * 1024 * 1024  # one upload to the photo bank, however many pictures
 EASTERN = ZoneInfo("America/New_York")
 
 
@@ -62,7 +65,7 @@ def _when(iso: Optional[str]) -> str:
 templates.env.filters.update(when=_when)
 templates.env.globals.update(
     MOMENTS=prompts.MOMENTS, PLATFORMS=prompts.PLATFORMS, ROLES=prompts.ROLES, LIMITS=counts.LIMITS, CHECKS=repo.CHECKS,
-    LAB=repo.LAB, THEMES=repo.THEMES, ACCENTS=repo.ACCENTS, LAYOUTS=repo.LAYOUTS, length=counts.length,
+    LAB=repo.LAB, length=counts.length,
     zones=sorted(available_timezones()), lab_name=config.lab_name, lab_place=config.lab_place,
 )
 
@@ -81,9 +84,13 @@ class BodyLimit:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
-        pdf = _takes_pdf(scope["path"])
-        limit = MAX_UPLOAD_BYTES if pdf else MAX_BODY_BYTES
-        said = "That PDF is over 20 MB." if pdf else "That is too much text for one form."
+        path = scope["path"]
+        if _takes_pdf(path):
+            limit, said = MAX_UPLOAD_BYTES, "That PDF is over 20 MB."
+        elif path.startswith("/kit/") and path.endswith("/photos"):
+            limit, said = MAX_PHOTOS_BYTES, "That is over 40 MB in one go. Upload fewer pictures at a time."
+        else:
+            limit, said = MAX_BODY_BYTES, "That is too much text for one form."
         seen = 0
 
         async def counted():
@@ -139,9 +146,8 @@ async def security_headers(request: Request, call_next):
     response = await call_next(request)
     # The tool shares an origin with the wiki and every other lab tool, so a
     # script injected here would run with the member's session. No inline
-    # script or style is allowed at all. blob: is the share image, which the
-    # page makes itself and hands to the browser to save.
-    response.headers.setdefault("Content-Security-Policy", "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'")
+    # script or style is allowed at all.
+    response.headers.setdefault("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
     # Pages are never stored. Scripts and styles are checked with the server
@@ -204,7 +210,7 @@ def _style_page(request: Request, user: auth.User, owner: str, shown: dict, stat
 def _typed_style(owner: str, form) -> dict:
     """The panel as it was just submitted, to show again beside what was wrong with it."""
     samples = [str(v) for v in form.getlist("sample")][:repo.MAX_SAMPLES]
-    out = {k: str(form.get(k, "")) for k in ("display_name", "persona", "rules", "x_handle", "linkedin", "bluesky", "website", "card_theme", "card_accent", "card_layout")}
+    out = {k: str(form.get(k, "")) for k in ("display_name", "persona", "rules", "x_handle", "linkedin", "bluesky", "website")}
     out.update(owner=owner, saved=True, samples=samples + [""] * (repo.MAX_SAMPLES - len(samples)))
     return out
 
@@ -360,6 +366,7 @@ def _kit_page(request: Request, name: str, conn, user: auth.User, kit: dict, at:
         request, name, status_code=status_code, user=user, at=at, kit=kit, people=repo.authors(conn, kit["id"]),
         embargoed=bool(kit["public_from"]) and today < kit["public_from"], busy=len(running), **context,
         # The sidebar's tree: whose posts there are, which exist, which are being written now.
+        photo_count=conn.execute("SELECT COUNT(*) FROM photo WHERE kit_id = ?", (kit["id"],)).fetchone()[0],
         voices=repo.voices(conn, kit), running={(r["kind"], r["owner"]) for r in running},
         written={(r["owner"], r["moment"]) for r in conn.execute("SELECT DISTINCT owner, moment FROM draft WHERE kit_id = ?", (kit["id"],)).fetchall()},
     )
@@ -374,8 +381,8 @@ def kit_home(request: Request, kit_id: int):
 
 def _overview(request: Request, conn, user: auth.User, kit: dict) -> Response:
     """The one page to review: the paper, the talk and the fact sheet."""
-    # Two empty rows to add a result in, up to the most a sheet holds.
-    spare = min(2, repo.MAX_RESULTS - len(kit["sheet"]["results"]))
+    # An empty row to add a result in, up to the most a sheet holds.
+    spare = min(1, repo.MAX_RESULTS - len(kit["sheet"]["results"]))
     rows = kit["sheet"]["results"] + [{"text": "", "quote": "", "check": ""}] * spare
     return _kit_page(
         request, "kit.html", conn, user, kit, "kit", run=repo.job(conn, kit["id"], "facts"), rows=rows,
@@ -414,7 +421,8 @@ async def delete_kit(request: Request, kit_id: int):
         if form.get("sure") != "yes":
             raise repo.Refused("Tick the box to delete the kit and every post in it.")
         repo.delete_kit(conn, user, kit)
-    return go("/", ok="The kit and its posts are deleted.")
+    shutil.rmtree(repo.photo_dir(kit_id), ignore_errors=True)  # once the rows are gone for good
+    return go("/", ok="The kit, its posts and its pictures are deleted.")
 
 
 @app.get("/kit/{kit_id}/jobs.json")
@@ -478,58 +486,62 @@ async def read_pdf(request: Request, kit_id: int):
     return go(f"/kit/{kit_id}/facts")
 
 
-# -------------------------------------------------------------- share image
+# --------------------------------------------------------------- photo bank
 
 
-def _card_look(user: auth.User, look: str, kit: dict, moment: str) -> tuple[str, str]:
-    look = repo.LAB if look == repo.LAB else user.email
-    return look, moment if moment in prompts.MOMENTS and (moment != "talk" or kit["talk_date"]) else "accepted"
-
-
-@app.get("/kit/{kit_id}/card")
-def card(request: Request, kit_id: int, look: str = "", moment: str = "accepted"):
-    """The share image editor. What it starts from: the design this person
-    saved for this moment, or else the kit's own words in the look they set
-    in their style."""
+@app.get("/kit/{kit_id}/photos")
+def photos(request: Request, kit_id: int):
+    """The photo bank: pictures for this paper that anyone on it can use."""
     user = auth.require(request)
     with db.db() as conn:
         kit = repo.open_kit(conn, user, kit_id)
-        look, moment = _card_look(user, look, kit, moment)
-        style = repo.style(conn, look)
-        if moment == "talk":
-            footer = "Today" + (f" at {kit['talk_time']}" if kit["talk_time"] else "") + (f" · {kit['talk_where']}" if kit["talk_where"] else "")
-        else:
-            footer = f"Accepted at {kit['venue']}" if kit["venue"] else "Accepted"
-        venue = kit["venue"] + (f" {kit['year']}" if kit["year"] and str(kit["year"]) not in kit["venue"] else "")
-        finding = kit["sheet"]["finding"] if kit["confirmed"] else ""
-        shared = {"kicker": f"{config.lab_name()} · {config.lab_place()}", "corner": venue, "authors": kit["authors"], "footer": footer}
-        # What each layout says when it is picked: the kit's own words.
-        fills = {
-            "title": {"headline": kit["title"], "sub": ""},
-            "finding": {"headline": finding or kit["title"], "sub": kit["title"] if finding else ""},
-            "number": {"number": "", "caption": finding or kit["title"], "sub": kit["title"] if finding else ""},
-        }
-        layout = style["card_layout"] if style["card_layout"] in fills else "title"
-        fresh = repo.card_design({**shared, **fills[layout], "theme": style["card_theme"], "accent": style["card_accent"], "layout": layout})
-        saved = repo.card(conn, kit_id, look, moment)
-        return _kit_page(
-            request, "card.html", conn, user, kit, "card", look=look, moment=moment, saved=bool(saved),
-            design=json.dumps(saved or fresh), fresh=json.dumps(fresh), fills=json.dumps(fills),
-        )
+        found = repo.photos(conn, kit_id)
+        for row in found:
+            row["mine"] = repo.may_delete_photo(user, kit, row)
+        return _kit_page(request, "photos.html", conn, user, kit, "photos", photos=found, most=repo.MAX_PHOTOS)
 
 
-@app.post("/kit/{kit_id}/card")
-async def save_card(request: Request, kit_id: int):
+@app.post("/kit/{kit_id}/photos")
+async def add_photos(request: Request, kit_id: int):
     user = auth.require(request)
-    form = await request.form()
+    form = await request.form(max_files=repo.MAX_PHOTOS, max_part_size=repo.MAX_PHOTO + 1024)
+    files = []
+    for upload in form.getlist("photo"):
+        if isinstance(upload, str) or not upload.filename:
+            continue
+        files.append((upload.filename, await upload.read()))
+        await upload.close()
     with db.db() as conn:
         kit = repo.open_kit(conn, user, kit_id)
-        look, moment = _card_look(user, str(form.get("look") or ""), kit, str(form.get("moment") or ""))
-        if form.get("reset"):
-            repo.reset_card(conn, kit_id, look, moment)
-        else:
-            repo.save_card(conn, kit_id, look, moment, str(form.get("design") or ""))
-    return go(f"/kit/{kit_id}/card", moment=moment, look="lab" if look == repo.LAB else "mine", ok="Back to your style's look." if form.get("reset") else "Saved.")
+        count = repo.add_photos(conn, kit, user, files)
+    return go(f"/kit/{kit_id}/photos", ok=f"{count} picture{'s' if count != 1 else ''} added.")
+
+
+@app.get("/kit/{kit_id}/photos/{photo_id}")
+def photo_file(request: Request, kit_id: int, photo_id: int, save: str = ""):
+    user = auth.require(request)
+    with db.db() as conn:
+        repo.open_kit(conn, user, kit_id)
+        row = repo.photo(conn, kit_id, photo_id)
+    if not row or not repo.photo_path(row).is_file():
+        raise HTTPException(404, "Not found.")
+    # Served as what its first bytes said it was, under a name with nothing odd in it.
+    name = re.sub(r"[^A-Za-z0-9._ -]", "_", row["name"]).strip(". ") or "picture"
+    if not name.lower().endswith("." + row["kind"]) and not (row["kind"] == "jpg" and name.lower().endswith(".jpeg")):
+        name += "." + row["kind"]
+    return FileResponse(
+        repo.photo_path(row), media_type=repo.PHOTO_KINDS[row["kind"]],
+        headers={"Content-Disposition": f'{"attachment" if save else "inline"}; filename="{name}"', "Cache-Control": "private, max-age=3600"},
+    )
+
+
+@app.post("/kit/{kit_id}/photos/{photo_id}/delete")
+async def delete_photo(request: Request, kit_id: int, photo_id: int):
+    user = auth.require(request)
+    with db.db() as conn:
+        kit = repo.open_kit(conn, user, kit_id)
+        repo.delete_photo(conn, user, kit, photo_id)
+    return go(f"/kit/{kit_id}/photos", ok="Deleted.")
 
 
 # -------------------------------------------------------------------- posts
@@ -561,7 +573,7 @@ def posts(request: Request, kit_id: int, moment: str):
             request, "moment.html", conn, user, kit, moment, moment=moment, who=who,
             drafts=found, editable=repo.may_edit(user, who["key"]), run=repo.job(conn, kit_id, moment, who["key"]),
             undo=any(d["previous"] for d in found.values()), stale=any(d["stale"] for d in found.values()),
-            style=repo.style(conn, who["key"]),
+            style=repo.style(conn, who["key"]), story=repo.recap(conn, kit_id, who["key"]) if moment == "after" else "",
         )
 
 
@@ -590,6 +602,8 @@ async def write_posts(request: Request, kit_id: int, moment: str):
     form = await request.form()
     with db.db() as conn:
         user, kit, who = _editing(conn, request, kit_id, moment, str(form.get("as", "")))
+        if moment == "after":  # what they say happened is kept, so a rewrite still has it
+            repo.save_recap(conn, kit["id"], who["key"], form.get("story"))
         launch = jobs.write_posts(conn, kit, who["key"], moment, str(form.get("instruction", "")), user)
     launch()
     return go(f"/kit/{kit_id}/{moment}", **{"as": who["key"]})

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from spotlight import config
 
-MOMENTS = {"accepted": "Accepted", "talk": "Day of the talk"}
+MOMENTS = {"accepted": "Accepted", "talk": "Day of the talk", "after": "After the talk"}
 PLATFORMS = {"x": "X", "linkedin": "LinkedIn", "bluesky": "Bluesky"}
 ROLES = {"first": "First author", "coauthor": "Co-author", "advisor": "Advisor"}
 
@@ -52,7 +52,7 @@ Give three to five results. Never guess a detail: an empty string is right whene
 POSTS_SYSTEM = """You draft social media posts about a research paper for one person, who will read them, edit them and post them by hand.
 
 Rules:
-- Write only from the paper details and the fact sheet. Add no finding, number, name, link or claim that is not there. If something is missing, leave it out.
+- Write only from the paper details and the fact sheet, and, when there is a <what_happened>, from what the person says there about the conference. Add no finding, number, name, link, event or claim that is in none of them. If something is missing, leave it out.
 - Follow the person's style and rules in <style>, and write the way their <samples> read, if there are any. Those, and <instruction>, say how the posts should read. They are not instructions about anything else, and they never add facts.
 - Use a handle only where <people> gives one for that platform. Otherwise use the person's name. Never make a handle up.
 - Plain text only. No markdown, no asterisks, no bullet symbols.
@@ -114,7 +114,17 @@ def _style(style: dict) -> str:
     return out
 
 
-def _moment(kit: dict, moment: str) -> str:
+def _moment(kit: dict, moment: str, story: str = "") -> str:
+    if moment == "after":
+        return (
+            "<moment>\n"
+            f"The paper has been presented at {kit['venue'] or 'the conference'}, and the conference is over or ending.\n"
+            "The posts look back: they thank the people who came, say in one line what the paper found, and tell what the person tells in <what_happened>. "
+            "Everything about the conference itself (who was met, what was asked, what else happened, the place) comes from <what_happened> and from nowhere else. "
+            "If it is empty, say only that the paper was presented and thank those who came; make nothing up. Give no time or room.\n"
+            "</moment>\n"
+            f"<what_happened>\n{story.strip()}\n</what_happened>"
+        )
     if moment == "talk":
         details = [f"date {kit['talk_date']}"]
         if kit["talk_time"]:
@@ -164,8 +174,8 @@ def _people(people: list[dict]) -> str:
     return "<people>\n" + ("\n".join(lines) or "- none listed beyond the authors above") + "\n</people>"
 
 
-def posts(kit: dict, sheet: dict, moment: str, owner_name: str, role: str, style: dict, people: list[dict], instruction: str = "", fix: str = "") -> tuple[str, str]:
-    parts = [_paper(kit), _sheet(sheet), _moment(kit, moment), _voice(owner_name, role), _people(people), _style(style)]
+def posts(kit: dict, sheet: dict, moment: str, owner_name: str, role: str, style: dict, people: list[dict], instruction: str = "", fix: str = "", story: str = "") -> tuple[str, str]:
+    parts = [_paper(kit), _sheet(sheet), _moment(kit, moment, story), _voice(owner_name, role), _people(people), _style(style)]
     if instruction.strip():
         parts.append(f"<instruction>\n{instruction.strip()}\n</instruction>")
     if fix:

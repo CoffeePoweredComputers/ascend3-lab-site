@@ -9,109 +9,102 @@
     {% if kit.confirmed %}<span class="badge badge--ok">Confirmed by {{ kit.facts_confirmed_by }} · {{ kit.facts_confirmed_at | when }}</span>
     {% elif kit.sheet.finding %}<span class="badge badge--warn">Not confirmed yet</span>{% endif %}
   </header>
-  <p class="task">{% if kit.confirmed %}Everything the posts are written from. Change it here and confirm again; then rewrite any post that should follow the change.{% else %}This is what was read from the paper. Check it against the paper, fix what is wrong, and confirm. The posts are then written for you.{% endif %}</p>
 
-  {% include "_run.html" %}
-
-  {% if model != 'off' %}
-    <details class="fold"{{ ' open' if not kit.sheet.finding }}>
-      <summary>{{ 'Read the paper again' if kit.sheet.finding else 'Read the paper' }}</summary>
-    <form method="post" action="{{ root }}/kit/{{ kit.id }}/facts/read" enctype="multipart/form-data">
-      <label>{{ 'Read the paper again' if kit.sheet.finding else 'Read the paper' }} <small>PDF, up to 20 MB. It is read once by VT's ARC model and is not kept</small>
-        <input type="file" name="pdf" accept="application/pdf,.pdf">
-      </label>
-      <label>About the paper, in your own words <small>optional with a PDF, or in place of one</small>
-        <textarea name="notes" rows="3" maxlength="6000"></textarea>
-      </label>
-      <button class="quiet">Read it</button>
-      {% if kit.sheet.finding %}<p class="hint">Reading again replaces the sheet below, and it has to be confirmed again.</p>{% endif %}
-    </form>
-    </details>
-  {% else %}
+  {% if not kit.confirmed or (run and run.status == 'failed') %}{% include "_run.html" %}{% endif %}
+  {% if model == 'off' %}
     <p class="row-note">No model is set up for this tool yet. Fill the sheet in by hand; posts cannot be written until a model is set up.</p>
   {% endif %}
 
+  {% set filled = rows | selectattr('text') | list | length %}
+  <div class="ed" data-tabs>
+    <div class="ed__tabs" role="tablist" aria-label="Parts of the overview">
+      <button type="button" role="tab" data-tab="paper">Paper</button>
+      <button type="button" role="tab" data-tab="sheet">Fact sheet</button>
+      <button type="button" role="tab" data-tab="results">Results <span>{{ filled }}</span></button>
+      <button type="button" role="tab" data-tab="people">People <span>{{ (people | length) + (kit.credit_list | length) }}</span></button>
+      <button type="button" role="tab" data-tab="kit">Kit</button>
+    </div>
 
-
-  <form method="post" action="{{ root }}/kit/{{ kit.id }}/facts" class="section">
-    <fieldset>
-      <legend>The paper</legend>
-      <label>Title
-        <input name="title" maxlength="300" required value="{{ '' if kit.title == UNTITLED else kit.title }}">
-      </label>
-      <label>Authors <small>in order, separated by commas</small>
-        <input name="authors" maxlength="600" value="{{ kit.authors }}">
-      </label>
-      <div class="row">
-        <label>Venue <small>such as SIGCSE TS 2027</small>
-          <input name="venue" maxlength="200" value="{{ kit.venue }}">
+    <form method="post" action="{{ root }}/kit/{{ kit.id }}/facts" id="overview">
+      <section class="ed__panel" data-panel="paper" role="tabpanel" aria-label="Paper">
+        <label>Title
+          <input name="title" maxlength="300" required value="{{ '' if kit.title == UNTITLED else kit.title }}">
         </label>
-        <label>Year
-          <input name="year" inputmode="numeric" class="short" maxlength="4" value="{{ kit.year or '' }}">
+        <label>Authors <small>in order, separated by commas</small>
+          <input name="authors" maxlength="600" value="{{ kit.authors }}">
         </label>
-      </div>
-      <label>Link to the paper <small>if it is public. Starts https://</small>
-        <input name="paper_url" maxlength="300" value="{{ kit.paper_url }}">
-      </label>
-    </fieldset>
-    <fieldset>
-      <legend>The talk</legend>
-      <p class="hint">Leave the date empty if there is no talk yet. With a date, the day-of-the-talk posts are written too, and the lab's authors get an email that morning.</p>
-      <div class="row">
-        <label>Date
-          <input type="date" name="talk_date" class="short" value="{{ kit.talk_date }}">
-        </label>
-        <label>Starts <small>24-hour clock</small>
-          <input type="time" name="talk_time" class="short" value="{{ kit.talk_time }}">
-        </label>
-        <label>Time zone <small>of the place</small>
-          <input name="talk_tz" list="zones" maxlength="60" value="{{ kit.talk_tz }}">
-        </label>
-      </div>
-      <datalist id="zones">{% for z in zones %}<option value="{{ z }}">{% endfor %}</datalist>
-      <label>Room
-        <input name="talk_where" maxlength="120" value="{{ kit.talk_where }}">
-      </label>
-    </fieldset>
-    <h2>Fact sheet</h2>
-    <p class="hint">Posts are written from this sheet and from nothing else, so what is wrong here will be wrong in every post.</p>
-    <label>The main finding <small>one sentence</small>
-      <textarea name="finding" maxlength="500" rows="2" required>{{ kit.sheet.finding }}</textarea>
-    </label>
-    <label>Who and what was studied <small>participants, course, how many</small>
-      <textarea name="studied" maxlength="500" rows="2">{{ kit.sheet.studied }}</textarea>
-    </label>
-    <label>Method <small>one sentence</small>
-      <textarea name="method" maxlength="500" rows="2">{{ kit.sheet.method }}</textarea>
-    </label>
-
-    <fieldset>
-      <legend>Results</legend>
-      <p class="hint">Each result with the sentence of the paper that says so. A quote the model gave is looked for in the paper, word for word, and marked. A quote you type or change cannot be checked, because the paper is not kept.</p>
-      {% for r in rows %}
-        <div class="result">
-          <label>Result {{ loop.index }}
-            <textarea name="result_text" maxlength="500" rows="2">{{ r.text }}</textarea>
+        <div class="ed__grid ed__grid--venue">
+          <label>Venue <small>such as SIGCSE TS 2027</small>
+            <input name="venue" maxlength="200" value="{{ kit.venue }}">
           </label>
-          <label>The paper says
-            {% if r.check %}<span class="badge badge--{{ {'found': 'ok', 'missing': 'bad', 'typed': 'warn'}[r.check] }}">{{ CHECKS[r.check] }}</span>{% endif %}
-            <textarea name="result_quote" maxlength="700" rows="2">{{ r.quote }}</textarea>
+          <label>Year
+            <input name="year" inputmode="numeric" maxlength="4" value="{{ kit.year or '' }}">
+          </label>
+          <label>Link to the paper <small>if public. Starts https://</small>
+            <input name="paper_url" maxlength="300" value="{{ kit.paper_url }}">
           </label>
         </div>
-      {% endfor %}
-    </fieldset>
+        <h2>The talk</h2>
+        <div class="ed__grid ed__grid--talk">
+          <label>Date
+            <input type="date" name="talk_date" value="{{ kit.talk_date }}">
+          </label>
+          <label>Starts <small>24-hour</small>
+            <input type="time" name="talk_time" value="{{ kit.talk_time }}">
+          </label>
+          <label>Time zone <small>of the place</small>
+            <input name="talk_tz" list="zones" maxlength="60" value="{{ kit.talk_tz }}">
+          </label>
+          <label>Room
+            <input name="talk_where" maxlength="120" value="{{ kit.talk_where }}">
+          </label>
+        </div>
+        <datalist id="zones">{% for z in zones %}<option value="{{ z }}">{% endfor %}</datalist>
+        <p class="hint">Leave the date empty if there is no talk yet. With a date, the day-of-the-talk posts are written too, and the lab's authors get an email that morning.</p>
+      </section>
 
-    <label>Why it matters <small>to someone who teaches or builds tools</small>
-      <textarea name="matters" maxlength="700" rows="2">{{ kit.sheet.matters }}</textarea>
-    </label>
-    <label>Funder <small>as the acknowledgements name them. Leave empty if there is none</small>
-      <input name="funder" maxlength="300" value="{{ kit.sheet.funder }}">
-    </label>
-    <button>{{ 'Save and confirm again' if kit.confirmed else ('Confirm and write the posts' if model != 'off' else 'Confirm') }}</button>
-    <p class="hint">Confirming writes every post that does not exist yet: each lab author's and the lab account's{{ ', for the acceptance and for the day of the talk' if kit.talk_date else ', for the acceptance' }}. Posts that exist are left as they are.</p>
-  </form>
+      <section class="ed__panel" data-panel="sheet" role="tabpanel" aria-label="Fact sheet">
+        <label>The main finding <small>one sentence</small>
+          <textarea name="finding" maxlength="500" rows="3" required>{{ kit.sheet.finding }}</textarea>
+        </label>
+        <div class="ed__grid ed__grid--two">
+          <label>Who and what was studied <small>participants, course, how many</small>
+            <textarea name="studied" maxlength="500" rows="4">{{ kit.sheet.studied }}</textarea>
+          </label>
+          <label>Method <small>one sentence</small>
+            <textarea name="method" maxlength="500" rows="4">{{ kit.sheet.method }}</textarea>
+          </label>
+        </div>
+        <label>Why it matters <small>to someone who teaches or builds tools</small>
+          <textarea name="matters" maxlength="700" rows="3">{{ kit.sheet.matters }}</textarea>
+        </label>
+        <label>Funder <small>as the acknowledgements name them. Leave empty if there is none</small>
+          <input name="funder" maxlength="300" value="{{ kit.sheet.funder }}">
+        </label>
+      </section>
 
-  <h2>People</h2>
+      <section class="ed__panel" data-panel="results" role="tabpanel" aria-label="Results">
+        <p class="hint">Each result beside the sentence of the paper that says so. A quote the model gave is looked for in the paper, word for word, and marked. A quote you type or change cannot be checked, because the paper is not kept.</p>
+        {% for r in rows %}
+          <div class="ed__result">
+            <label>Result {{ loop.index }}
+              <textarea name="result_text" maxlength="500" rows="3">{{ r.text }}</textarea>
+            </label>
+            <label>The paper says
+              {% if r.check %}<span class="badge badge--{{ {'found': 'ok', 'missing': 'bad', 'typed': 'warn'}[r.check] }}">{{ CHECKS[r.check] }}</span>{% endif %}
+              <textarea name="result_quote" maxlength="700" rows="3">{{ r.quote }}</textarea>
+            </label>
+          </div>
+        {% endfor %}
+      </section>
+
+      <div class="ed__bar">
+        <button>{{ 'Save and confirm again' if kit.confirmed else ('Confirm and write the posts' if model != 'off' else 'Confirm') }}</button>
+        <p>{% if kit.confirmed %}Saves all three tabs. Posts that exist are left as they are; rewrite any that should follow a change.{% else %}Check Paper, Fact sheet and Results against the paper. Confirming writes each lab author's and the lab account's posts{{ ', for the acceptance and for the day of the talk' if kit.talk_date else ', for the acceptance' }}.{% endif %}</p>
+      </div>
+    </form>
+
+    <section class="ed__panel" data-panel="people" role="tabpanel" aria-label="People">
   <div class="scroll">
     <table>
       <thead><tr><th>Name</th><th>On this paper</th><th>X</th><th>Bluesky</th><th>LinkedIn</th></tr></thead>
@@ -138,14 +131,32 @@
     </table>
   </div>
   <p class="hint">Lab members set their own handles in <a href="{{ root }}/style">My style</a>. Add or change people under <a href="{{ root }}/kit/{{ kit.id }}/edit">people and details</a>. A post uses a handle only when one is listed here. On LinkedIn, type @ before a name to tag the person.</p>
+    </section>
 
-  {% if may_delete %}
-    <details class="fold">
-      <summary>Delete this kit</summary>
-      <form method="post" action="{{ root }}/kit/{{ kit.id }}/delete">
-        <label class="check"><input type="checkbox" name="sure" value="yes"> Delete the kit, its fact sheet and every post in it. This cannot be undone.</label>
-        <button class="quiet danger">Delete</button>
-      </form>
-    </details>
-  {% endif %}
+    <section class="ed__panel" data-panel="kit" role="tabpanel" aria-label="Kit">
+      {% if model != 'off' %}
+        <h2>{{ 'Read the paper again' if kit.sheet.finding else 'Read the paper' }}</h2>
+        <form method="post" action="{{ root }}/kit/{{ kit.id }}/facts/read" enctype="multipart/form-data">
+          <div class="ed__grid ed__grid--two">
+            <label>The paper <small>PDF, up to 20 MB. Read once by VT's ARC model, not kept</small>
+              <input type="file" name="pdf" accept="application/pdf,.pdf">
+            </label>
+            <label>About the paper, in your own words <small>optional with a PDF, or in place of one</small>
+              <textarea name="notes" rows="3" maxlength="6000"></textarea>
+            </label>
+          </div>
+          <button class="quiet">Read it</button>
+          {% if kit.sheet.finding %}<p class="hint">Reading again replaces the fact sheet and the results, and they have to be confirmed again.</p>{% endif %}
+        </form>
+      {% endif %}
+      {% if may_delete %}
+        <h2>Delete this kit</h2>
+        <form method="post" action="{{ root }}/kit/{{ kit.id }}/delete">
+          <label class="check"><input type="checkbox" name="sure" value="yes"> Delete the kit, its fact sheet, every post and every picture in it. This cannot be undone.</label>
+          <button class="quiet danger">Delete</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
 {% endblock %}
+{% block scripts %}<script src="{{ root }}/static/tabs.js"></script>{% endblock %}

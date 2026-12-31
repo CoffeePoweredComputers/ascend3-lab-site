@@ -2,7 +2,8 @@
 
 A lab tool that turns one accepted paper into things a person can paste: an X
 thread, a LinkedIn post and a Bluesky post for the day it is accepted and for
-the day of the talk, and a share image. Each lab
+the day of the talk, and a look back afterwards, with a photo bank for the
+paper's pictures. Each lab
 member's posts are written in that member's own style.
 
 Lives at `/tools/spotlight/` behind the lab-tools gate. See `tools/README.md`
@@ -55,13 +56,20 @@ Being a site admin is not enough to be the PI.
    and from nothing else. Each post shows its length the way its platform
    counts it. Edit, save, copy. A rewrite takes one optional instruction and
    keeps what it replaced for one Restore.
-5. **Share image.** An editor (`static/card.js`): size (X and Bluesky,
-   LinkedIn, square), three layouts including one big number, colours from the
-   lab palette, alignment, headline size, contour lines or a picture of the
-   person's own behind the words, and every line of text. It starts from the
-   kit and the person's style. A design is saved per person, per moment
-   (`card` table); the picture behind it is never uploaded. Drawn in the
-   browser, downloaded as a PNG.
+5. **After the talk.** A third set of posts: a thank-you and a look back. It
+   is not written when the overview is confirmed, because nothing has happened
+   yet. The person types how it went (who they met, what was asked) and the
+   posts are written from that and the fact sheet; the model is told to say
+   nothing about the conference that the person did not. What they typed is
+   kept (`recap` table) so a rewrite still has it.
+6. **Photo bank.** Pictures for the paper (a figure, the talk, the poster),
+   uploaded by anyone on the kit and open to everyone on it. PNG, JPEG or
+   WebP, told by the file's first bytes; 10 MB each, 30 per kit, 40 MB per
+   upload. Files are under `/data/photos/<kit>/`, kept exactly as uploaded:
+   nothing is stripped from them, so a phone photo keeps its location, and
+   the page says so. Whoever uploaded a picture, whoever made the kit, or
+   the PI can delete it. **The daily backup covers the database only, not
+   the pictures.**
 
 ## The paper is not kept
 
@@ -84,8 +92,7 @@ The model is VT ARC's, on campus (`https://llm-api.arc.vt.edu/api/v1`,
 ## Style
 
 Each member has a panel (`/style`): how they write, their rules, up to three
-of their own past posts to imitate, their handles, and the look of their share
-image. The PI has the same panel for the lab account (`/style/lab`).
+of their own past posts to imitate, their handles. The PI has the same panel for the lab account (`/style/lab`).
 
 **The lab's rules are where everyone starts, not a floor.**
 `defaults/rules.txt` is put in each member's rules the first time they open
@@ -142,11 +149,11 @@ outside it.
 | `/kit/<id>` | Overview: the paper, the talk and the fact sheet to check and confirm; who is on it; delete. `/kit/<id>/facts` is the same page |
 | `/kit/<id>/edit` | People, outside co-authors' handles, the "not public before" date, and the rest of the details |
 | `/kit/<id>/accepted`, `/kit/<id>/talk` | One person's posts for that moment. `?as=<email>` or `?as=lab` picks whose |
-| `/kit/<id>/card` | The share image editor. `?moment=talk`, `?look=lab` |
+| `/kit/<id>/after` | One person's posts for after the talk, from what they say happened |
+| `/kit/<id>/photos` | The photo bank. `/photos/<n>` is one picture; `?save=1` downloads it |
 | `/kit/<id>/jobs.json` | How many model runs the kit is waiting on, for the page that polls |
 
-No inline script or style anywhere; the CSP is `default-src 'self'`, plus
-`blob:` images for the share image download. Forms are refused unless the
+No inline script or style anywhere; the CSP is `default-src 'self'`. Forms are refused unless the
 browser says they came from the tool's own pages. Everything typed is shown
 through Jinja's escaping and never marked safe.
 
@@ -186,8 +193,6 @@ The lab site's tokens (Summit Alpine, `src/styles/global.css`) and its rules
 (`CLAUDE.md` at the repo root): no gray text, 16px body and 14px secondary, no
 emoji, amber text in the strong amber. Notices are plain outlined rows with
 the first words in bold; nothing is a tinted box with a coloured left edge.
-The share image is drawn from the same colours, so a member's choice of theme,
-accent and layout still reads as the lab's.
 
 ## Settings
 
@@ -202,7 +207,7 @@ never commit one):
 | `SPOTLIGHT_LLM_TIMEOUT` | seconds for one call, default 900 |
 | `SPOTLIGHT_PI_EMAIL` | the PI's sign-in address. Unset, nobody is the PI |
 | `SPOTLIGHT_MAIL_DOMAIN` | default `vt.edu` |
-| `SPOTLIGHT_LAB_NAME`, `SPOTLIGHT_LAB_PLACE` | default `ASCEND Lab`, `Virginia Tech`: on the share image and in the lab account's voice |
+| `SPOTLIGHT_LAB_NAME`, `SPOTLIGHT_LAB_PLACE` | default `ASCEND Lab`, `Virginia Tech`: in the lab account's voice |
 
 ## Data
 

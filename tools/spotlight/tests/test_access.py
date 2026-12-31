@@ -1,8 +1,9 @@
 """Who can open what."""
 
+from spotlight import db
 from conftest import OTHER_ADMIN, OUTSIDER, PI, S1, S2, drafts_of, flash, kit_form, make_kit, ready_kit
 
-KIT_PAGES = ("", "/edit", "/facts", "/accepted", "/talk", "/card", "/jobs.json")
+KIT_PAGES = ("", "/edit", "/facts", "/accepted", "/talk", "/after", "/photos", "/jobs.json")
 
 
 def test_the_lab_members_on_a_kit_and_the_pi_can_open_every_page_of_it(client):
@@ -91,8 +92,10 @@ def test_someone_with_edited_posts_stays_on_a_kit_and_untouched_ones_go_with_the
     assert client.post(f"/kit/{kit}/edit", data=alone, headers=S1).status_code == 303
     assert not drafts_of(kit, "student2@example.edu") and client.get(f"/kit/{kit}", headers=S2).status_code == 404
 
-    kit = ready_kit(client, S1)  # a share image they saved holds them too
-    client.post(f"/kit/{kit}/card", data={"moment": "accepted", "look": "mine", "design": "{}"}, headers=S2)
+    kit = ready_kit(client, S1)  # what they wrote about the conference holds them too
+    client.post(f"/kit/{kit}/after/write", data={"as": "student2@example.edu", "story": "I met two people who run the same course."}, headers=S2)
+    with db.db() as conn:
+        conn.execute("DELETE FROM draft WHERE kit_id = ? AND owner = 'student2@example.edu'", (kit,))
     assert client.post(f"/kit/{kit}/edit", data=alone, headers=S1).status_code == 400
 
 
@@ -112,7 +115,7 @@ def test_a_form_that_is_too_big_is_refused(client):
 
 def test_what_someone_typed_is_shown_as_text_never_as_markup(client):
     kit = make_kit(client, S1, title='<script>alert("x")</script> & Sons', authors="<b>Bold</b> Person")
-    for path in ("", "/facts", "/accepted", "/card", "/edit"):
+    for path in ("", "/facts", "/accepted", "/photos", "/edit"):
         page = client.get(f"/kit/{kit}{path}", headers=S1).text
         assert "<script>alert" not in page and "<b>Bold" not in page, path
         assert "&lt;script&gt;" in page, path

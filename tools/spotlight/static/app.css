@@ -146,7 +146,7 @@ main { max-width: 60rem; margin: 0 auto; padding: 2rem 1.5rem 5rem; }
 .flash--busy { border-color: var(--primary); border-style: dashed; }
 
 .badge {
-  display: inline-block; padding: 0.05rem 0.55rem; font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600;
+  display: inline-block; padding: 0.05rem 0.55rem; font-family: var(--font-mono); font-size: 0.875rem; font-weight: 600;
   border-radius: 9999px; border: 1px solid var(--line-strong); color: var(--text); vertical-align: middle; white-space: nowrap;
 }
 .badge--ok { color: var(--secondary); border-color: currentColor; }
@@ -234,7 +234,6 @@ label.choice { margin: 0; font-weight: 600; }
 .count.is-over::after { content: " · too long"; }
 
 /* ── The share image ── */
-.card-canvas { display: block; width: 100%; max-width: 46rem; height: auto; margin: 0.75rem 0; border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
 
 /* ── Light / dark switch ── */
 .theme {
@@ -276,11 +275,40 @@ label.choice { margin: 0; font-weight: 600; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; border-style: dotted; } }
 
-/* The share image editor: the picture beside its controls, or above them on a narrow screen. */
-.editor { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(18rem, 1fr); gap: 1.5rem; align-items: start; }
-.editor__view { position: sticky; top: 1rem; }
-.editor__view .card-canvas { width: 100%; height: auto; }
-.editor__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
-.editor__controls fieldset { margin-bottom: 1rem; }
-.editor [hidden] { display: none; }
-@media (max-width: 70rem) { .editor { grid-template-columns: 1fr; } .editor__view { position: static; } }
+
+/* The photo bank: a grid of pictures, each with its name and what can be done with it. */
+.photos { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1.25rem; }
+.photos li { border: 1px solid var(--line-strong); border-radius: var(--radius-md, 8px); background: var(--surface-base); overflow: hidden; }
+.photos img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.photos p { margin: 0; padding: 0 0.75rem; overflow-wrap: anywhere; }
+.photos__name { font-weight: 600; padding-top: 0.6rem !important; }
+.photos__by { font-size: 0.875rem; font-family: var(--font-mono); }
+.photos__do { display: flex; gap: 0.5rem; align-items: center; padding: 0.6rem 0.75rem 0.75rem; }
+.photos__do form { margin: 0; }
+
+/* The overview as an editor: tabs over one panel, fields side by side, and the
+   confirm bar always in reach at the bottom. */
+.ed { margin-top: 0.75rem; }
+.ed__tabs { display: none; gap: 0.15rem; border-bottom: 1px solid var(--line-strong); }
+.ed.is-tabbed .ed__tabs { display: flex; flex-wrap: wrap; }
+.ed__tabs button { margin: 0 0 -1px; padding: 0.45rem 0.9rem; font-size: 0.9375rem; font-weight: 600; color: var(--text); background: transparent; border: 1px solid transparent; border-bottom: 0; border-radius: var(--radius-md) var(--radius-md) 0 0; filter: none; }
+.ed__tabs button:hover { background: var(--surface-base); }
+.ed__tabs button[aria-selected="true"] { background: var(--surface-base); border-color: var(--line-strong); color: var(--primary); }
+.ed__tabs button span { font-family: var(--font-mono); font-size: 0.8125rem; margin-left: 0.3rem; }
+.ed__panel { padding: 0.5rem 1rem 1rem; background: var(--surface-base); border: 1px solid var(--line-strong); border-top: 0; }
+.ed:not(.is-tabbed) .ed__panel { border-top: 1px solid var(--line-strong); margin-top: 1rem; }
+.ed [hidden] { display: none; }
+.ed label { margin: 0.55rem 0; }
+.ed input:not([type="checkbox"]), .ed textarea { max-width: none; }
+.ed h2 { margin: 0.9rem 0 0; font-size: 1.05rem; }
+.ed .hint { max-width: none; }
+.ed__grid { display: grid; gap: 0 0.9rem; align-items: end; }
+.ed__grid--two { grid-template-columns: 1fr 1fr; align-items: start; }
+.ed__grid--venue { grid-template-columns: 2fr 6rem 3fr; }
+.ed__grid--talk { grid-template-columns: 11rem 9rem 1fr 1fr; }
+.ed__result { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.9rem; border-top: 1px solid var(--border); }
+.ed__result:first-of-type { border-top: 0; }
+.ed__bar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 1rem; padding: 0.6rem 1rem; background: var(--surface-base); border: 1px solid var(--line-strong); border-top-width: 2px; }
+.ed__bar button { margin: 0; flex: none; }
+.ed__bar p { margin: 0; font-size: 0.875rem; }
+@media (max-width: 800px) { .ed__grid, .ed__result { grid-template-columns: 1fr; } .ed__bar { flex-direction: column; align-items: flex-start; } }
