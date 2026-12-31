@@ -18,7 +18,8 @@
       {% if resume %}
         <a class="button" href="{{ root }}/t/{{ track.id }}/meeting/{{ resume.token }}" data-key="Enter">{{ 'Continue' if done else 'Start' }} at card {{ resume.token[:6] }} <kbd>Enter</kbd></a>
       {% elif me.role == 'lead' %}
-        <form method="post" action="{{ root }}/t/{{ track.id }}/meeting/publish">
+        <form method="post" action="{{ root }}/t/{{ track.id }}/meeting/publish" data-confirm-title="Publish codebook v{{ batch.version_n }}?"
+              data-confirm="This cannot be undone. Publishing closes the meeting: the codes can next be changed in the revise step at the end of round 2.">
           <button data-key="Enter">Publish codebook v{{ batch.version_n }} <kbd>Enter</kbd></button>
         </form>
       {% else %}
