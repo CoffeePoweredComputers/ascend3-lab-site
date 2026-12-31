@@ -348,15 +348,22 @@ def fill_details(conn: sqlite3.Connection, kit_id: int, details: dict) -> list[s
 def update_kit(conn: sqlite3.Connection, kit: dict, form) -> None:
     details, people = _details(form), _authors(form)
     # Drafts belong to the people on the paper. Taking someone off it must not
-    # quietly throw their writing away: posts a person has edited keep them on
-    # it. Posts nobody touched since the model wrote them (confirming the
-    # overview writes everyone's) go with the person, as does their share image.
+    # quietly throw their work away. What keeps a person on it: a post someone
+    # edited, a post with an earlier text kept for Restore (a rewrite clears the
+    # edit mark, and what it replaced may be their own words), or a share image
+    # they saved. Posts nobody touched since the model first wrote them
+    # (confirming the overview writes everyone's) go with the person.
     gone = {a["email"] for a in authors(conn, kit["id"])} - {e for e, _ in people}
     for email in gone:
-        if conn.execute("SELECT 1 FROM draft WHERE kit_id = ? AND owner = ? AND edited_by IS NOT NULL", (kit["id"], email)).fetchone():
-            raise Refused(f"{email} has edited posts in this kit. They stay on it.")
+        held = conn.execute(
+            "SELECT 1 FROM draft WHERE kit_id = ? AND owner = ? AND (edited_by IS NOT NULL OR COALESCE(previous, '') != '')"
+            " UNION ALL SELECT 1 FROM card WHERE kit_id = ? AND owner = ?",
+            (kit["id"], email, kit["id"], email),
+        ).fetchone()
+        if held:
+            raise Refused(f"{email} has edited posts or a saved share image in this kit. They stay on it.")
     for email in gone:
-        for table in ("draft", "job", "card"):
+        for table in ("draft", "job"):
             conn.execute(f"DELETE FROM {table} WHERE kit_id = ? AND owner = ?", (kit["id"], email))
     moved = (details["talk_date"], details["talk_time"], details["talk_tz"]) != (kit["talk_date"], kit["talk_time"], kit["talk_tz"])
     assignments = ", ".join(f"{column} = ?" for column in details)
