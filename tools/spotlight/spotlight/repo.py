@@ -595,6 +595,7 @@ def working(conn: sqlite3.Connection, kit_id: int) -> list[dict]:
 
 REMIND_AT = time(7, 0)
 REMIND_BEFORE = timedelta(hours=2)
+REMIND_CEILING = 6  # reminders one mailbox gets in a day, from everyone
 REMIND_MOST = 3  # reminders one mailbox gets in a day from one person's kits
 
 
@@ -657,7 +658,10 @@ def recipients(conn: sqlite3.Connection, kit: dict) -> list[str]:
         sent = conn.execute(
             "SELECT COUNT(*) FROM reminder_log WHERE email = ? AND by = ? AND sent_at > ?", (box, kit["created_by"], since),
         ).fetchone()[0]
-        if box not in seen and sent < REMIND_MOST:
+        # And a ceiling whoever's kits they are: the people on a kit can move
+        # its talk too, so the creator is not always who armed the reminder.
+        in_all = conn.execute("SELECT COUNT(*) FROM reminder_log WHERE email = ? AND sent_at > ?", (box, since)).fetchone()[0]
+        if box not in seen and sent < REMIND_MOST and in_all < REMIND_CEILING:
             seen.add(box)
             out.append(email)
     return out
