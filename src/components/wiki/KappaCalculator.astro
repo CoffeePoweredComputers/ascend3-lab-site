@@ -3,7 +3,7 @@
  * KappaCalculator — two coders, one binary code (present/absent). Edit the 2×2
  * counts (or load a preset) and watch observed agreement, expected agreement,
  * and Cohen's κ update. The "Kappa paradox" preset shows high agreement with a
- * low κ — the cue to consider Gwet's AC1 instead.
+ * low κ, with Gwet's AC1 beside it for comparison.
  */
 ---
 
@@ -49,8 +49,10 @@
 </div>
 
 <script>
-  // Landis & Koch (1977) bands — explicitly arbitrary heuristics, not standards.
-  function band(k: number): string {
+  // Landis & Koch (1977) bands — arbitrary cutoffs, not standards. Banded on the
+  // two decimals shown, so the label always matches the displayed κ.
+  function band(value: number): string {
+    const k = Math.round(value * 100) / 100;
     if (k < 0) return 'Poor (worse than chance)';
     if (k <= 0.20) return 'Slight';
     if (k <= 0.40) return 'Fair';
@@ -90,7 +92,8 @@
       const pYes = ((a + b) / n) * ((a + c) / n); // both code "present" by chance
       const pNo = ((c + d) / n) * ((b + d) / n); // both code "absent" by chance
       const pe = pYes + pNo;
-      const kappa = pe === 1 ? 1 : (po - pe) / (1 - pe);
+      const undef = pe === 1; // both coders used one category only: κ is 0/0
+      const kappa = undef ? NaN : (po - pe) / (1 - pe);
 
       // Gwet's AC1 (2 categories): pe = 2·π(1−π), π = mean proportion coded "present"
       const pi = (2 * a + b + c) / (2 * n);
@@ -100,13 +103,19 @@
       out('n').textContent = String(n);
       out('po').textContent = `${(po * 100).toFixed(1)}%`;
       out('pe').textContent = `${(pe * 100).toFixed(1)}%`;
-      out('kappa').textContent = kappa.toFixed(2);
+      out('kappa').textContent = undef ? 'undefined' : kappa.toFixed(2);
       out('ac1').textContent = ac1.toFixed(2);
+
+      if (undef) {
+        out('verdict').textContent = 'κ is undefined here: both coders put every segment in the same category, so expected agreement is 100% and the formula divides by zero.';
+        setFocus(['pe', 'kappa']);
+        return;
+      }
 
       const paradox = po >= 0.8 && kappa < 0.4;
       out('verdict').innerHTML = paradox
-        ? `κ = ${kappa.toFixed(2)} (${band(kappa)}) — yet you agree on ${(po * 100).toFixed(0)}% of segments. This is the <strong>kappa paradox</strong>: skewed marginals deflate κ. Here <strong>Gwet's AC1 = ${ac1.toFixed(2)}</strong> resists that distortion and is the fairer summary.`
-        : `κ = ${kappa.toFixed(2)} — "${band(kappa)}" on the Landis &amp; Koch scale (a rough heuristic, not a standard). Gwet's AC1 = ${ac1.toFixed(2)}.`;
+        ? `κ = ${kappa.toFixed(2)} (${band(kappa)}) — yet you agree on ${(po * 100).toFixed(0)}% of segments, and <strong>Gwet's AC1 = ${ac1.toFixed(2)}</strong>. This is the <strong>kappa paradox</strong>; the text below explains it and gives the sources.`
+        : `κ = ${kappa.toFixed(2)} — "${band(kappa)}" on the Landis &amp; Koch scale. Gwet's AC1 = ${ac1.toFixed(2)}. For the scale's sources and limits, see “Reading the number” below.`;
 
       // The paradox verdict contrasts high observed agreement against κ, so spotlight pₒ too.
       setFocus(paradox ? ['po', 'kappa', 'ac1'] : ['kappa', 'ac1']);

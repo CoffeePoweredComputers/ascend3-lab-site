@@ -1,32 +1,54 @@
 ---
 /**
- * Cite — inline citation that links to the current module's bibliography.
+ * Cite — inline citation.
  * Usage: <Cite id="braun-clarke-2006" /> → (Braun & Clarke, 2006)
  *        <Cite id="cohen-1960" bare /> → Cohen, 1960 (no parentheses, for narrative use)
+ *        <Cite id="gale-2013" page={4} quote="exact words copied from the source" />
+ *        <Cite id="hallgren-2012" whole /> → cites the work as a whole (a pointer to it, not a claim from it)
+ *        <Cite id="blumer-1954" pending /> → the source could not be opened yet; shown as "not yet checked"
  * The display text comes from references.json, so author/year is never hand-typed.
- * The link target is inferred from the page's module (/wiki/<module>/references),
- * so IRB/Quant/Qual citations each resolve to their own references page.
+ *
+ * The link goes to the source itself (its DOI or publisher page). For a signed-in
+ * lab member, ProvenanceModal.astro takes the click instead when a PDF of the
+ * source is on file: it opens the PDF, at the quoted passage when the citation
+ * carries one. `page` is the PDF's own page and `quote` is 4 to 25 words copied
+ * exactly; `npm run provenance` checks both against the PDF and records where
+ * the passage is, which is what reaches the page here as data-rects.
  */
 import { getReference } from '../../lib/references';
+import { hasSource, locateQuote } from '../../lib/provenance';
 
 interface Props {
   id: string;
   bare?: boolean;
-  refPath?: string;
+  page?: number;
+  quote?: string;
+  /** Cites the work as a whole: no passage is claimed. */
+  whole?: boolean;
+  /** The source has not been opened, so the claim is unchecked. Shown to readers. */
+  pending?: boolean;
 }
-const { id, bare = false, refPath } = Astro.props;
-
-// Infer module from the URL: /wiki/<module>/<lesson> → <module>
-const moduleSlug = Astro.url.pathname.split('/').filter(Boolean)[1] ?? 'qualitative';
-const target = refPath ?? `/wiki/${moduleSlug}/references`;
+const { id, bare = false, page, quote, pending = false } = Astro.props;
 
 const ref = getReference(id);
 const label = ref ? ref.cite : `?${id}`;
+const pdf = ref ? hasSource(id) : false;
+const found = pdf && quote ? locateQuote(id, quote) : undefined;
 ---
 {ref ? (
-  <a class="wiki-cite" href={`${target}#ref-${id}`} title={ref.apa}>
-    {bare ? label : `(${label})`}
-  </a>
+  <Fragment><a
+    class="wiki-cite"
+    href={ref.url}
+    target="_blank"
+    rel="noopener"
+    title={ref.apa}
+    data-cite={id}
+    data-cite-label={ref.cite}
+    data-cite-pdf={pdf ? '' : undefined}
+    data-cite-page={pdf && quote ? (found?.page ?? page) : undefined}
+    data-cite-quote={pdf ? quote : undefined}
+    data-cite-rects={found ? JSON.stringify(found.rects) : undefined}
+  >{bare ? label : `(${label})`}</a>{pending && <span class="wiki-cite__pending"> not yet checked</span>}</Fragment>
 ) : (
   <span class="wiki-cite wiki-cite--missing">{bare ? label : `(${label})`}</span>
 )}

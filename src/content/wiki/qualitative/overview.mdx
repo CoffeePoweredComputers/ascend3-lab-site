@@ -2,7 +2,7 @@
 title: Qualitative Analysis Overview
 module: qualitative
 order: 1
-description: What qualitative analysis is, the two traditions you'll meet, and the running example we'll use throughout.
+description: What qualitative analysis is, the two traditions taught in this module, and the running example used throughout.
 estMinutes: 7
 ---
 
@@ -10,60 +10,86 @@ import Callout from '@wiki/Callout.astro';
 import Cite from '@wiki/Cite.astro';
 import ProcessFlow from '@wiki/ProcessFlow.astro';
 
-Qualitative analysis turns unstructured data — interview transcripts, open-ended
-responses, field notes — into defensible findings about *how* and *why* something
-happens. This module teaches it as a craft you can watch unfold, using **one running
-example** that travels through every lesson.
+Qualitative analysis works from material such as interview transcripts, field notes,
+open-ended survey responses, photographs, and video <Cite id="saldana-2021" page={32} quote="interview transcripts, participant observation field notes, journals, documents, open-ended survey responses, drawings, artifacts, photographs, video" />
+and helps to clarify questions about people's experience and motivation <Cite id="oconnor-joffe-2020" page={1} quote="The power of qualitative research in shedding light on questions concerning experience and motivation is increasingly recognized" />.
+This module teaches qualitative analysis through one running example used in every lesson.
 
 ## The pipeline
 
-Most approaches move data through the same broad arc <Cite id="saldana-2021" />. Click a
-stage to see what happens there and jump to its lesson:
+We organize the lessons around one simple sequence in which codes are grouped into categories,
+which then progress toward themes and possibly theory <Cite id="saldana-2021" page={668} quote="then progress toward major themes or concepts, and then into assertions or possibly a new theory" />.
+This is a simplification, as reflexive thematic analysis moves from codes to initial themes with no
+category stage <Cite id="braun-clarke-2021-onesize" page={4} quote="generating initial themes from coded and collated data" /> and
+coding-reliability approaches often develop themes early or even before analysis
+<Cite id="braun-clarke-2021-onesize" page={6} quote="themes are developed early on in, or even prior to, analysis" />.
+We recommend reading for familiarity and writing memos before labeling begins.
+Selecting a stage shows what happens there and links to its lesson:
 
 <ProcessFlow steps={[
-  { label: "Raw data", detail: "Transcripts, notes, open responses — read for familiarity and write memos before labeling anything.", href: "/wiki/qualitative/familiarization-and-memoing" },
+  { label: "Raw data", detail: "Transcripts, notes, open responses. Read for familiarity and write memos before you start labeling.", href: "/wiki/qualitative/familiarization-and-memoing" },
   { label: "Codes", detail: "Short labels attached to meaningful chunks (descriptive or in vivo).", href: "/wiki/qualitative/initial-coding" },
   { label: "Categories", detail: "Clusters of related codes, consolidated and defined.", href: "/wiki/qualitative/codebook-and-team-coding" },
-  { label: "Themes", detail: "Higher-level patterns built from categories — the analytic payoff.", href: "/wiki/qualitative/reviewing-defining-themes" },
-  { label: "(Theory)", detail: "Optionally, an explanatory account tying themes together." },
+  { label: "Themes", detail: "Interpretive patterns built from categories, or directly from codes in reflexive TA.", href: "/wiki/qualitative/reviewing-defining-themes" },
+  { label: "(Theory)", detail: "Optionally, assertions or a new theory built from the themes." },
 ]} />
 
-The lessons make each arrow concrete — on the *same* running example, analyzed two ways.
+The lessons demonstrate each transition on the same running example, analyzed in two ways.
 
 ## Two traditions (we teach both, as equals)
 
-A real fault line runs through the literature, and it changes how you work:
+Forms of thematic analysis (TA) differ in their underlying philosophy and associated procedures
+<Cite id="braun-clarke-2021-onesize" page={6} quote="divergent paradigmatic and epistemological positions and associated procedural differences" />.
+Our two paths are a simplification, as Braun and Clarke sort TA into three families
+<Cite id="braun-clarke-2019" page={12} quote="consisting of what we cluster and call coding reliability, codebook and reflexive approaches" />.
+Given that the coding-reliability and codebook families both use a structured codebook
+<Cite id="braun-clarke-2021-onesize" page={7} quote="the use of a structured codebook or coding frame" />, this module merges them into its "codebook path".
+However, measuring agreement belongs mainly to the coding-reliability family and is not
+usually a measure of quality in the codebook family <Cite id="braun-clarke-2021-onesize" page={6} quote="consensus between coders and interrater reliability are not usually measures of quality" />.
 
-- **Codebook / coding-reliability.** A team develops a shared **codebook**, codes
-  independently, measures agreement (**inter-rater reliability, IRR**), and reconciles.
-  Rigor comes from systematicity and reliability <Cite id="hsieh-shannon-2005" /> <Cite id="oconnor-joffe-2020" />.
-- **Reflexive thematic analysis (RTA).** A researcher engages deeply and reflexively;
-  themes are analytic *outputs* of interpretation, not pre-existing buckets. Here, IRR is
-  considered conceptually inappropriate <Cite id="braun-clarke-2019" /> <Cite id="braun-clarke-2021-onesize" />.
+- **Codebook / coding-reliability.** In its coding-reliability form, a team works from a shared **codebook**, codes
+  the data independently, measures agreement (**inter-rater reliability, IRR**), and settles the final coding by consensus <Cite id="braun-clarke-2021-onesize" page={7} quote="multiple coders who work independently, measurement of between-coder agreement (or inter-rater reliability) and the determination of final coding through consensus" />.
+  Rigor is sought through a systematic, consistently applied coding scheme <Cite id="hsieh-shannon-2005" page={10} quote="Creating and adhering to an analytic procedure or a coding scheme will increase trustworthiness or validity of the study" />
+  and through checking that independent coders apply it the same way <Cite id="oconnor-joffe-2020" page={3} quote="The most commonly cited rationale for performing an ICR assessment is to assess the rigor and transparency of the coding frame" />.
+- **Reflexive thematic analysis (RTA).** A researcher engages with the data deeply and reflexively.
+  Themes are analytic outputs of interpretation and do not exist before it <Cite id="braun-clarke-2019" page={14} quote="Themes are analytic outputs developed through and from the creative labour of our coding" />. Here, IRR is
+  considered conceptually inappropriate <Cite id="braun-clarke-2021-onesize" page={7} quote="Demonstrating coding reliability and the avoidance of ‘bias’ is illogical, incoherent and ultimately meaningless in a qualitative paradigm and in reflexive TA" />.
 
 <Callout type="note" title="Two co-equal paths">
-Lesson order is just sequencing — the codebook and reflexive paths are equally valid; pick
-what your epistemology calls for, or learn both. In HCI/CSCW, IRR appears in only about 1 in
-9 qualitative papers <Cite id="mcdonald-2019" />, so neither is the default. The next lesson,
-[Choosing Your Path](/wiki/qualitative/choosing-your-path), helps you decide which fits your
-study — with domain examples and a short decision walkthrough.
+Lesson order does not rank the two paths. No single approach to reliability is the correct one
+<Cite id="mcdonald-2019" page={19} quote="there is no one correct way to approach reliability in qualitative research" />, and researchers should choose
+the path that suits their epistemology and purpose <Cite id="braun-clarke-2021-onesize" page={15} quote="best suited to their philosophical commitments and the analytic purpose of their research" /> or learn both. In a sample of CHI and CSCW
+papers from 2016 to 2018, only about 1 in 8 qualitative papers reported IRR (32 of 251) <Cite id="mcdonald-2019" page={10} quote="A relatively small subset, 32 papers (12.7%), described using IRR" />,
+and the authors conclude that CSCW and HCI have no standard qualitative method <Cite id="mcdonald-2019" page={18} quote="There is no standard qualitative method in CSCW or HCI" />.
+As such, neither is the default. The next lesson,
+[Choosing Your Path](/wiki/qualitative/choosing-your-path), supports the choice for a given study
+with domain examples and a short decision walkthrough.
 </Callout>
 
 ## Our running example
 
-Throughout, we analyze a small set of interview excerpts from **intro-CS students
-describing a debugging experience** — getting stuck, deciding whether to ask for help,
-and improvising fixes. You'll watch the *same words* get coded, consolidated, built into
-a codebook, coded by a second person, and assembled into themes — **twice**, once each
-way. Reaching *different but equally valid* theme sets from identical data is the whole
-point.
+Throughout, we analyze a small set of interview excerpts in which intro-CS students
+describe a debugging experience (i.e., getting stuck, deciding if they should ask for help,
+and improvising fixes). For each path, the same excerpts are coded, and the codes are consolidated, built into
+a codebook, applied by a second person, and assembled into themes. The purpose
+is to reach different but defensible theme sets from identical
+data, as analysts with different theoretical commitments organize codes into themes differently
+<Cite id="oconnor-joffe-2020" page={2} quote="different analysts, with different theoretical commitments, will organize codes into themes in different ways" />.
+
+## How to read these lessons
+
+Statements about the literature carry a citation to the source that supports them. Numbered steps and
+sentences that open with "We recommend" describe the practice of this lab and are not findings from
+the literature.
 
 ## Vocabulary
 
+These are the working definitions for this module, though authors differ (e.g., on what a theme is).
+
 | Term | Meaning |
 | --- | --- |
-| **Code** | a short label on a chunk of data |
-| **Codebook** | the agreed set of codes and their definitions |
-| **Category** | a cluster of related codes |
-| **Theme** | a higher-level pattern across categories |
-| **IRR** | inter-rater reliability — agreement between independent coders |
+| **Code** | a short label on a chunk of data <Cite id="saldana-2021" page={32} quote="most often a word or short phrase that symbolically assigns a summative, salient, essence-capturing, and/or evocative attribute" /> |
+| **Codebook** | a compiled list of the codes, sometimes with a description and a brief example of each <Cite id="saldana-2021" page={102} quote="a compilation of the codes, sometimes accompanied with their content descriptions, and a brief data example for reference" />; on a team, the agreed set <Cite id="gale-2013" page={4} quote="meet to compare the labels they have applied and agree on a set of codes to apply to all subsequent transcripts" /> |
+| **Category** | a cluster of related codes <Cite id="hsieh-shannon-2005" page={3} quote="categories are used to organize and group codes into meaningful clusters" /> |
+| **Theme** | no single agreed definition <Cite id="braun-clarke-2021-onesize" page={12} quote="there is no one widely agreed on and adopted conceptualisation of a theme in TA" />. In framework analysis, an interpretive concept that usually sits above several categories <Cite id="gale-2013" page={2} quote="Usually a number of categories would fall under each theme or sub-theme" />; in reflexive TA, a pattern of shared meaning around a central idea <Cite id="braun-clarke-2021-onesize" page={13} quote="patterns of shared meaning, united by a central concept or idea" /> |
+| **IRR** | inter-rater reliability: a statistical measure of agreement between coders <Cite id="mcdonald-2019" page={2} quote="IRR is a statistical measure of agreement between two or more coders of data" />. For nominal codes the stricter term is *intercoder* reliability (ICR) <Cite id="oconnor-joffe-2020" page={2} quote="ICR is appropriate when categorizing data at a nominal level" />; the two are often used interchangeably, and we say IRR |

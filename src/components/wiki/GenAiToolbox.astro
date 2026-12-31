@@ -9,7 +9,7 @@
  * Usage: <GenAiToolbox id="mirt-calibration" />
  */
 import { genaiToolbox, DEFAULT_TOOL } from '../../data/genai-toolbox';
-import { getReference } from '../../lib/references';
+import Cite from './Cite.astro';
 
 interface Props {
   id: string;
@@ -17,8 +17,6 @@ interface Props {
 const { id } = Astro.props;
 const entry = genaiToolbox[id];
 
-const moduleSlug = Astro.url.pathname.split('/').filter(Boolean)[1] ?? 'quantitative';
-const refLink = (rid: string) => `/wiki/${moduleSlug}/references#ref-${rid}`;
 ---
 
 {!entry ? (
@@ -58,7 +56,7 @@ const refLink = (rid: string) => `/wiki/${moduleSlug}/references#ref-${rid}`;
         <Fragment>
           {' '}
           {entry.failureCiteIds.map((rid, i) => (
-            <Fragment>{i > 0 ? ' · ' : ''}<a href={refLink(rid)}>{getReference(rid)?.cite ?? rid}</a></Fragment>
+            <Fragment>{i > 0 ? ' · ' : ''}<Cite id={rid} bare /></Fragment>
           ))}
         </Fragment>
       )}

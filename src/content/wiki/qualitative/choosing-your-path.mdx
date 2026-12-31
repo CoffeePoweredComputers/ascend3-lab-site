@@ -12,69 +12,87 @@ import RoleWalkthrough from '@wiki/RoleWalkthrough.astro';
 import Cite from '@wiki/Cite.astro';
 import { roleWalkthrough } from '../../../data/qual-roles';
 
-The Overview introduced two traditions — **codebook / coding-reliability** and **reflexive
-thematic analysis (RTA)**. Before you start coding, decide *which one your study calls for*:
-the choice shapes how you code, whether you measure agreement, and how you write up rigor.
-This lesson compares them, shows who does what, and helps you make that call **up front**.
-(Later, [Comparing the Two Paths](/wiki/qualitative/comparing-the-two-paths) shows the *same
-data* analyzed both ways, side by side, as the payoff.)
+The Overview introduced two traditions: **codebook / coding-reliability** and **reflexive
+thematic analysis (RTA)**. Which one a study calls for should be decided before coding starts, as the
+choice shapes how the data are coded, whether agreement is measured, and how rigor is written up.
+This lesson compares the two, shows who does what, and supports that choice. A later lesson, [Comparing the Two Paths](/wiki/qualitative/comparing-the-two-paths), presents
+one dataset analyzed under both paths.
 
 ## What pulls you toward each
 
+The left column combines two families, coding reliability and codebook TA (see the
+[Overview](/wiki/qualitative/overview)), and any row where the two differ says so.
+
 | Dimension | Codebook / coding-reliability | Reflexive TA |
 | --- | --- | --- |
-| **Research question** | Prevalence, comparison, "how often / which category" | Meaning, experience, "how / why" |
-| **Stance toward codes** | Codes can be defined in advance; meaning is stable enough to share | Codes are interpretive; the analyst is the instrument |
-| **Who analyzes & why** | Two+ coders who *converge* on a shared codebook | Two+ analysts who stay *divergent* — they discuss to deepen, never to score |
-| **Reliability claim** | Wanted/expected (κ or α reported) | Rejected as a quality measure |
-| **Main payoff** | Transferability + a reproducibility claim | Interpretive depth + theory-building |
-| **Reporting norms (within education, HCI & social science)** | Venues/subfields that expect a reported reliability statistic, prevalence claims, or a reusable coding scheme | Venues/subfields that expect reflexivity, an interpretive stance, and rich situated accounts |
-| **Poor fit when…** | The question is about contested meaning | You need prevalence counts or an auditor wants reproducibility |
+| **Research question** | Coding reliability: prevalence or comparison, where findings hinge on counts <Cite id="mcdonald-2019" page={16} quote="If findings hinge on frequency counts, there is a strong argument that IRR should be used" /> | Meaning and experience, explored in depth <Cite id="braun-clarke-2022" quote="most suitable for those who want to explore deep, complex, nuanced meaning and understanding" /> |
+| **Stance toward codes** | Codes can be defined in advance <Cite id="braun-clarke-2022" quote="a set of codes are developed before data analysis or following (some) data familiarisation, and then applied to the data" />; in coding reliability, agreement between coders is meant to show that the structure holds beyond one researcher <Cite id="oconnor-joffe-2020" page={3} quote="the basic analytic structure has meaning that extends beyond an individual researcher" /> | Codes are interpretive; the analyst is the instrument <Cite id="braun-clarke-2022" quote="Researcher subjectivity is the primary tool for reflexive TA" /> |
+| **Who analyzes & why** | Coding reliability: two or more coders who *converge* on final codes <Cite id="braun-clarke-2021-onesize" page={7} quote="measurement of between-coder agreement (or inter-rater reliability) and the determination of final coding through consensus" />. Codebook TA (template analysis, for example): one researcher or a team <Cite id="braun-clarke-2022" quote="Can be used by single researchers or teams" /> | One analyst is normal <Cite id="braun-clarke-2022" quote="A single coder is normal – and good – practice in reflexive TA" />; any others join to deepen the reading, not to reach agreement <Cite id="braun-clarke-2019" page={14} quote="designed to develop a richer more nuanced reading of the data, rather than seeking a consensus on meaning" /> |
+| **Reliability claim** | Coding reliability: a key quality measure <Cite id="braun-clarke-2021-onesize" page={6} quote="typically use inter-rater reliability (coding agreement) as a key measure of coding quality" />. Codebook TA: not usually <Cite id="braun-clarke-2021-onesize" page={6} quote="consensus between coders and interrater reliability are not usually measures of quality" /> | Rejected as a quality measure <Cite id="braun-clarke-2021-onesize" page={7} quote="Demonstrating coding reliability and the avoidance of ‘bias’ is illogical, incoherent and ultimately meaningless in a qualitative paradigm and in reflexive TA" /> |
+| **Main payoff** | A written coding scheme that other people can try to apply; high measured agreement can show that they are able to <Cite id="oconnor-joffe-2020" page={3} quote="Achieving high ICR can satisfy the research team and audience that the coding frame is sufficiently well specified to allow for its communicability across persons" /> | Room for a deeply interpretive, theorized analysis <Cite id="braun-clarke-2021-onesize" page={11} quote="its potential for deeply interpretative, theorised analyses" /> |
+| **Reporting norms** | Some editors and reviewers ask for a reliability statistic <Cite id="oconnor-joffe-2020" page={3} quote="some journal editors and reviewers may request or require a measure of ICR" /> | Braun and Clarke ask reviewers to look for the researchers' own standpoint <Cite id="braun-clarke-2021-onesize" page={25} quote="Do the researchers strive to ‘own their perspectives’ (even if only very briefly), their personal and social standpoint and positioning?" /> |
+| **Poor fit when…** | The question turns on complex or nuanced meaning and you would be coding for agreement, which might reduce sensitivity to nuance <Cite id="mcdonald-2019" page={5} quote="aspiring to achieve reliability might reduce sensitivity to complex concepts and nuances in data" /> | You need prevalence counts <Cite id="braun-clarke-2022" quote="we argue against the use of frequency counting in reporting themes in reflexive TA" /> or a reliability statistic |
 
 <Callout type="warning" title="Neither is the default">
-In HCI/CSCW, IRR appears in only about 1 in 9 qualitative papers <Cite id="mcdonald-2019" /> —
-so reaching for a codebook *because everyone does* is a mistake, and so is assuming RTA is
-always "deeper." Pick for your question and epistemology, then **report which you chose and
-why** <Cite id="braun-clarke-2021-onesize" />.
+In a sample of CHI and CSCW papers from 2016 to 2018, only about 1 in 8 qualitative papers
+reported IRR (32 of 251) <Cite id="mcdonald-2019" page={10} quote="A relatively small subset, 32 papers (12.7%), described using IRR" />. Reporting
+IRR because everyone does is therefore a mistake, as is assuming that RTA is always "deeper", since
+depth comes from the analyst and the method does not supply it <Cite id="braun-clarke-2021-onesize" page={11} quote="Interpretative depth lies in the skill of the analyst, not the method" />.
+The choice should follow from the question and epistemology, and the write-up should report which was
+chosen and why <Cite id="braun-clarke-2021-onesize" page={24} quote="Do the authors clearly specify and justify which type of TA they are using?" />.
 </Callout>
 
 ## Concrete examples
 
-Both traditions are used heavily across **education, HCI, and the social sciences** — the
-choice is about *your study*, not your discipline. The same lab, in the same field, picks
-differently from project to project:
+Even within one discipline, the choice depends on the study. Within HCI alone, a review
+of CHI and CSCW papers found a wide mix of approaches <Cite id="mcdonald-2019" page={18} quote="our research makes clear the diversity of approaches and epistemologies" />.
+We recommend deciding project by project, and these examples show what leads us to each path.
 
 <Callout type="note" title="When a codebook fits">
-- Coding **200 open-ended survey responses** to report *how many* students mention each barrier — a prevalence question with multiple coders.
-- Applying an **existing taxonomy** of help-seeking behaviors to interviews (a deductive, directed content analysis) <Cite id="hsieh-shannon-2005" />.
-- A **multi-coder study** building a coding scheme other researchers will reuse, where the venue expects a reported reliability statistic.
-- A **meta-synthesis / systematic review** team coding findings across papers, where reproducibility is part of the method.
+- Coding 200 open-ended survey responses to report how many students mention each barrier (a prevalence question) <Cite id="mcdonald-2019" page={16} quote="If findings hinge on frequency counts, there is a strong argument that IRR should be used" />.
+- Applying an existing taxonomy of help-seeking behaviors to interviews (i.e., a deductive, directed content analysis) <Cite id="hsieh-shannon-2005" page={10} quote="With a directed content analysis, the researcher uses existing theory or prior research to develop the initial coding scheme" />. This fits when the taxonomy supplies the codes. If it is a lens for interpretation, reflexive TA is also an option.
+- A multi-coder study building a coding scheme that other researchers will reuse <Cite id="mcdonald-2019" page={16} quote="IRR forces researchers to develop a well-articulated process of codebook development and coding that can then be made available to other researchers" />.
+- A systematic review team dividing a large set of papers between coders, who need to apply the codes the same way <Cite id="mcdonald-2019" page={16} quote="IRR can be useful to gauge consistency of application of codes" />.
 </Callout>
 
 <Callout type="tip" title="When reflexive TA fits">
-- A **dissertation** theorizing how first-generation students *experience belonging* in CS — an interpretive, theory-building question.
-- A **single reflexive researcher** reading interviews for latent meaning (identity, power, framing) rather than counting categories.
-- An **exploratory** study where the interesting patterns aren't known in advance and you want to construct them from the data <Cite id="braun-clarke-2022" />.
+- A dissertation on how first-generation students experience belonging in CS, an experiential framing to which reflexive TA is suited <Cite id="braun-clarke-2021-onesize" page={4} quote="Reflexive TA is suited to both experiential (e.g. critical realist, contextualist) and critical (e.g. relativist, constructionist) framings of language, data and meaning" />.
+- A single reflexive researcher reading interviews for latent meaning (identity, power, framing) without counting categories <Cite id="braun-clarke-2022" quote="Latent codes focus on a deeper, more implicit or conceptual level of meaning" />.
+- An exploratory study that aims to construct the themes from the data without setting them in advance <Cite id="braun-clarke-2022" quote="they are built from codes (which are also analytic outputs) and cannot be identified ahead of the analytic process" />.
 </Callout>
 
 ## Who does what, and when
 
-The table tells you *which* path; this shows what each looks like **in practice**. The
-confusing part isn't the *steps* — it's the **people**. Both paths can use two or more
-researchers, so the real question is what the *second person is for*. In the codebook path the
-two coders **converge** — they reconcile toward one shared instrument. In RTA they stay
-**divergent** — a critical friend challenges the reading to deepen it, and the codes are never
-merged or scored. Same two people, opposite purpose. Pick a path and step through it:
+The table addresses which path to choose, and this section shows each in practice.
+Though the steps of each path are clear, the role of each person is confusing. Both paths can use two or more
+researchers, which leaves the question of what the second person is for. In the codebook path the two
+coders converge (i.e., they compare labels and agree on one shared set of codes
+<Cite id="gale-2013" page={4} quote="meet to compare the labels they have applied and agree on a set of codes to apply to all subsequent transcripts" />). In RTA a second
+person is optional and is there to deepen the reading without aiming to agree with it
+<Cite id="braun-clarke-2022" quote="the purpose is to collaboratively gain richer or more nuanced insights, not to reach agreement about every code" />. We call that
+person a *critical friend*. The walkthrough is our recommendation for running each path with two
+people and is not a fixed procedure. We recommend choosing a path and stepping through it:
 
 <RoleWalkthrough data={roleWalkthrough} />
 
-We show both paths with two people, but either can be done by one — solo RTA is common, and a
-lone researcher can still keep a codebook; what needs a second person is the reliability or
-consensus *claim*, not the analysis itself <Cite id="braun-clarke-2021-onesize" />.
+While the walkthrough is our recommendation, some lines rest on the literature. In reflexive TA, themes
+are outputs the analyst creates <Cite id="braun-clarke-2019" page={14} quote="Themes are analytic outputs developed through and from the creative labour of our coding" />,
+and coding reliability is rejected on principle <Cite id="braun-clarke-2021-onesize" page={7} quote="Demonstrating coding reliability and the avoidance of ‘bias’ is illogical, incoherent and ultimately meaningless in a qualitative paradigm and in reflexive TA" />.
+In framework analysis, several rounds of revision are likely before new codes stop appearing
+<Cite id="gale-2013" page={4} quote="It is likely that several iterations of the analytical framework will be required before no additional codes emerge" />.
+
+Though we show both paths with two people, not every version needs two. Coding-reliability TA requires
+more than one coder <Cite id="braun-clarke-2022" quote="Requires research team (more than one coder) for reliability" />. However, one coder is normal practice
+in reflexive TA <Cite id="braun-clarke-2022" quote="Having only one person coding – usually the researcher – is normal practice, and indeed good practice, for reflexive TA" />,
+which does not require a research team <Cite id="braun-clarke-2021-onesize" page={6} quote="a research team is not required or even desirable for quality" />,
+and template analysis, a codebook method, works for a single researcher or a team <Cite id="braun-clarke-2022" quote="Can be used by single researchers or teams" />.
+Though the analysis itself does not need a second person, the reliability claim does
+<Cite id="oconnor-joffe-2020" page={5} quote="A minimum of two independent coders is necessary to establish ICR" />.
 
 ## Walk it through
 
-The table and examples show *which* path fits; now run *your own* study through it:
+The table and examples show which path fits, and the tree leads to a choice for a particular
+study. The tree is our heuristic, and we recommend treating its answers as a starting point:
 
 <DecisionTree
   start="q1"
@@ -83,7 +101,7 @@ The table and examples show *which* path fits; now run *your own* study through 
       text: "What is your research question really after?",
       options: [
         { label: "Measuring / comparing how often things occur", to: "q-prev" },
-        { label: "Interpreting meaning or building theory", to: "q-mean" },
+        { label: "Interpreting meaning or experience", to: "q-mean" },
       ],
     },
     "q-prev": {
@@ -97,35 +115,43 @@ The table and examples show *which* path fits; now run *your own* study through 
       text: "Does your audience (a funder, journal, or review panel) expect a reliability claim?",
       options: [
         { label: "Yes", to: "r-codebook-solo" },
-        { label: "No", to: "r-either" },
+        { label: "No", to: "r-codebook-alone" },
       ],
     },
     "q-mean": {
-      text: "Are you applying an existing framework, or building concepts from the data?",
+      text: "What role will existing theory or an existing framework play?",
       options: [
-        { label: "Applying an existing framework", to: "r-codebook-deductive" },
-        { label: "Building concepts from the data", to: "r-rta" },
+        { label: "It supplies the codes I will apply to the data", to: "r-codebook-deductive" },
+        { label: "It is a lens for interpreting the data", to: "r-rta-deductive" },
+        { label: "Little: I am building concepts from the data", to: "r-rta" },
       ],
     },
     "r-codebook-team": {
       result: "Lean codebook / coding-reliability. A prevalence question plus multiple coders is exactly where a shared codebook and inter-rater reliability earn their keep.",
     },
     "r-codebook-solo": {
-      result: "Lean codebook. Even solo, if your audience expects a reliability or transferability claim, a defined codebook (and ideally a second coder) supports it.",
+      result: "Lean codebook, and recruit a second coder for at least a sample of the data. You can keep a codebook alone, but a reliability claim needs two independent coders.",
     },
-    "r-either": {
-      result: "Either can work. A single analyst answering a descriptive question with no reliability expectation can use a lightweight codebook or a reflexive approach — decide by your epistemology and report it honestly.",
+    "r-codebook-alone": {
+      result: "Lean codebook. You can keep a codebook alone when nobody expects a reliability claim. Reflexive TA is a poor fit for a question about how often things occur; if you find you care more about meaning than counts, go back to the first question.",
     },
     "r-codebook-deductive": {
-      result: "Lean codebook / directed content analysis. Applying an existing framework to label data is a deductive, codebook-style task.",
+      result: "Lean codebook / directed content analysis. Using an existing framework as your starting set of codes is what directed content analysis does.",
+    },
+    "r-rta-deductive": {
+      result: "Reflexive thematic analysis fits. It can be deductive: existing theory becomes the lens you code and interpret through, not a fixed set of codes to apply.",
     },
     "r-rta": {
-      result: "Lean reflexive thematic analysis. An interpretive, theory-building question owned by a reflexive analyst is RTA's home turf — and it deliberately skips IRR.",
+      result: "Lean reflexive thematic analysis. An interpretive question, with themes built from the data by a reflexive analyst, suits RTA, and it deliberately skips IRR.",
     },
   }}
 />
 
-The next lessons are familiarization and first-cycle coding — the *mechanic* is shared, but
-the coding **stance** already starts to diverge there. The paths then split fully — codebook &
-team coding, then reflexive coding — and meet again in
+Having a framework does not rule out reflexive TA, which can be used deductively
+<Cite id="braun-clarke-2021-onesize" page={4} quote="Using reflexive TA deductively means existing research and theory provide the lens through which we analyse and interpret data" />.
+Deductive and inductive analysis are ends of a continuum <Cite id="braun-clarke-2021-onesize" page={4} quote="It can be used for a more deductive or more inductive analytic process" />.
+
+The next lessons are familiarization and first-cycle coding. We teach them once for both paths and
+state where the paths already differ. The paths then separate fully, with codebook and team
+coding taught before reflexive coding, and are compared in
 [Comparing the Two Paths](/wiki/qualitative/comparing-the-two-paths).

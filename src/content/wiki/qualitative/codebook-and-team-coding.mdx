@@ -16,83 +16,120 @@ import ThemeTree from '@wiki/ThemeTree.astro';
 import Cite from '@wiki/Cite.astro';
 import { consolidationGroups, codebookEntries, mergeSegments, codebookThemes } from '../../../data/qual-example';
 
-This is the **codebook / coding-reliability** path. The goal: a shared, well-defined
-codebook that *different people* can apply consistently <Cite id="hsieh-shannon-2005" />
-<Cite id="gale-2013" />.
+The goal of this **codebook / coding-reliability** path is one shared codebook with
+codes defined clearly enough to guide every coder's decisions across the whole dataset <Cite id="hsieh-shannon-2005" page={9} quote="researchers using content analysis create or develop a coding scheme to guide coders to make decisions in the analysis of content" />
+<Cite id="gale-2013" page={4} quote="compare the labels they have applied and agree on a set of codes to apply to all subsequent transcripts" />.
 
 ## How the codebook gets built
 
-The codebook doesn't arrive fully formed — and it isn't one person's draft handed to the
-team. It's built **collaboratively from the first cycle**: two coders develop in parallel, then
-reconcile. Here's the whole loop at a glance (the sections after it zoom in):
+A codebook is not complete when first written
+<Cite id="gale-2013" page={4} quote="It is likely that several iterations of the analytical framework will be required before no additional codes emerge" />. We
+recommend that two coders build it collaboratively from the first cycle by developing codes in parallel and
+then reconciling them. However, at least one published team started from one analyst's draft
+<Cite id="guest-2006" page={6} quote="the lead analyst created an initial content-based coding scheme for each set of six interviews" />.
+The process consists of these steps:
 
 <Steps>
-1. **Assemble a starter subset.** Pick a few transcripts that look maximally different, so early codes have to stretch to fit <Cite id="guest-2006" />.
-2. **Agree on the coding unit.** Together, decide what a "chunk" is — a line, a sentence, or a *meaning unit* — and apply it consistently across coders <Cite id="krippendorff-2018" />.
-3. **Each coder open-codes the subset, independently.** Both work the *same* transcripts alone, generating first-cycle codes inductively from the data and/or deductively from a framework or research question (the [reasoning stances](/wiki/qualitative/initial-coding) from the previous lesson) — producing *two* parallel draft codebooks, which guards against anchoring on one person's view <Cite id="thomas-2006" /> <Cite id="hsieh-shannon-2005" />.
-4. **Reconcile into one shared codebook.** Compare the two drafts and consolidate them; give each surviving code a name, definition, anchor example, and apply / don't-apply rules — the structured shape shown in **Write the codebook** below <Cite id="guest-2006" />.
-5. **Apply the shared codebook to the next set.** Where codes don't fit, add, split, or merge them (the **Consolidate redundant codes** step below) — the codebook is a living document, not a fixed list.
-6. **Version and log.** Bump the codebook version and record every change in your audit trail, then repeat on new transcripts until it stabilizes (constant comparison) <Cite id="saldana-2021" /> <Cite id="gale-2013" />.
+1. **Assemble a starter subset.** Pick a few transcripts that look maximally different, so early codes have to stretch to fit.
+2. **Agree on the coding unit.** Before you start, decide together what a "chunk" is — a line, a sentence, or a *meaning unit* <Cite id="oconnor-joffe-2020" page={9} quote="a priori decisions regarding the number of coders, amount of data that will be coded in duplicate, the unit of coding (i.e., sentences, paragraphs" />. If the unit is open to interpretation, coders will not mark the same chunks reliably <Cite id="krippendorff-2018" page={128} quote="the identification of units becomes unreliable when multiple interpretations are possible" />.
+3. **Each coder open-codes the subset, independently.** Both work the *same* transcripts alone, generating first-cycle codes inductively from the data and/or deductively from a framework or prior research <Cite id="hsieh-shannon-2005" page={1} quote="conventional content analysis, coding categories are derived directly from the text data. With a directed approach, analysis starts with a theory or relevant research findings" /> <Cite id="oconnor-joffe-2020" page={10} quote="may, depending on the project, contain either or both inductive and deductive codes" /> (the [reasoning stances](/wiki/qualitative/initial-coding) from the previous lesson) — producing *two* parallel draft codebooks to compare and merge <Cite id="thomas-2006" page={8} quote="Without seeing the initial categories, the second coder is asked to create a second set of categories from the raw text" />. Where you can, choose coders with different viewpoints, so that no single perspective dominates <Cite id="gale-2013" page={4} quote="ensuring that one particular perspective does not dominate" />.
+4. **Reconcile into one shared codebook.** Compare the two drafts and merge them <Cite id="thomas-2006" page={8} quote="The two sets of categories may subsequently be merged into a combined set" />. Then give each surviving code a name, a definition, an anchor example, and when-to-use / when-not-to-use rules — the structured shape shown in **Write the codebook** below <Cite id="guest-2006" page={6} quote="section that gives instances in which the code might be considered but should not be applied" />.
+5. **Apply the shared codebook to the next set.** Where data don't fit an existing code, add a new one <Cite id="hsieh-shannon-2005" page={4} quote="adding new codes when she encountered data that did not fit into an existing code" />. When you review what each code has collected, merge codes or split them (the **Consolidate redundant codes** step below) <Cite id="hsieh-shannon-2005" page={4} quote="Some codes were combined during this process, whereas others were split into subcategories" /> — the codebook is a living document, not a fixed list <Cite id="gale-2013" page={5} quote="the analytical framework is never ‘final’ until the last transcript has been coded" />.
+6. **Version and log.** Record every change in writing <Cite id="krippendorff-2018" page={149} quote="they must assure that these changes are consistently employed and communicable, that is, put in writing for future coders" />, then repeat on new transcripts until no additional codes emerge <Cite id="gale-2013" page={4} quote="It is likely that several iterations of the analytical framework will be required before no additional codes emerge" />. Give each revision a version number and log it in your audit trail.
 </Steps>
 
-The rest of this lesson zooms into the three moves that matter most: consolidating
-redundant codes, writing transferable entries, and reconciling across coders.
+The rest of this lesson details three of these steps: consolidating redundant codes, writing entries
+that others can apply, and reconciling codes across coders.
 
 <Callout type="warning" title="Consensus is not the same as a reliability statistic">
-The loop above builds a codebook by **negotiated consensus** — its rigor is the agreement plus
-a documented audit trail. That is *not* the same as a reported **κ/α**: the moment your two
-coders consolidate, they are no longer independent, so you cannot compute a clean coefficient on
-data you've already reconciled. If a reviewer or funder expects a reliability number, hold out a
-fresh set and code it *independently first*, then measure agreement (the next lesson) before you
-reconcile <Cite id="oconnor-joffe-2020" />.
+The process above builds a codebook by **consensus**, in which coders compare their labels and agree on one set of codes
+<Cite id="gale-2013" page={4} quote="all researchers involved should meet to compare the labels they have applied and agree on a set of codes" />. However, consensus is not
+the same as a reported κ/α
+<Cite id="mcdonald-2019" page={5} quote="agreement (where two or more coders reconcile differences through discussion) versus establishing reliability" />. Agreement indicates that others could repeat the coding only if the
+coders worked independently
+<Cite id="krippendorff-2018" page={148} quote="Working independently is a precondition for the ability to interpret observed inter-coder agreement as indicating that the data making process is replicable" />.
+Once reconciled by consensus, a set can no longer be used to test reliability
+<Cite id="krippendorff-2018" page={299} quote="the data that are generated by consensus afford no reliability test" />. Some published
+work does report agreement after discussion
+<Cite id="oconnor-joffe-2020" page={9} quote="which ultimately increased reliability from 54% to 96%" />, and we recommend that any paper
+doing so state that the agreement was reached after discussion.
+
+If a reviewer or editor expects a reliability number, the coders should first
+code a set independently without conferring
+<Cite id="oconnor-joffe-2020" page={6} quote="It is generally accepted that the physical double-coding should be performed independently without conferral between coders" />,
+and agreement should be measured (the next lesson) before they
+reconcile. Krippendorff adds that the people who wrote the codebook are ideally not those who
+apply it
+<Cite id="krippendorff-2018" page={148} quote="the individuals who take part in the development of recording instructions should not be the ones who apply them" />. A revised codebook should be re-tested, preferably on a different subset <Cite id="oconnor-joffe-2020" page={10} quote="The revised coding frame can be evaluated using the same process, preferably on a different subset of data" />.
 </Callout>
 
 ## Consolidate redundant codes
 
-A generous first pass across the *full* set of interviews produces overlapping codes — more
-than the few excerpts you saw earlier. Group ones that mean the same thing and give the
-group a single clear name. Click through the logic:
+The codes below come from a first pass across the full set of interviews and therefore outnumber
+those in the few excerpts shown earlier. Codes that mean the same thing should be merged
+<Cite id="saldana-2021" page={666} quote="some codes will be merged together because they are conceptually similar" />, and we recommend giving
+the group a single clear name. The reason for each merge follows:
 
 <CodeConsolidation groups={consolidationGroups} />
 
 ## Write the codebook
 
-Each consolidated code gets a **definition**, an **anchor example**, and explicit
-**apply / don't-apply** rules. This is what makes a code transferable to another coder
-<Cite id="krippendorff-2018" />.
+Each consolidated code has a **definition**, an **anchor example**, and explicit
+**apply / don't-apply** rules
+<Cite id="saldana-2021" page={104} quote="exclusion criteria—exceptions or particular instances of the datum or phenomenon that do not merit the code" />.
+Explicit and detailed rules are intended to let another coder apply the code reliably
+<Cite id="krippendorff-2018" page={144} quote="recording instructions that contain explicit and detailed rules that coders can apply reliably" />.
 
 <Codebook entries={codebookEntries} />
 
 ## Code independently, then reconcile
 
-Once you have a working codebook, the team-coding loop **tests and refines it on fresh
-transcripts** — distinct from building it above, and now iterative <Cite id="saldana-2021" />:
+Given a working codebook, the team tests and refines it in rounds. The coders code
+independently, meet to discuss differences, and revise the codebook
+<Cite id="oconnor-joffe-2020" page={6} quote="a first round of independent coding could be followed by a meeting where differences are discussed, the coding frame is revised, and a second round" />
+before coding a further sample
+<Cite id="oconnor-joffe-2020" page={9} quote="double-code a further sample of data with the revised coding frame" />:
 
 <Steps>
-1. **Code independently.** Two+ coders apply the codebook to the same transcripts, alone.
+1. **Code independently.** Two+ coders apply the codebook to the same transcripts, alone <Cite id="krippendorff-2018" page={148} quote="Coders need to learn to work independently of each other with the recording instructions as their sole guide" />.
 2. **Compare.** Find where you agree and where you don't.
-3. **Negotiate.** Discuss disagreements; the fix is usually a sharper *definition*, not a winner.
+3. **Negotiate.** Discuss each disagreement <Cite id="oconnor-joffe-2020" page={4} quote="Any inconsistencies the ICR process reveals should be discussed among coders to clarify the conflicting interpretations responsible" />. Before you pick a winner, ask whether a sharper *definition* would settle it.
 4. **Revise the codebook** and log the decision in your audit trail.
-5. **Re-code** with the revised codebook; repeat on new transcripts until stable.
+5. **Re-code** with the revised codebook; repeat on new transcripts until agreement is acceptable <Cite id="oconnor-joffe-2020" page={9} quote="double-code a further sample of data with the revised coding frame, repeating this process until an acceptable ICR is attained" />.
 </Steps>
 
-Here are two coders' independent assignments on our excerpts. Agreements are green,
-disagreements amber, with the negotiated outcome in the last column:
+The table below shows two coders' independent assignments on our excerpts, with agreements in green,
+disagreements in amber, and the negotiated outcome in the last column:
 
 <CodebookMerge segments={mergeSegments} />
 
 <Callout type="warning" title="Disagreement is information, not failure">
-A disagreement usually means the codebook is ambiguous. Resolving it by refining the
-definition improves every future coding decision. Averaging codes or deferring to the
-senior coder just hides the problem <Cite id="oconnor-joffe-2020" />.
+A disagreement can indicate that a definition is ambiguous
+<Cite id="oconnor-joffe-2020" page={6} quote="Informal comparison of code patterns should reveal any obvious problems with code definitions or interpretations" />. It
+can also arise when coders mark different chunks
+<Cite id="oconnor-joffe-2020" page={6} quote="there is no guarantee that different coders will select the same quotes when applying codes" /> or
+have many codes to choose from
+<Cite id="oconnor-joffe-2020" page={7} quote="the more codes are available, the lower ICR is likely to be" />. While some teams use a majority rule or let the
+senior coder decide
+<Cite id="oconnor-joffe-2020" page={9} quote="Others may decide the judgments of one coder (usually the PI or more experienced researcher) outweigh those of the other" />,
+discussing a disagreement can result in a stronger codebook
+<Cite id="mcdonald-2019" page={16} quote="Disagreement can also prompt more reflection that ultimately results in a stronger codebook and coding process" />. However,
+a gain in agreement after such discussion should be interpreted with caution, as it may only mean that the group
+has learned to think alike
+<Cite id="oconnor-joffe-2020" page={6} quote="between this particular group of coders rather than any noticeable improvements in the transparency and external communicability of the coding frame" />.
 </Callout>
 
 ## Where this path lands
 
-Consolidated codes cluster into categories, and categories into **themes** — now backed
-by definitions and (next lesson) a reliability statistic:
+Consolidated codes are grouped into categories
+<Cite id="gale-2013" page={4} quote="Codes can be grouped together into categories (using a tree diagram if helpful), which are then clearly defined" /> and
+categories into **themes** <Cite id="gale-2013" page={2} quote="Usually a number of categories would fall under each theme or sub-theme" />. The
+reliability statistic in the next lesson covers the codebook and its application but does not cover the themes
+<Cite id="oconnor-joffe-2020" page={2} quote="ICR can be calculated in the coding phase of qualitative analysis to assess the robustness of the coding frame and its application" />.
+Our example has the following themes:
 
 <ThemeTree themes={codebookThemes} open />
 
-In **Lesson 6** we quantify that agreement with inter-rater reliability. (The reflexive
-path in **Lessons 7–8** reaches themes very differently — and deliberately skips IRR.)
+In Lesson 6, we quantify agreement between coders with inter-rater reliability (IRR). The reflexive
+path in Lessons 7 and 8 reaches themes differently and deliberately omits IRR
+<Cite id="braun-clarke-2019" page={14} quote="Quality reflexive TA is not about following procedures ‘correctly’ (or about ‘accurate’ and ‘reliable’ coding, or achieving consensus between coders)" />.

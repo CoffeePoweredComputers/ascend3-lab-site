@@ -121,7 +121,7 @@ export const initialCodingTurns: Turn[] = [
       {
         text: "I wasn't testing a hypothesis or anything",
         code: 'no systematic method',
-        codeType: 'in vivo',
+        codeType: 'descriptive',
         memo: 'Names the absence of method directly.',
         rollsUpTo: 'Improvised Debugging',
       },
@@ -201,7 +201,8 @@ export const initialCodingTurns: Turn[] = [
 ];
 
 /* ── Stage 2 (Path B): the SAME data coded reflexively (latent, interpretive) ──
-   Same multi-theme spans as Path A, recoded for underlying meaning. */
+   Same multi-theme spans as Path A, recoded for underlying meaning. No codeType:
+   these are latent codes, not descriptive or in vivo ones. */
 export const reflexiveCodingTurns: Turn[] = [
   {
     speaker: 'P3',
@@ -210,7 +211,6 @@ export const reflexiveCodingTurns: Turn[] = [
       {
         text: 'I sat there for probably an hour before I asked',
         code: 'asking as last resort',
-        codeType: 'descriptive',
         memo: 'Latent reading: help is a last resort, not a first move. Asking carries a cost.',
         rollsUpTo: 'Asking for help as social risk',
       },
@@ -218,7 +218,6 @@ export const reflexiveCodingTurns: Turn[] = [
       {
         text: "didn't want the TA to think I was dumb",
         code: 'managing how I am seen',
-        codeType: 'descriptive',
         memo: 'Beyond fear — actively managing an identity as a competent student before an authority.',
         rollsUpTo: 'Asking for help as social risk',
       },
@@ -226,7 +225,6 @@ export const reflexiveCodingTurns: Turn[] = [
       {
         text: 'just kept rewriting the same few lines hoping it would work',
         code: 'acting without a model',
-        codeType: 'descriptive',
         memo: 'Latent: acting on the code without a mental model of it — agency is low. Same span, a debugging reading.',
         rollsUpTo: 'Debugging as lonely trial-and-error',
       },
@@ -240,7 +238,6 @@ export const reflexiveCodingTurns: Turn[] = [
       {
         text: 'I just kept changing things and re-running it',
         code: 'guessing in the dark',
-        codeType: 'descriptive',
         memo: 'Agency is low — acting on the code without a model of it.',
         rollsUpTo: 'Debugging as lonely trial-and-error',
       },
@@ -248,7 +245,6 @@ export const reflexiveCodingTurns: Turn[] = [
       {
         text: "error I couldn't make sense of",
         code: 'tool that talks past me',
-        codeType: 'descriptive',
         memo: 'Latent: the message positions the student as not its intended audience — it withholds rather than guides.',
         rollsUpTo: 'The error message as gatekeeper',
       },
@@ -256,7 +252,6 @@ export const reflexiveCodingTurns: Turn[] = [
       {
         text: "didn't want to bug the TA again",
         code: 'asking as last resort',
-        codeType: 'descriptive',
         memo: 'Help withheld to avoid being a burden — managing standing. Social risk recurs here, not only in P3.',
         rollsUpTo: 'Asking for help as social risk',
       },
@@ -264,7 +259,6 @@ export const reflexiveCodingTurns: Turn[] = [
       {
         text: 'googled it and pasted in whatever came up',
         code: 'outsourcing understanding',
-        codeType: 'descriptive',
         memo: 'Understanding is borrowed from strangers online, not built.',
         rollsUpTo: 'Debugging as lonely trial-and-error',
       },
@@ -278,7 +272,6 @@ export const reflexiveCodingTurns: Turn[] = [
       {
         text: '"segmentation fault" and that means nothing to me',
         code: 'tool that talks past me',
-        codeType: 'descriptive',
         memo: 'Latent: the message withholds rather than guides — the novice is not its audience.',
         rollsUpTo: 'The error message as gatekeeper',
       },
@@ -286,7 +279,6 @@ export const reflexiveCodingTurns: Turn[] = [
       {
         text: 'added prints everywhere just to see where it broke',
         code: 'guessing in the dark',
-        codeType: 'descriptive',
         memo: 'Probing blindly for a foothold — the lonely improvised struggle shows up in P9 too.',
         rollsUpTo: 'Debugging as lonely trial-and-error',
       },
@@ -294,7 +286,6 @@ export const reflexiveCodingTurns: Turn[] = [
       {
         text: 'gave up for the night',
         code: 'shut out',
-        codeType: 'descriptive',
         memo: 'The tool ends the session, not the student. Sense of being shut out.',
         rollsUpTo: 'The error message as gatekeeper',
       },

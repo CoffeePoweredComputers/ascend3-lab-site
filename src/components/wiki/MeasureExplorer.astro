@@ -6,11 +6,8 @@
  * HTML building), so the equation markup is server-rendered.
  */
 import { irrMeasures } from '../../data/irr-measures';
-import { getReference } from '../../lib/references';
+import Cite from './Cite.astro';
 
-const moduleSlug = Astro.url.pathname.split('/').filter(Boolean)[1] ?? 'qualitative';
-const refLink = (id: string) => `/wiki/${moduleSlug}/references#ref-${id}`;
-const refLabel = (id: string) => getReference(id)?.cite ?? id;
 ---
 
 <div class="wiki-measures" data-measures>
@@ -36,7 +33,7 @@ const refLabel = (id: string) => getReference(id)?.cite ?? id;
         <p class="wiki-measures__use"><strong>Use it for:</strong> {m.useCase}</p>
         <p class="wiki-measures__src">
           Source: {m.citeIds.map((id, idx) => (
-            <Fragment>{idx > 0 ? ', ' : ''}<a href={refLink(id)}>{refLabel(id)}</a></Fragment>
+            <Fragment>{idx > 0 ? ', ' : ''}<Cite id={id} bare pending={m.pendingIds?.includes(id)} /></Fragment>
           ))}
         </p>
       </div>

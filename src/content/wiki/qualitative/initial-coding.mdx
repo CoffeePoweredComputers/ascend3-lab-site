@@ -11,50 +11,74 @@ import CodedTranscript from '@wiki/CodedTranscript.astro';
 import Cite from '@wiki/Cite.astro';
 import { initialCodingTurns } from '../../../data/qual-example';
 
-**First-cycle coding** is your first systematic pass: break the data into chunks and
-attach a short label to each <Cite id="saldana-2021" />. Two workhorse **semantic** styles —
-codes that stay close to what was said:
+**First-cycle coding** is the first pass over the data
+<Cite id="saldana-2021" page={184} quote="First cycle methods are those processes that happen during the initial coding of data" />, which breaks the data into chunks and gives each a short label
+<Cite id="charmaz-2014" page={235} quote="Coding means naming segments of data with a label that simultaneously categorizes, summarizes, and accounts for each piece of data" />. A **semantic** code stays close to what was said
+<Cite id="braun-clarke-2022" quote="they often stay close to the language of participants or the overt meanings of data" />. The example below uses two styles of semantic code:
 
-- **Descriptive coding** — *you* summarize the chunk in a word or phrase (`help-seeking delay`).
-- **In vivo coding** — the code *is the participant's own words* (`"think I was dumb"`),
-  preserving their voice <Cite id="charmaz-2014" />.
+- **Descriptive coding** has the researcher name the topic of a chunk in a word or short phrase
+  (`help-seeking delay`) <Cite id="saldana-2021" page={293} quote="the basic topic of a passage of qualitative data" />. Saldaña strongly recommends against it for individual case-study
+  or small-group interview transcripts, as topic labels say little about what participants think
+  <Cite id="saldana-2021" page={294} quote="the noun-based codes of this method will not reveal very much insight into participants’ minds" />,
+  and points to methods such as in vivo or emotion coding instead
+  <Cite id="saldana-2021" page={294} quote="Rely instead on other meaning-driven methods such as In Vivo, Values, Emotion" />.
+- **In vivo coding** uses the participant's own words as the code (`"think I was dumb"`)
+  <Cite id="saldana-2021" page={278} quote="In Vivo Coding draws from the participant’s own language for codes" />, which helps preserve what they meant
+  <Cite id="charmaz-2014" page={273} quote="In vivo codes help us to preserve participants’ meanings of their views and actions in the coding itself" />.
 
-The *mechanic* — segment, then label — is common to both traditions. But the **coding stance
-already diverges here**, and neither is the neutral default:
+Both traditions segment the data and then label the segments <Cite id="oconnor-joffe-2020" page={2} quote="the data are segmented into data units and each data unit is labeled with codes that index its analytically relevant content" />
+<Cite id="braun-clarke-2006" page={19} quote="you code by tagging and naming selections of text within each data item" />. However, their stances on coding already differ here:
 
-- The **codebook / coding-reliability** path favors **semantic** codes like the ones above:
-  close to the surface, so they can be defined and applied consistently across coders. They
-  feed the codebook in the next lessons.
-- **Reflexive TA** leans on **latent** coding — reading for the meaning *underneath* the
-  words. The [Reflexive Coding](/wiki/qualitative/reflexive-coding-and-themes) lesson recodes
-  these *same excerpts* that way (e.g. `"think I was dumb"` → `managing how I am seen`).
+- The **codebook / coding-reliability** path needs codes that several coders can apply alike, and
+  explicit definitions help
+  <Cite id="oconnor-joffe-2020" page={8} quote="the more explicitly defined the codes, the more transparent the process and the higher ICR is likely to be" />.
+  Though more interpretive codes typically bring lower agreement, that alone is no reason to avoid them
+  <Cite id="oconnor-joffe-2020" page={8} quote="this consideration alone should not deter researchers from including more interpretative codes in their coding frame" />.
+  The semantic codes below are used to develop the codebook in the next lessons.
+- **Reflexive TA** can work anywhere from semantic to **latent** coding
+  <Cite id="braun-clarke-2022" quote="Coding in reflexive TA ranges from semantic to latent" />. Latent coding reads for meaning implicit in the words
+  <Cite id="braun-clarke-2022" quote="A code is latent if it captures ideas and concepts that are implicit" />. The [Reflexive Coding](/wiki/qualitative/reflexive-coding-and-themes) lesson gives these same
+  excerpts latent codes (e.g., `"think I was dumb"` becomes `managing how I am seen`).
 
-The worked example below uses the semantic stance — read it as *one* reading, not the default.
+The worked example below uses the semantic stance, which is one reading of the data and should
+not be treated as the default.
 
 ## Code the example
 
-Same excerpts as before, now coded the semantic way. Click any highlighted span to see the
-**code**, its **type**, the **memo** justifying it, and **what theme it rolls up to on the
-codebook path**. (The roll-up is shown for orientation; in real work, themes come later —
-don't pre-judge. Path B's latent recoding of the same spans is in [Reflexive Coding](/wiki/qualitative/reflexive-coding-and-themes).)
+The same excerpts as before are now coded semantically. Clicking any highlighted span shows the
+code, its type, the memo justifying it, and the theme it is grouped under on the codebook path. The
+theme is shown for orientation. In inductive coding, themes are generated from the data through open
+coding and then refined
+<Cite id="gale-2013" page={3} quote="in the inductive approach, themes are generated from the data" />. A possible theme noticed early should be noted in a memo
+<Cite id="saldana-2021" page={59} quote="Make a note of it in an analytic memo" />. The latent recoding of the same spans on Path B is in [Reflexive Coding](/wiki/qualitative/reflexive-coding-and-themes).
 
 <CodedTranscript turns={initialCodingTurns} />
 
 <Callout type="note" title="Codes (and themes) cut across participants">
-Segments often carry more than one code, and the same code recurs across participants —
-that recurrence is the raw material of categories. Notice the spread above: each student's
-excerpt touches **several** themes (P3 is both a help-seeking *and* a debugging story), and
-each theme is built from **several** students (improvised debugging shows up in P3, P7, and
-P9). A theme is a pattern *across the dataset*, not a one-line summary of one person. Code
-generously now; you'll prune later <Cite id="saldana-2021" />.
+A segment can carry more than one code
+<Cite id="braun-clarke-2006" page={19} quote="an extract may be uncoded, coded once, or coded many times, as relevant" />, and the same code
+recurs across the data
+<Cite id="saldana-2021" page={37} quote="you will find that several to many of the same codes will be used repeatedly throughout" />. Codes
+that cluster together become categories
+<Cite id="saldana-2021" page={45} quote="when clustered together according to similarity and regularity (i.e., a pattern), actively facilitate the development of categories" />. In the example above, each student's
+excerpt relates to several themes (P3 describes both help-seeking and debugging), and each theme
+is built from several students (improvised debugging appears in P3, P7, and P9). Because a
+theme is a pattern across the dataset, a one-line summary of one person is not a theme
+<Cite id="braun-clarke-2022" quote="you are exploring clustered patterning across your dataset – not just within a single data item" />. Coding
+should be generous now
+<Cite id="braun-clarke-2006" page={19} quote="code for as many potential themes/patterns as possible (time permitting)" />, though a code should be reused
+when it fits
+<Cite id="saldana-2021" page={92} quote="Not every datum in a corpus requires its own unique code" />, and the set is reduced later
+<Cite id="saldana-2021" page={52} quote="Some of your first cycle codes may be later subsumed by other codes, relabeled, or dropped altogether" />.
 </Callout>
 
 ## Inductive, deductive, abductive?
 
-Where do codes come from? Three stances, and most analysts move between them:
+The table below gives three stances on where codes come from, and the first two can be combined in one project
+<Cite id="gale-2013" page={3} quote="a combined approach is appropriate when the project has some specific issues to explore" />:
 
 | Reasoning | How codes arise | Source |
 | --- | --- | --- |
-| **Inductive** | codes emerge from the data | <Cite id="thomas-2006" /> |
-| **Deductive** | a pre-set framework is applied first | <Cite id="hsieh-shannon-2005" /> |
-| **Abductive** | looping between data and theory — where most analysts land, guided by "sensitizing concepts" | <Cite id="timmermans-tavory-2012" />, <Cite id="blumer-1954" /> |
+| **Inductive** | codes are derived from a close reading of the data | <Cite id="thomas-2006" page={2} quote="approaches that primarily use detailed readings of raw data to derive concepts, themes, or a model through interpretations made from the raw data" /> |
+| **Deductive** | a pre-set framework is applied first | <Cite id="hsieh-shannon-2005" page={10} quote="the researcher uses existing theory or prior research to develop the initial coding scheme prior to beginning to analyze the data" /> |
+| **Abductive** | looping between data and theory when a finding surprises you, with existing theories as "sensitizing" ideas that inform the reading without fixing what you can find | <Cite id="timmermans-tavory-2012" page={13} quote="a preliminary guess based on the interplay between existing theories and data when anomalies or unexpected findings occur" />, <Cite id="timmermans-tavory-2012" page={7} quote="They are sensitizing notions that inform research but do not determine the scope of perceivable findings" />, <Cite id="blumer-1954" pending /> |

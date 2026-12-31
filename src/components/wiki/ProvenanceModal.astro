@@ -1,0 +1,262 @@
+---
+/**
+ * ProvenanceModal — the source behind a citation, for signed-in lab members.
+ *
+ * Rendered once by WikiLayout, so it covers every wiki page. Every citation is
+ * an ordinary link to its source (Cite.astro). This takes the click instead
+ * when both hold:
+ *   - the reader is an approved lab member (the same test the lab tools use);
+ *   - a PDF of the source is on file (data-cite-pdf, from `npm run provenance`).
+ * It then shows the PDF from /tools/sources/<id>.pdf, which the lab-tools gate
+ * serves to members only, scrolled to the quoted passage with the passage
+ * boxed when the citation carries one. Anything that goes wrong (signed out,
+ * no PDF, the gate refusing, the file missing on the server) leaves the reader
+ * with the ordinary link, so a citation never dead-ends.
+ *
+ * The boxes are computed offline from the PDF (data-cite-rects, as fractions
+ * of the page); nothing here searches PDF text. pdf.js loads on first open.
+ */
+---
+<dialog class="wiki-prov" data-prov aria-labelledby="wiki-prov-title">
+  <div class="wiki-prov__info">
+    <div class="wiki-prov__block">
+      <p class="wiki-prov__label">Source</p>
+      <h2 class="wiki-prov__title" id="wiki-prov-title" data-prov-label></h2>
+      <p class="wiki-prov__apa" data-prov-apa></p>
+    </div>
+    <div class="wiki-prov__block" data-prov-claim-block>
+      <p class="wiki-prov__label">The lesson says</p>
+      <p class="wiki-prov__claim" data-prov-claim></p>
+    </div>
+    <div class="wiki-prov__block" data-prov-passage-block>
+      <p class="wiki-prov__label wiki-prov__label--passage">The passage behind it · PDF page <span data-prov-page></span></p>
+      <p class="wiki-prov__quote" data-prov-quote></p>
+      <button type="button" class="wiki-prov__btn" data-prov-jump>Jump to the passage</button>
+    </div>
+    <div class="wiki-prov__block" data-prov-nopassage-block>
+      <p class="wiki-prov__label wiki-prov__label--passage">No passage recorded yet</p>
+      <p class="wiki-prov__none">This citation has not been checked against the source. The PDF opens at its start, with nothing highlighted.</p>
+    </div>
+    <p class="wiki-prov__links">
+      <a data-prov-external target="_blank" rel="noopener">Publisher page</a>
+      <a data-prov-reference>Full reference in this module</a>
+    </p>
+  </div>
+  <div class="wiki-prov__viewer">
+    <div class="wiki-prov__bar">
+      <p class="wiki-prov__status" data-prov-status role="status"></p>
+      <button type="button" class="wiki-prov__btn" data-prov-close>Close ✕</button>
+    </div>
+    <div class="wiki-prov__pages" data-prov-pages tabindex="0" aria-label="Pages of the source PDF"></div>
+  </div>
+</dialog>
+
+<script>
+  import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+  type Rect = [number, number, number, number, number];
+  type AuthUser = { getIdToken(): Promise<string> };
+
+  const dlg = document.querySelector<HTMLDialogElement>('[data-prov]');
+  if (dlg) {
+    const q = <T extends HTMLElement>(sel: string) => dlg.querySelector<T>(sel)!;
+    const pagesEl = q<HTMLDivElement>('[data-prov-pages]');
+    const statusEl = q<HTMLParagraphElement>('[data-prov-status]');
+
+    // ── who is reading ──
+    let user: AuthUser | null = null;
+    let waiters: Array<(u: AuthUser | null) => void> = [];
+    window.addEventListener('wiki-auth-change', (e) => {
+      user = ((e as CustomEvent).detail?.user as AuthUser | null) ?? null;
+      waiters.forEach((w) => w(user));
+      waiters = [];
+    });
+    /** AuthWidget's last-known state: instant, and cleared on sign-out. The gate re-checks server-side. */
+    function isMember(): boolean {
+      try {
+        const s = JSON.parse(localStorage.getItem('wiki-auth-snapshot') || 'null')?.state;
+        return s === 'member' || s === 'admin';
+      } catch {
+        return false;
+      }
+    }
+    const whenUser = (ms: number) =>
+      user
+        ? Promise.resolve(user)
+        : new Promise<AuthUser | null>((res) => {
+            waiters.push(res);
+            setTimeout(() => res(user), ms);
+          });
+
+    // ── the PDF, through the lab-tools gate ──
+    async function fetchPdf(id: string): Promise<ArrayBuffer | null> {
+      // `manual`: a 401 from the gate becomes a redirect to the sign-in page, which must not be read as the file.
+      const r = await fetch(`/tools/sources/${encodeURIComponent(id)}.pdf`, { credentials: 'same-origin', redirect: 'manual' });
+      if (!r.ok || !(r.headers.get('content-type') || '').includes('pdf')) return null;
+      return r.arrayBuffer();
+    }
+    async function mintCookie(): Promise<boolean> {
+      const u = await whenUser(6000);
+      if (!u) return false;
+      const r = await fetch('/tools/_/session', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ idToken: await u.getIdToken() }),
+      });
+      return r.ok;
+    }
+    async function loadPdf(id: string): Promise<ArrayBuffer | null> {
+      const first = await fetchPdf(id).catch(() => null);
+      if (first) return first;
+      if (!(await mintCookie().catch(() => false))) return null;
+      return fetchPdf(id).catch(() => null);
+    }
+
+    // ── the sentence the citation sits in ──
+    function claimFor(a: HTMLElement): string {
+      const block = a.closest('p, li, td, th, dd, figcaption, blockquote') ?? a.parentElement;
+      if (!block) return '';
+      const copy = block.cloneNode(true) as HTMLElement;
+      const cites = [...block.querySelectorAll('.wiki-cite')];
+      [...copy.querySelectorAll('.wiki-cite')].forEach((c, i) => c.replaceWith(cites[i] === a ? '\u0001' : ''));
+      const text = (copy.textContent || '').replace(/\s+/g, ' ');
+      const at = text.indexOf('\u0001');
+      if (at < 0) return '';
+      const ends = [...text.matchAll(/[.!?](?=\s+[A-Z0-9"“(\[]|\s*$)/g)].map((m) => m.index! + 1);
+      const start = ends.filter((e) => e <= at).pop() ?? 0;
+      const end = ends.find((e) => e > at) ?? text.length;
+      return text.slice(start, end).replace('\u0001', '').replace(/\s+([.,;:!?])/g, '$1').replace(/\s+/g, ' ').trim();
+    }
+
+    // ── the viewer ──
+    let doc: { destroy(): Promise<void> } | null = null;
+    let observer: IntersectionObserver | null = null;
+    let openToken = 0;
+    let firstBox: HTMLElement | null = null;
+
+    function jump() {
+      if (!firstBox) {
+        pagesEl.scrollTop = 0;
+        return;
+      }
+      pagesEl.scrollTop += firstBox.getBoundingClientRect().top - pagesEl.getBoundingClientRect().top - pagesEl.clientHeight / 3;
+    }
+
+    function reset() {
+      openToken += 1;
+      observer?.disconnect();
+      observer = null;
+      void doc?.destroy();
+      doc = null;
+      firstBox = null;
+      pagesEl.replaceChildren();
+    }
+
+    async function open(a: HTMLAnchorElement) {
+      reset();
+      const token = openToken;
+      const id = a.dataset.cite!;
+      const quote = a.dataset.citeQuote || '';
+      const page = Number(a.dataset.citePage) || 0;
+      let rects: Rect[] = [];
+      try { rects = JSON.parse(a.dataset.citeRects || '[]'); } catch { /* no boxes */ }
+
+      q('[data-prov-label]').textContent = a.dataset.citeLabel || id;
+      q('[data-prov-apa]').textContent = a.title;
+      const claim = claimFor(a);
+      q('[data-prov-claim]').textContent = claim;
+      q('[data-prov-claim-block]').hidden = !claim;
+      q('[data-prov-passage-block]').hidden = !quote;
+      q('[data-prov-nopassage-block]').hidden = !!quote;
+      q('[data-prov-quote]').textContent = quote ? `“${quote}”` : '';
+      q('[data-prov-page]').textContent = String(page || '');
+      q<HTMLAnchorElement>('[data-prov-external]').href = a.href;
+      const moduleSlug = location.pathname.split('/').filter(Boolean)[1] ?? '';
+      q<HTMLAnchorElement>('[data-prov-reference]').href = `/wiki/${moduleSlug}/references#ref-${id}`;
+      statusEl.textContent = 'Loading the PDF…';
+      dlg!.showModal();
+
+      const bytes = await loadPdf(id);
+      if (token !== openToken) return;
+      if (!bytes) {
+        // No PDF for this reader or this source: behave as the plain link would have.
+        dlg!.close();
+        if (!window.open(a.href, '_blank', 'noopener')) location.href = a.href;
+        return;
+      }
+      const pdfjs = await import('pdfjs-dist');
+      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+      const task = pdfjs.getDocument({ data: bytes });
+      const pdf = await task.promise;
+      if (token !== openToken) {
+        void task.destroy();
+        return;
+      }
+      doc = task;
+      statusEl.textContent = `${pdf.numPages} pages`;
+
+      const first = (await pdf.getPage(1)).getViewport({ scale: 1 });
+      const rendered = new Set<number>();
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const en of entries) {
+            const n = Number((en.target as HTMLElement).dataset.page);
+            if (!en.isIntersecting || rendered.has(n)) continue;
+            rendered.add(n);
+            void (async () => {
+              const pg = await pdf.getPage(n);
+              const holder = en.target as HTMLElement;
+              const base = pg.getViewport({ scale: 1 });
+              holder.style.aspectRatio = `${base.width} / ${base.height}`;
+              const scale = (holder.clientWidth / base.width) * Math.min(window.devicePixelRatio || 1, 2);
+              const vp = pg.getViewport({ scale });
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.floor(vp.width);
+              canvas.height = Math.floor(vp.height);
+              canvas.setAttribute('role', 'img');
+              canvas.setAttribute('aria-label', `Page ${n} of the source`);
+              holder.prepend(canvas);
+              await pg.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport: vp }).promise;
+            })();
+          }
+        },
+        { root: pagesEl, rootMargin: '600px 0px' },
+      );
+      for (let n = 1; n <= pdf.numPages; n += 1) {
+        const holder = document.createElement('div');
+        holder.className = 'wiki-prov__page';
+        holder.dataset.page = String(n);
+        holder.style.aspectRatio = `${first.width} / ${first.height}`;
+        const tag = document.createElement('span');
+        tag.className = 'wiki-prov__pageno';
+        tag.textContent = `Page ${n}`;
+        holder.append(tag);
+        for (const [p, x0, y0, x1, y1] of rects) {
+          if (p !== n) continue;
+          const box = document.createElement('span');
+          box.className = 'wiki-prov__hl';
+          box.style.cssText = `left:${x0 * 100}%;top:${y0 * 100 - 0.1}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100 + 0.2}%`;
+          holder.append(box);
+          firstBox ??= box;
+        }
+        pagesEl.append(holder);
+        observer.observe(holder);
+      }
+      if (!firstBox && page > 1) firstBox = pagesEl.querySelector<HTMLElement>(`[data-page="${page}"]`);
+      requestAnimationFrame(jump);
+    }
+
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a.wiki-cite[data-cite-pdf]');
+      if (!a || !isMember()) return;
+      e.preventDefault();
+      void open(a);
+    });
+    q('[data-prov-close]').addEventListener('click', () => dlg.close());
+    q('[data-prov-jump]').addEventListener('click', jump);
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', reset);
+  }
+</script>

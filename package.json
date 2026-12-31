@@ -8,8 +8,10 @@
     "preview": "astro preview",
     "astro": "astro",
     "check:citations": "node scripts/check-citations.mjs",
+    "provenance": "node scripts/provenance.mjs",
     "check:irb-links": "node scripts/check-vt-hrpp-links.mjs",
     "check:arc-llms": "node scripts/check-arc-llms.mjs",
+    "lectures": "node scripts/sync-lectures.mjs",
     "test:bibcheck": "esbuild scripts/bibcheck-adversarial.test.ts --bundle --platform=node --format=esm --alias:@lib=./src/lib --log-level=warning --outfile=node_modules/.cache/bibcheck-adversarial.mjs && node node_modules/.cache/bibcheck-adversarial.mjs"
   },
   "dependencies": {
@@ -27,6 +29,7 @@
     "firebase": "^12.15.0",
     "js-yaml": "^5.2.1",
     "marked": "^18.0.5",
+    "pdfjs-dist": "^6.5.438",
     "tailwindcss": "^4.1.18"
   },
   "devDependencies": {

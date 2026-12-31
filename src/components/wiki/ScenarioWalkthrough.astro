@@ -17,7 +17,7 @@
  *   <ScenarioWalkthrough data={sectionsPrepost} />
  */
 import type { Scenario } from '../../data/quant-scenarios';
-import { getReference } from '../../lib/references';
+import Cite from './Cite.astro';
 
 interface Props {
   data: Scenario;
@@ -31,8 +31,6 @@ const BADGE: Record<string, { label: string; tone: string }> = {
   trap: { label: 'Trap', tone: 'alert' },
 };
 
-const moduleSlug = Astro.url.pathname.split('/').filter(Boolean)[1] ?? 'quantitative';
-const refLink = (id: string) => `/wiki/${moduleSlug}/references#ref-${id}`;
 ---
 
 <div class="wiki-scn" data-scn>
@@ -120,7 +118,7 @@ const refLink = (id: string) => `/wiki/${moduleSlug}/references#ref-${id}`;
       {data.verdict.citeIds && data.verdict.citeIds.length > 0 && (
         <p class="wiki-scn__cites">
           Sources: {data.verdict.citeIds.map((id, i) => (
-            <Fragment>{i > 0 ? ' · ' : ''}<a href={refLink(id)}>{getReference(id)?.cite ?? id}</a></Fragment>
+            <Fragment>{i > 0 ? ' · ' : ''}<Cite id={id} bare /></Fragment>
           ))}
         </p>
       )}

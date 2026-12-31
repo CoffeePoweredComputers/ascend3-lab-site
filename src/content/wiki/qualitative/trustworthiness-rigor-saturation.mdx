@@ -10,46 +10,57 @@ import Callout from '@wiki/Callout.astro';
 import Cite from '@wiki/Cite.astro';
 import SaturationCurve from '@wiki/SaturationCurve.astro';
 
-Whichever path you took, you have to convince readers the analysis is trustworthy. The
-*criteria differ by tradition* — don't borrow the wrong vocabulary.
+Regardless of the path taken, readers must be convinced that the analysis is trustworthy <Cite id="lincoln-guba-1985" page={292} quote="How can an inquirer persuade his or her audiences (including self) that the findings of an inquiry are worth paying attention to" />. However, the criteria differ
+by tradition, as should the vocabulary <Cite id="braun-clarke-2021-onesize" page={7} quote="It is important that qualitative research, and different approaches to qualitative research, are evaluated on their own terms" />.
 
 ## Two vocabularies for rigor
 
-- **Codebook / positivist:** reliability and validity — including IRR (Lesson 6) and a
-  clear, auditable procedure.
-- **Interpretivist / reflexive:** **trustworthiness** — credibility, transferability,
-  dependability, confirmability <Cite id="lincoln-guba-1985" /> — plus reflexivity and
-  quality criteria for the method <Cite id="braun-clarke-2021-onesize" />.
+- **Coding reliability (positivist)** approaches seek accurate and reliable coding, typically shown with IRR (Lesson 6)
+  <Cite id="braun-clarke-2021-onesize" page={6} quote="Such approaches typically use inter-rater reliability (coding agreement) as a key measure of coding quality" />. Using a codebook does not by itself place a study here, as codebook TA broadly sits within a qualitative paradigm
+  and does not usually judge quality by IRR <Cite id="braun-clarke-2021-onesize" page={6} quote="consensus between coders and interrater reliability are not usually measures of quality" />.
+- In **naturalistic inquiry**, Lincoln and Guba argue for **trustworthiness** <Cite id="lincoln-guba-1985" page={292} quote="demonstrating the trustworthiness of inquiry guided by the naturalistic paradigm" />, met through credibility,
+  transferability, dependability, and confirmability <Cite id="lincoln-guba-1985" page={330} quote="the four criteria of credibility, transferability, dependability, and confirmability must be met to generate that confidence" />. Reflexive TA treats reflexivity as key <Cite id="braun-clarke-2022" quote="Reflexivity is key to good quality analysis" /> and has its own quality
+  checklist <Cite id="braun-clarke-2022" quote="Our 15-point checklist for good reflexive TA" />.
 
-Common techniques (use the ones that fit your stance):
+Researchers may choose from the following techniques and should use those that fit their stance, as the assumptions
+behind the techniques do not fit every study <Cite id="braun-clarke-2022" quote="Theoretical/paradigmatic assumptions limit the applicability and usefulness of many quality standards" />:
 
-- **Audit trail** — dated memos and decisions, so others can follow your reasoning <Cite id="lincoln-guba-1985" />.
-- **Triangulation** — multiple data sources, analysts, or methods <Cite id="denzin-2012" />.
-- **Member checking** — returning findings to participants. Useful, but not a simple
-  "validation" stamp — treat it critically <Cite id="birt-2016" />.
+- An **audit trail** consists of the records an outside reader would need to check the inquiry <Cite id="lincoln-guba-1985" page={321} quote="An inquiry audit cannot be conducted without a residue of records stemming from the inquiry" />, such as raw data,
+  memos <Cite id="lincoln-guba-1985" page={212} quote="It is essential that adequate records (an audit trail) be kept of each such action, whether in the form of file memos" />, and notes on methodological decisions. A journal of those decisions should also be kept, open to public
+  scrutiny <Cite id="lincoln-guba-1985" page={212} quote="keep a personal journal in which his or her own methodological decisions are recorded and made available for public scrutiny" />.
+- **Triangulation** combines multiple data sources, analysts, or methods <Cite id="denzin-2012" page={3} quote="The combination of multiple methodological practices, empirical materials, perspectives, and observers in a single study is best understood as a strategy that adds rigor" />. However, sources disagree on what it does,
+  since Denzin sees it as an alternative to validation that adds rigor and depth <Cite id="denzin-2012" page={3} quote="Triangulation is not a tool or a strategy of validation but an alternative to validation" />, while Lincoln and Guba use it to validate
+  information against a second source or method <Cite id="lincoln-guba-1985" page={285} quote="steps should be taken to validate each against at least one other source" />.
+- **Member checking** returns data or findings to participants <Cite id="birt-2016" page={3} quote="Data or results are returned to participants to check for accuracy and resonance with their experiences" />. Though useful, member checking is not a
+  simple step that validates the findings and should be treated critically <Cite id="birt-2016" page={23} quote="Member checking should not be considered merely as a simple technical step in any study" />. Braun and Clarke see limited relevance for it in reflexive TA <Cite id="braun-clarke-2022" quote="certain theoretical assumptions limit its relevance to many forms of qualitative research, including reflexive TA" />.
 
 ## How much data is "enough"?
 
-The traditional answer is **saturation** — collect until new data stops yielding new
-codes/themes. <Cite id="guest-2006" bare /> found saturation within the first ~12
-interviews in their study. But the concept is slippery: people mean different things by it
-<Cite id="saunders-2018" />.
+The prevailing answer is **saturation** <Cite id="malterud-2016" page={1} quote="The prevailing concept for sample size in qualitative studies is" />, under which data is collected until new data stops yielding new information
+or themes <Cite id="guest-2006" page={1} quote="the point at which no new information or themes are observed in the data" />. <Cite id="guest-2006" bare page={1} quote="they found that saturation occurred within the first twelve interviews" /> found saturation within the first 12 interviews in their study and cautioned against assuming that number
+will always be enough <Cite id="guest-2006" page={21} quote="we want to caution against assuming that six to twelve interviews will always be enough to achieve a desired research objective" />. However, people mean different things by the term <Cite id="saunders-2018" page={2} quote="despite having apparently attained something of the status of orthodoxy, saturation is defined within the literature in varying ways" />. In grounded theory, where it began,
+saturation meant that new data no longer developed the properties of a category <Cite id="saunders-2018" page={3} quote="Saturation means that no additional data are being found whereby the sociologist can develop properties of the category" />. Stopping at "no new codes or themes"
+is a second, different model <Cite id="saunders-2018" page={3} quote="These definitions show a change of emphasis, and suggest a second model of saturation" />.
 
-Add interviews below and watch new codes taper to zero — the cumulative line flattens,
-and saturation is flagged once two interviews in a row add nothing new. (This demo uses a
-larger illustrative corpus, not the three-participant running example from earlier lessons.)
+As interviews are added below, new codes taper to zero and the cumulative line flattens. The demo marks a cut-off once
+two interviews in a row add nothing new. We picked that cut-off for the demo and recommend against using it as a
+stopping rule. Published rules differ, and one, as Braun and Clarke report it, asks for ten interviews <Cite id="braun-clarke-2021-saturate" page={7} quote="in claiming that 10 + 3 interviews was" /> and
+then three more with nothing new <Cite id="braun-clarke-2021-saturate" page={7} quote="The +3 referred to the number of interviews without any additional material" />. Braun and Clarke say the guidance from such studies often seems to rest on rather
+arbitrary and largely unexplained criteria <Cite id="braun-clarke-2021-saturate" page={7} quote="often seems to rely on rather arbitrary and largely unexplained criteria, for what counts as data saturation" />. The demo uses a larger illustrative corpus in place of the
+three-participant running example from earlier lessons.
 
 <SaturationCurve />
 
-Two important refinements:
+Saturation faces two challenges:
 
-- **Information power** <Cite id="malterud-2016" />: the more relevant information your
-  sample holds (narrow aim, dense dialogue, strong theory), the *fewer* participants you
-  need — a more defensible logic than a fixed count.
-- In reflexive TA, saturation can be the *wrong* frame entirely, because meaning is
-  generated by the analyst, not "found" and exhausted <Cite id="braun-clarke-2021-saturate" />.
+- Under **information power**, the more relevant information a sample holds, the fewer participants are needed <Cite id="malterud-2016" page={1} quote="the more information the sample holds, relevant for the actual study, the lower amount of participants is needed" />. A
+  sample holds more relevant information, and therefore fewer participants are needed, with a narrow aim, specific
+  participants, established theory, strong dialogue, and in-depth analysis of a few cases instead of cross-case analysis <Cite id="malterud-2016" page={4} quote="A study will need the least amount of participants when the study aim is narrow" /> <Cite id="malterud-2016" page={1} quote="depends on (a) the aim of the study, (b) sample specificity, (c) use of established theory, (d) quality of dialogue, and (e) analysis strategy" />. Its authors argue that no formula can predict sample size <Cite id="malterud-2016" page={2} quote="sample size cannot be predicted by formulae or by perceived redundancy" />.
+- In reflexive TA, saturation is often the wrong concept <Cite id="braun-clarke-2021-saturate" page={21} quote="data saturation is not a particularly useful, or indeed theoretically coherent, concept" />, as meaning is generated through the researcher's
+  interpretation and therefore cannot be found and exhausted <Cite id="braun-clarke-2021-saturate" page={16} quote="meaning resides at the intersection of the data and the researcher’s contextual and theoretically embedded interpretative practices" />.
 
 <Callout type="tip" title="State your rationale, not a magic number">
-"We interviewed until saturation" is weak on its own. Say which kind of saturation (or
-information power), how you judged it, and why it fits your design.
+"We interviewed until saturation" is weak on its own, as it does not say how saturation was judged <Cite id="malterud-2016" page={1} quote="without specifying their understanding of how saturation has been assessed" />. The report should
+state which kind of saturation was used, how it was judged <Cite id="saunders-2018" page={12} quote="there is a need not only for more transparent reporting" />, and why it fits the research question and analytic
+approach <Cite id="saunders-2018" page={1} quote="saturation should be operationalized in a way that is consistent with the research question(s), and the theoretical position and analytic framework adopted" />.
 </Callout>

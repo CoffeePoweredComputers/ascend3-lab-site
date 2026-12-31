@@ -2,7 +2,7 @@
 title: Familiarization & Memoing
 module: qualitative
 order: 3
-description: Before you code, you read — and you write notes about what you notice.
+description: Reading the data and writing notes on what stands out, before any coding.
 estMinutes: 7
 ---
 
@@ -12,29 +12,35 @@ import CodedTranscript from '@wiki/CodedTranscript.astro';
 import Cite from '@wiki/Cite.astro';
 import { familiarizationTurns } from '../../../data/qual-example';
 
-Coding too early is the classic beginner mistake. Both traditions start the same way:
-**immerse yourself in the data**, then **write memos** — informal analytic notes that
-capture hunches before they harden into codes <Cite id="saldana-2021" /> <Cite id="charmaz-2014" />.
+Reading should precede coding, and both traditions begin with immersion in the data <Cite id="oconnor-joffe-2020" page={10} quote="The practical process of coding begins with immersion in the data, usually through intensive reading" />
+<Cite id="braun-clarke-2022" quote="The first practice of familiarisation is immersion in the data" />. Alongside the reading,
+the researcher should write **memos**. These are informal notes to oneself, started before coding and continued throughout
+<Cite id="saldana-2021" page={132} quote="Your private and personal written musings before, during, and about the entire enterprise" />,
+and record thoughts while they are still forming
+<Cite id="charmaz-2014" page={324} quote="Memos catch your thoughts, capture the comparisons and connections you make, and crystallize questions and directions for you to pursue" />.
 
 <Steps>
-1. **Read the whole transcript** once without labeling anything. Get the gist.
-2. **Re-read and jot.** In the margins, note what strikes you — surprises, repetitions, contradictions, emotion.
-3. **Write an analytic memo.** A few sentences: what might be going on here? What questions does it raise?
-4. **Hold your jottings loosely.** They are candidates for codes, not codes yet.
+1. **Read everything first.** Read every transcript at least once before you label anything <Cite id="braun-clarke-2006" page={16} quote="It is ideal to read through the entire data set at least once before you begin your coding" />.
+2. **Re-read and jot.** In the margins, note what strikes you <Cite id="saldana-2021" page={82} quote="initial and thorough readings of your data while writing analytic memos or jottings in the margins" />. Look for surprises, repetitions, contradictions, emotion.
+3. **Write an analytic memo.** What might be going on here? What questions does it raise? Reflect, don't just summarize <Cite id="saldana-2021" page={134} quote="The goal is not just to summarize the data but to reflect and expound on them" />. Aim for a few sentences.
+4. **Hold your jottings loosely.** They are candidates for codes, not codes yet <Cite id="saldana-2021" page={81} quote="They do not have to be accurate or final at this point, just ideas for analytic consideration while the study progresses" />.
 </Steps>
 
 ## Our example, at the jotting stage
 
-Here is the first slice of our debugging interviews. The highlighted spans are **early
-jottings** — click one to see the memo a researcher might write. Notice these are
-*observations and questions*, not yet tidy codes.
+The excerpt below is the first part of our debugging interviews, and its highlighted spans are **early
+jottings**. Clicking a span shows the memo a researcher might write. These jottings are observations
+and questions that have not been refined into codes.
 
 <CodedTranscript turns={familiarizationTurns} />
 
 <Callout type="tip" title="Memos are data too">
-Keep memos in a running document with dates. They become your audit trail
-<Cite id="lincoln-guba-1985" /> and, in reflexive work, a record of how your reading
-evolved <Cite id="braun-clarke-2022" />.
+Memos can themselves be coded and searched <Cite id="saldana-2021" page={134} quote="Memos are data; as such they, too, can be coded, categorized, and searched with CAQDAS programs" />
+and should be kept in a running document with dates <Cite id="saldana-2021" page={134} quote="Dating each memo helps keep track of the evolution of your study" />.
+They become part of the audit trail, which includes the researcher's notes on working hypotheses, concepts, and hunches
+<Cite id="lincoln-guba-1985" page={321} quote="theoretical notes, including working hypotheses, concepts, and hunches" />. In reflexive work, a
+reflexive journal similarly records the researcher's thinking as the analysis develops
+<Cite id="braun-clarke-2022" quote="documenting the researcher’s own thoughts about the developing analysis and their conversations about it with others" />.
 </Callout>
 
-In the next lesson we turn these jottings into a first pass of **codes**.
+In the next lesson, we turn these jottings into a first pass of codes.

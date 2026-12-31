@@ -4,6 +4,8 @@
  * beside a live "codebook so far". An "add interview" stepper reveals each
  * interview: new codes glow into the codebook, repeats bump a mention count, and
  * once interviews stop adding codes the codebook (and the line) plateau.
+ * The marker appears after two interviews in a row with no new codes: a cut-off
+ * picked for this demo, not a recommended stopping rule.
  * Self-contained (ships illustrative data); pass `interviews` to override.
  */
 interface Props {
@@ -35,7 +37,7 @@ const { interviews = DEFAULT_INTERVIEWS } = Astro.props;
         <line data-axis x1="28" y1="150" x2="312" y2="150" />
         <g data-sat-marker hidden>
           <line data-sat-line y1="20" y2="150" />
-          <text data-sat-text x="0" y="16" class="wiki-sat__marker-text">saturation</text>
+          <text data-sat-text x="0" y="16" class="wiki-sat__marker-text">demo cut-off</text>
         </g>
       </svg>
       <div class="wiki-sat__legend">
@@ -144,8 +146,8 @@ const { interviews = DEFAULT_INTERVIEWS } = Astro.props;
         marker.removeAttribute('hidden');
         satLine.setAttribute('x1', String(xOf(satIdx)));
         satLine.setAttribute('x2', String(xOf(satIdx)));
-        satText.setAttribute('x', String(Math.min(xOf(satIdx) - 10, W - 70)));
-        status.textContent = `Saturation: no new codes after interview ${satIdx - 1}.`;
+        satText.setAttribute('x', String(Math.min(xOf(satIdx) - 10, W - 92)));
+        status.textContent = `Demo cut-off reached: no new codes after interview ${satIdx - 1}.`;
       } else {
         marker.setAttribute('hidden', '');
         const added = newCounts[shown - 1];

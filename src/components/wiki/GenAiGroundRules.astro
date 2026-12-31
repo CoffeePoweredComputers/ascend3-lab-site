@@ -6,10 +6,8 @@
  * each rule carries its sources.
  */
 import { groundRules } from '../../data/genai-toolbox';
-import { getReference } from '../../lib/references';
+import Cite from './Cite.astro';
 
-const moduleSlug = Astro.url.pathname.split('/').filter(Boolean)[1] ?? 'quantitative';
-const refLink = (rid: string) => `/wiki/${moduleSlug}/references#ref-${rid}`;
 const donts = groundRules.filter((r) => r.kind === 'dont');
 const dos = groundRules.filter((r) => r.kind === 'do');
 ---
@@ -36,7 +34,7 @@ const dos = groundRules.filter((r) => r.kind === 'do');
             {' '}
             <span class="wiki-genai__rulecites">
               {r.citeIds.map((rid, i) => (
-                <Fragment>{i > 0 ? ' · ' : ''}<a href={refLink(rid)}>{getReference(rid)?.cite ?? rid}</a></Fragment>
+                <Fragment>{i > 0 ? ' · ' : ''}<Cite id={rid} bare /></Fragment>
               ))}
             </span>
           </li>
