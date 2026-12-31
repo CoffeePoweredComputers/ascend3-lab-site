@@ -56,6 +56,11 @@ const types = ['all', 'publication', 'talk', 'grant', 'general'] as const;
           </button>
           <div id={`news-detail-${i}`} class="news-detail">
             <p class="text-text text-sm leading-relaxed">{item.description}</p>
+            {item.image && (
+              <a href={item.image} target="_blank" rel="noopener noreferrer" class="block mt-3">
+                <img src={item.image} alt={item.imageAlt ?? ''} loading="lazy" class="w-full h-auto rounded border border-border" />
+              </a>
+            )}
             {item.links && item.links.length > 0 && (
               <div class="flex flex-wrap gap-3 mt-2">
                 {item.links.map((link: { text: string; url: string }) => (

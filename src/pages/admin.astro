@@ -419,7 +419,8 @@ const NAV_ROUTES = [
             throw new Error('Date, title, and description are required.');
           }
           if (newsEditing !== null) {
-            newsWorking[newsEditing] = item;
+            // Keep fields the form does not edit (an item's image).
+            newsWorking[newsEditing] = { ...newsWorking[newsEditing], ...item };
             newsChanges.push(`Edit: ${item.title}`);
           } else {
             newsWorking.unshift(item);
