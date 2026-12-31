@@ -246,3 +246,14 @@ label.choice { margin: 0; font-weight: 600; }
 
 .dev { position: fixed; bottom: 0; right: 0; padding: 0.2rem 0.75rem; font-family: var(--font-mono); font-size: 0.75rem; background: var(--surface-base); border: 1px dashed var(--line-strong); border-radius: var(--radius-md) 0 0 0; }
 .dev a { margin-left: 0.5rem; }
+
+/* The wait for ARC: a page of its own while this page's run is under way. */
+.loading { max-width: 40rem; margin-top: 12vh; }
+.loading h1 { margin-bottom: 1.5rem; }
+.loading__bar { position: relative; height: 6px; overflow: hidden; border-radius: 3px; background: var(--surface-alt); margin-bottom: 1rem; }
+.loading__bar span { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; border-radius: 3px; background: var(--primary); animation: loading-slide 1.8s ease-in-out infinite alternate; }
+@keyframes loading-slide { from { left: 0; } to { left: 70%; } }
+.loading__time { font-family: var(--font-mono); margin: 0 0 1.25rem; }
+.loading__time output { font-size: 2rem; font-weight: 700; color: var(--primary); }
+.loading__time span { font-size: 0.875rem; }
+@media (prefers-reduced-motion: reduce) { .loading__bar span { animation: none; width: 100%; } }

@@ -314,7 +314,7 @@ async def create_quick_kit(request: Request):
         kit_id = repo.create_quick(conn, user)
         launch = jobs.read_paper(conn, repo.open_kit(conn, user, kit_id), data, user, notes)
     launch()
-    return go(f"/kit/{kit_id}/facts", ok="The kit is made. The paper is being read: its details and fact sheet fill in when that is done.")
+    return go(f"/kit/{kit_id}/facts")  # the loading page says the rest
 
 
 async def _pdf(form) -> bytes:

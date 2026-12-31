@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 import threading
+from urllib.parse import urlsplit
 from typing import Callable
 
 from spotlight import clock, config, counts, db, llm, pdftext, prompts, repo
@@ -48,7 +49,29 @@ def _launch(kit_id: int, kind: str, key: str, run: str, think: Callable[[], obje
 
 def _untagged(text: str) -> str:
     """Text that cannot close the block it is fenced in, or open another."""
-    return re.sub(r"</?\s*(paper|notes)\s*>", "", text, flags=re.I)
+    while True:  # until none is left: taking one out can put another together
+        cut = re.sub(r"<\s*/?\s*(paper|notes)\b[^>]*>", "", text, flags=re.I)
+        if cut == text:
+            return cut
+        text = cut
+
+
+def _day_is_in(date: str, notes: str) -> bool:
+    """Did the person give this day? Its day of the month has to be a number
+    in what they typed. "Next Thursday" does not pass, and is typed in by hand."""
+    return bool(date) and bool(re.search(rf"(?<!\d)0?{int(date[8:10])}(?:st|nd|rd|th)?(?!\d)", notes))
+
+
+LINK_HOSTS = ("doi.org", "arxiv.org", "dl.acm.org")
+_LINK = re.compile(r"https://[^\s<>\"')\]]+")
+
+
+def _link_is_from(link: str, paper: str, notes: str) -> bool:
+    """A link the person typed, whole, or one the paper prints to a place
+    papers live. Not any address a PDF happens to contain."""
+    given = lambda text: {found.rstrip(".,;") for found in _LINK.findall(text)}  # noqa: E731
+    host = re.sub(r"^www\.", "", urlsplit(link).hostname or "")
+    return bool(link) and (link in given(notes) or (link in given(paper) and host in LINK_HOSTS))
 
 
 def read_paper(conn, kit: dict, data: bytes, user: User, notes: str = "") -> Callable[[], None]:
@@ -71,9 +94,9 @@ def read_paper(conn, kit: dict, data: bytes, user: User, notes: str = "") -> Cal
         details = repo.read_details(reply.get("details"))
         # Where a detail may come from is held to here, not left to the prompt:
         # a paper's text could try to talk the model into a talk or a link.
-        if not notes:  # a talk is only ever what the person said
+        if not _day_is_in(details["talk_date"], notes):  # a talk is only ever what the person said
             details.update(talk_date="", talk_time="", talk_tz="", talk_where="", talk_session="")
-        if details["paper_url"] and details["paper_url"] not in paper + notes:
+        if not _link_is_from(details["paper_url"], paper, notes):
             details["paper_url"] = ""
         return repo.read_sheet(reply, paper or notes), details
 

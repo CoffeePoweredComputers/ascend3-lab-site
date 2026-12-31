@@ -607,6 +607,7 @@ def job(conn: sqlite3.Connection, kit_id: int, kind: str, key: str = "") -> Opti
     row = dict(row)
     if row["status"] == "working" and datetime.fromisoformat(row["started_at"]) + JOB_DEADLINE < clock.now():
         row.update(status="failed", detail="It stopped before finishing. Try again.")
+    row["elapsed"] = max(0, int((clock.now() - datetime.fromisoformat(row["started_at"])).total_seconds())) if row["status"] == "working" else 0
     return row
 
 

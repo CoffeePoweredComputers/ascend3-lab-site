@@ -133,7 +133,8 @@ def test_the_page_says_when_the_model_is_still_working(client):
     with db.db() as conn:
         repo.start_job(conn, kit, "accepted", "student1@example.edu", "student1@example.edu")
     page = client.get(f"/kit/{kit}/accepted", headers=S1).text
-    assert "data-poll=" in page and "The model is working on this kit" in page
+    assert "data-poll=" in page and "Writing the posts" in page and 'class="loading"' in page and "Save my edits" not in page
+    assert "working on another part of this kit" in client.get(f"/kit/{kit}/facts", headers=S1).text
     assert client.get(f"/kit/{kit}/jobs.json", headers=S1).json() == {"working": 1}
     assert "already being written" in flash(client.post(f"/kit/{kit}/accepted/write", data=ME, headers=S1))
 

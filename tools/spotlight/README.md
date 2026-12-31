@@ -147,7 +147,9 @@ through Jinja's escaping and never marked safe.
 `spotlight/jobs.py`. A call can wait minutes in ARC's queue, so it never runs
 inside a request: the route records a job as working and returns, a thread
 makes the call with no database connection open, and the result is stored in
-one short transaction. The page polls `jobs.json` and reloads when the run is
+one short transaction. While a page's own run is under way the page is a
+loading page: what is being done, a count of the time so far, and how long
+is usual. The page polls `jobs.json` and reloads when the run is
 done, unless someone is typing in it. Two calls at a time.
 
 The reply is streamed (`spotlight/llm.py`). ARC's default models think before

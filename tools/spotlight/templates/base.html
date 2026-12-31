@@ -62,10 +62,23 @@
     {% if kit and embargoed %}
       <p class="flash flash--warn"><b>Not public before {{ kit.public_from }}.</b> Write and edit now; do not post until then.</p>
     {% endif %}
-    {% if kit and busy %}
-      <p class="flash flash--busy" role="status" data-poll="{{ root }}/kit/{{ kit.id }}/jobs.json">The model is working on this kit. It can take a few minutes when ARC is busy. This page shows the result when it is ready.</p>
+    {% if kit and run and run.status == 'working' %}
+      {# This page's own run is under way: the page is the wait. #}
+      {% set what = {'facts': ('Reading the paper', 'The details and the fact sheet fill in when it is done.', 'About a minute'), 'news': ('Writing the news item', 'It shows here when it is done.', 'Under a minute')}.get(run.kind, ('Writing the posts', 'The X thread, LinkedIn post and Bluesky post show here when they are done.', 'One to six minutes')) %}
+      <section class="loading" role="status" data-poll="{{ root }}/kit/{{ kit.id }}/jobs.json">
+        <p class="eyebrow">{{ kit.title }}</p>
+        <h1>{{ what[0] }}</h1>
+        <div class="loading__bar" aria-hidden="true"><span></span></div>
+        <p class="loading__time"><output data-elapsed="{{ run.elapsed }}">{{ '%d:%02d' | format(run.elapsed // 60, run.elapsed % 60) }}</output> <span>so far</span></p>
+        <p data-poll-note>VT's ARC model is working on it. {{ what[1] }}</p>
+        <p class="hint">{{ what[2] }} is usual, longer when ARC is busy. You can leave this page; the work carries on and the result will be here when you come back.</p>
+      </section>
+    {% else %}
+      {% if kit and busy %}
+        <p class="flash flash--busy" role="status" data-poll="{{ root }}/kit/{{ kit.id }}/jobs.json">The model is working on another part of this kit. This page reloads when it is done.</p>
+      {% endif %}
+      {% block main %}{% endblock %}
     {% endif %}
-    {% block main %}{% endblock %}
   </main>
 
   {% if dev %}
