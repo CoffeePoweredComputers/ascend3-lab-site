@@ -13,6 +13,7 @@ thing to run once that transaction has committed.
 
 from __future__ import annotations
 
+import re
 import threading
 from typing import Callable
 
@@ -45,6 +46,11 @@ def _launch(kit_id: int, kind: str, key: str, run: str, think: Callable[[], obje
     return start
 
 
+def _untagged(text: str) -> str:
+    """Text that cannot close the block it is fenced in, or open another."""
+    return re.sub(r"</?\s*(paper|notes)\s*>", "", text, flags=re.I)
+
+
 def read_paper(conn, kit: dict, data: bytes, user: User, notes: str = "") -> Callable[[], None]:
     """Read a PDF, or a person's own description of the paper, or both, into
     the kit's fact sheet and into the paper details nobody has filled in. The
@@ -59,10 +65,17 @@ def read_paper(conn, kit: dict, data: bytes, user: User, notes: str = "") -> Cal
 
     def think() -> tuple[dict, dict]:
         paper = pdftext.extract(data) if data else ""
-        system, asked = prompts.facts(about, paper, notes, today)
+        system, asked = prompts.facts(about, _untagged(paper), _untagged(notes), today)
         reply = llm.json_of(llm.chat(system, asked, kind="facts", temperature=0.1))
         # A quote is looked for in the paper; with no paper, in the description.
-        return repo.read_sheet(reply, paper or notes), repo.read_details(reply.get("details"))
+        details = repo.read_details(reply.get("details"))
+        # Where a detail may come from is held to here, not left to the prompt:
+        # a paper's text could try to talk the model into a talk or a link.
+        if not notes:  # a talk is only ever what the person said
+            details.update(talk_date="", talk_time="", talk_tz="", talk_where="", talk_session="")
+        if details["paper_url"] and details["paper_url"] not in paper + notes:
+            details["paper_url"] = ""
+        return repo.read_sheet(reply, paper or notes), details
 
     def store(conn, read: tuple[dict, dict]) -> str:
         sheet, details = read
