@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}My kits · Spotlight{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">Spotlight</p>
+      <h1>{{ 'Every kit' if user.pi else 'My kits' }}</h1>
+    </div>
+    <a class="button" href="{{ root }}/new">New kit</a>
+  </header>
+  <p class="task">A kit turns one accepted paper into posts you can paste: an X thread, a LinkedIn post and a Bluesky post for the acceptance and for the day of the talk, a news item for the lab site, and a share image.</p>
+
+  {% if not mine.saved %}
+    <p class="row-note"><b>Set up your style first.</b> Posts are written the way you say you write. Until you do, yours follow the lab's default rules and nothing else. <a href="{{ root }}/style">My style</a></p>
+  {% endif %}
+
+  {% if kits %}
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Paper</th><th>Venue</th><th>Lab authors</th><th>Fact sheet</th><th>Posts</th><th>Changed</th></tr></thead>
+        <tbody>
+          {% for k in kits %}
+            <tr>
+              <td><a class="strong" href="{{ root }}/kit/{{ k.id }}">{{ k.title }}</a></td>
+              <td>{{ k.venue }}{{ ' ' ~ k.year if k.year and (k.year | string) not in k.venue }}</td>
+              <td>{% for p in k.people %}{{ p.name }}{{ ', ' if not loop.last }}{% endfor %}</td>
+              <td>{% if k.confirmed %}<span class="badge badge--ok">Confirmed</span>{% elif k.sheet.finding %}<span class="badge badge--warn">To confirm</span>{% else %}<span class="badge">Empty</span>{% endif %}</td>
+              <td>{% for m, label in MOMENTS.items() %}{% if m in k.written %}<span class="badge badge--ok">{{ label }}</span> {% endif %}{% endfor %}{% if not k.written %}None yet{% endif %}</td>
+              <td class="nowrap">{{ k.updated_at | when }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>No kits yet. <a href="{{ root }}/new">Make one</a> when a paper is accepted.</p>
+  {% endif %}
+{% endblock %}

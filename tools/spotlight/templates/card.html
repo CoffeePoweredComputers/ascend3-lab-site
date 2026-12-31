@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Share image · Spotlight{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">{{ kit.title | truncate(90) }}</p>
+      <h1>Share image</h1>
+    </div>
+  </header>
+  <p class="task">A 1200 by 675 picture to attach to the first post. It works on X, LinkedIn and Bluesky.</p>
+
+  <nav class="pills" aria-label="Which moment">
+    <a href="{{ root }}/kit/{{ kit.id }}/card?moment=accepted&look={{ 'lab' if look == LAB else 'mine' }}" {% if moment == 'accepted' %}aria-current="page"{% endif %}>Accepted</a>
+    {% if kit.talk_date %}<a href="{{ root }}/kit/{{ kit.id }}/card?moment=talk&look={{ 'lab' if look == LAB else 'mine' }}" {% if moment == 'talk' %}aria-current="page"{% endif %}>Day of the talk</a>{% endif %}
+  </nav>
+  <nav class="pills" aria-label="Whose look">
+    <a href="{{ root }}/kit/{{ kit.id }}/card?moment={{ moment }}&look=mine" {% if look != LAB %}aria-current="page"{% endif %}>My look</a>
+    <a href="{{ root }}/kit/{{ kit.id }}/card?moment={{ moment }}&look=lab" {% if look == LAB %}aria-current="page"{% endif %}>Lab account's look</a>
+  </nav>
+
+  {% set venue = kit.venue ~ (' ' ~ kit.year if kit.year and (kit.year | string) not in kit.venue else '') %}
+  {% set card = {'title': kit.title, 'authors': kit.authors, 'venue': venue, 'finding': kit.sheet.finding if kit.confirmed else '', 'label': label, 'theme': style.card_theme, 'accent': style.card_accent, 'layout': style.card_layout} %}
+  {% set card_id = 'card' %}
+  {% include "_card.html" %}
+
+  <p>
+    <button type="button" data-card-save="card" data-name="spotlight-{{ kit.id }}-{{ moment }}.png">Download the image</button>
+    <a class="button quiet" href="{{ root }}{{ '/style/lab' if look == LAB and user.pi else '/style' }}">Change the look</a>
+  </p>
+  {% if style.card_layout == 'finding' and not kit.confirmed %}
+    <p class="hint">This look leads with the finding, and the fact sheet is not confirmed yet, so the title is shown instead.</p>
+  {% endif %}
+  <p class="hint">Write the image's description yourself when you attach it: the title, the authors and the venue, as on the picture.</p>
+{% endblock %}
+{% block scripts %}<script src="{{ root }}/static/card.js"></script>{% endblock %}

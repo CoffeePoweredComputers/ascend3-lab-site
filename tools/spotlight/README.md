@@ -1,0 +1,201 @@
+# Spotlight
+
+A lab tool that turns one accepted paper into things a person can paste: an X
+thread, a LinkedIn post and a Bluesky post for the day it is accepted and for
+the day of the talk, a news item for the lab site, and a share image. Each lab
+member's posts are written in that member's own style.
+
+Lives at `/tools/spotlight/` behind the lab-tools gate. See `tools/README.md`
+for how a tool is built and deployed.
+
+**Nothing is ever posted from here.** There is no account to connect and no
+schedule. Every output is text on a page with a Copy button, and a picture to
+download.
+
+## Who can do what
+
+| | |
+| --- | --- |
+| **Any approved lab member** | makes a kit, and keeps their own style |
+| **The lab members named on a kit** | open it, confirm its fact sheet, edit its details, write and edit **their own** posts and the lab account's, read each other's |
+| **Whoever made a kit** | the same, and can delete it. They need not be on the paper |
+| **The PI** | the one person whose email is `SPOTLIGHT_PI_EMAIL` **and** whom the gate calls a site admin. Opens every kit, and sets the lab account's style |
+| Everyone else | a kit they are not on answers 404, the same as a kit that does not exist |
+
+Being a site admin is not enough to be the PI.
+
+## How a kit goes
+
+1. **Details.** Title, authors, venue, a link if there is one, the lab members
+   on the paper with a role each (first author, co-author, advisor), handles
+   for co-authors outside the lab, and the talk when it is known. A DOI or an
+   arXiv id fills the first few in (`spotlight/metadata.py`: Crossref, then
+   DataCite; three fixed hosts, never a URL someone typed).
+2. **Fact sheet.** The paper's PDF is read once into a short sheet: the main
+   finding, who and what was studied, the method, three to five results each
+   with the sentence of the paper that says so, why it matters, the funder.
+   Every quote the model gives is looked for in the paper word for word and
+   marked *found* or *not found*. A person then edits the sheet and confirms it.
+3. **Posts.** One set per person per moment, written from the confirmed sheet
+   and from nothing else. Each post shows its length the way its platform
+   counts it. Edit, save, copy. A rewrite takes one optional instruction and
+   keeps what it replaced for one Restore.
+4. **Site news item.** A title and description in the shape of
+   `src/data/news.json`, to paste into the News form on the site's admin page.
+5. **Share image.** 1200 by 675, drawn in the browser, downloaded as a PNG.
+
+## The paper is not kept
+
+An accepted paper is usually not public yet. The upload is held in memory by
+one job: its text goes to the model, the model's quotes are checked against
+it, and both are dropped when the job ends. Nothing of it is written under
+`/data`, no table has a column for it, and prompts and replies are never
+logged. (While it uploads, a PDF over 1 MB passes through the container's own
+temporary folder, which is not `/data` and is gone when the request ends.)
+
+What is kept of a paper is the fact sheet a person confirmed. That is also why
+a quote someone types or changes is marked *typed by hand, not checked*: there
+is no paper left to check it against. `tests/test_facts.py` puts a marker word
+in a paper and fails if it turns up anywhere under the data directory.
+
+The model is VT ARC's, on campus (`https://llm-api.arc.vt.edu/api/v1`,
+`GLM-5.3-thinking-high` by default). Nothing goes to any other service.
+
+## Style
+
+Each member has a panel (`/style`): how they write, their rules, up to three
+of their own past posts to imitate, their handles, and the look of their share
+image. The PI has the same panel for the lab account (`/style/lab`), which
+also shapes the site news item.
+
+**The lab's rules are where everyone starts, not a floor.**
+`defaults/rules.txt` is put in each member's rules the first time they open
+the panel, and they can change or remove any line. Someone who has never
+opened the panel is written for with those rules and nothing else. Changing
+the file changes what new members start from and what "put these back" restores;
+it does not reach into anyone's saved rules.
+
+A style applies to posts written after it is saved. A person's style is used
+for that person's posts only.
+
+Handles are never guessed. A post is given a handle only if its owner wrote it
+in their panel, or, for a co-author outside the lab, if it was typed into the
+kit. LinkedIn posts use names: LinkedIn does not turn pasted text into tags.
+
+## Lengths
+
+`spotlight/counts.py`, and the same sums in `static/count.js` for the count
+that moves as someone types. Keep the two in step.
+
+| | Limit | Counted as |
+| --- | --- | --- |
+| X | 280 a post | a link is 23 whatever its length; emoji and most non-Latin characters are 2 |
+| Bluesky | 300 | characters |
+| LinkedIn | 3,000 | characters |
+
+A set that comes back over a limit is asked for once more, with what was too
+long spelled out. If it is still over, it is kept and shown with its count
+marked: a person shortens it. Nothing is refused for length.
+
+## The reminder
+
+On the day of the talk the lab members on the paper get one email, at 07:00 in
+the conference's time zone, or two hours before the talk if that is earlier.
+It has the title and a link to the talk-day posts, and none of the posts. It is
+not sent once that day is over there, and moving the talk arms it again.
+
+The tool sends no mail itself. It writes a file to `/data/outbox` and the
+lab's mailer sends it (`mailer/README.md`); `spotlight` is listed in
+`mailer/sources.json`. Only addresses in `SPOTLIGHT_MAIL_DOMAIN` are written
+to a message, because the mailer refuses a whole message over one address
+outside it.
+
+## Pages
+
+| | |
+| --- | --- |
+| `/` | My kits (the PI: every kit) |
+| `/new` | A new kit. `?lookup=` fills the details from a DOI or arXiv id |
+| `/style`, `/style/lab` | A member's style; the lab account's (PI only) |
+| `/kit/<id>` | Overview: what to do next, who is on it and their handles, delete |
+| `/kit/<id>/edit` | Paper details, people, the talk |
+| `/kit/<id>/facts` | The fact sheet: read a PDF, edit, confirm |
+| `/kit/<id>/accepted`, `/kit/<id>/talk` | One person's posts for that moment. `?as=<email>` or `?as=lab` picks whose |
+| `/kit/<id>/news` | The site news item |
+| `/kit/<id>/card` | The share image. `?moment=talk`, `?look=lab` |
+| `/kit/<id>/jobs.json` | How many model runs the kit is waiting on, for the page that polls |
+
+No inline script or style anywhere; the CSP is `default-src 'self'`, plus
+`blob:` images for the share image download. Forms are refused unless the
+browser says they came from the tool's own pages. Everything typed is shown
+through Jinja's escaping and never marked safe.
+
+## Model runs
+
+`spotlight/jobs.py`. A call can wait minutes in ARC's queue, so it never runs
+inside a request: the route records a job as working and returns, a thread
+makes the call with no database connection open, and the result is stored in
+one short transaction. The page polls `jobs.json` and reloads when the run is
+done, unless someone is typing in it. Two calls at a time.
+
+The reply is streamed (`spotlight/llm.py`). ARC's default models think before
+they answer, the thinking counts against the reply's length, and ARC cuts a
+reply that is not streamed at 8,000 tokens: a fact sheet ran out of room
+before a word of it was written. A streamed reply has no such limit.
+
+One call gets `SPOTLIGHT_LLM_TIMEOUT` seconds in all, a retry included. A job
+still "working" after 35 minutes is taken to have died with the process and
+can be run again; if the first run answers after all, its result is dropped
+rather than laid over the second run's or over someone's edits.
+
+What the model is told is in `spotlight/prompts.py`. The paper, and everything
+a person typed (style, samples, instruction), is fenced in tags and named as
+material to work from.
+
+## Design
+
+The lab site's tokens (Summit Alpine, `src/styles/global.css`) and its rules
+(`CLAUDE.md` at the repo root): no gray text, 16px body and 14px secondary, no
+emoji, amber text in the strong amber. Notices are plain outlined rows with
+the first words in bold; nothing is a tinted box with a coloured left edge.
+The share image is drawn from the same colours, so a member's choice of theme,
+accent and layout still reads as the lab's.
+
+## Settings
+
+In `~/.config/ascend-tools/tools/spotlight.env` on the server (ask an admin;
+never commit one):
+
+| | |
+| --- | --- |
+| `SPOTLIGHT_LLM_BASE_URL` | `https://llm-api.arc.vt.edu/api/v1`. Unset, the tool runs without a model: fact sheets and posts are typed by hand |
+| `SPOTLIGHT_LLM_API_KEY` | an ARC API key |
+| `SPOTLIGHT_LLM_MODEL` | default `GLM-5.3-thinking-high`. Plain `GLM-5.3` thinks at full effort and did not finish a fact sheet in 15 minutes; one run of this model takes one to six minutes |
+| `SPOTLIGHT_LLM_TIMEOUT` | seconds for one call, default 900 |
+| `SPOTLIGHT_PI_EMAIL` | the PI's sign-in address. Unset, nobody is the PI |
+| `SPOTLIGHT_MAIL_DOMAIN` | default `vt.edu` |
+| `SPOTLIGHT_LAB_NAME`, `SPOTLIGHT_LAB_PLACE` | default `ASCEND Lab`, `Virginia Tech`: on the share image and in the lab account's voice |
+
+## Data
+
+`/data/spotlight.db` (SQLite): `style`, `kit`, `kit_author`, `draft`, `job`.
+A copy goes to `/data/backups` once a day, the newest 14 kept, on the same
+disk. Migrations are additive and run under a write lock, because the runner
+starts each new build beside the old one on the same `/data`.
+
+## Working on it
+
+```bash
+cd tools/spotlight
+python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+
+# In a browser, as a made-up PI, with a stand-in model that never leaves the process:
+SPOTLIGHT_DEV_USER=pi@example.edu SPOTLIGHT_DEV_ADMIN=1 SPOTLIGHT_PI_EMAIL=pi@example.edu \
+  SPOTLIGHT_DATA_DIR=/tmp/spotlight-data SPOTLIGHT_LLM_BASE_URL=mock PORT=8080 \
+  .venv/bin/python -m spotlight
+```
+
+The footer of every page then has links to become other made-up members.
+`SPOTLIGHT_DEV_USER` is never set by the deploy runner, so in production
+identity comes from nothing but the gate's headers.

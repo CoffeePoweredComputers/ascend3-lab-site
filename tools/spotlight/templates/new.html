@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}New kit · Spotlight{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">Spotlight</p>
+      <h1>New kit</h1>
+    </div>
+  </header>
+  <p class="task">One kit per paper. Give the details and the PDF; the tool reads the paper into a short fact sheet for you to check, and posts are written from that sheet.</p>
+
+  <form method="get" action="{{ root }}/new" class="section">
+    <div class="row">
+      <label>Already has a DOI or an arXiv id? <small>paste it, or a link that contains it</small>
+        <input name="lookup" maxlength="300" value="{{ lookup }}">
+      </label>
+      <button class="quiet">Look up</button>
+    </div>
+  </form>
+
+  <form method="post" action="{{ root }}/new" enctype="multipart/form-data" class="section">
+    {% include "_kitform.html" %}
+    <fieldset>
+      <legend>The PDF</legend>
+      {% if model == 'off' %}
+        <p class="hint">No model is set up for this tool yet, so a PDF cannot be read. Save the kit and fill the fact sheet in by hand.</p>
+      {% else %}
+        <label>The paper <small>PDF, up to 20 MB. Optional: you can add it on the next page</small>
+          <input type="file" name="pdf" accept="application/pdf,.pdf">
+        </label>
+        <p class="hint">The PDF is read once, by VT's on-premises ARC model, and is not kept. What is saved is the fact sheet you confirm.</p>
+      {% endif %}
+    </fieldset>
+    <button>Save the kit</button>
+  </form>
+{% endblock %}

@@ -1,0 +1,6 @@
+{# The share image: a canvas that static/card.js draws from these attributes. #}
+<canvas class="card-canvas" id="{{ card_id }}" width="1200" height="675" role="img" aria-label="Share image: {{ card.title }}"
+  data-card
+  data-title="{{ card.title }}" data-authors="{{ card.authors }}" data-venue="{{ card.venue }}" data-finding="{{ card.finding }}"
+  data-label="{{ card.label }}" data-lab="{{ lab_name() }} · {{ lab_place() }}"
+  data-theme="{{ card.theme }}" data-accent="{{ card.accent }}" data-layout="{{ card.layout }}"></canvas>

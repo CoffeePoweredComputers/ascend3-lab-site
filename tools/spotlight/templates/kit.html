@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ kit.title | truncate(60) }} · Spotlight{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">{{ kit.venue or 'Kit' }}{{ ' · ' ~ kit.year if kit.year and (kit.year | string) not in kit.venue }}</p>
+      <h1>{{ kit.title }}</h1>
+    </div>
+    <a class="button quiet" href="{{ root }}/kit/{{ kit.id }}/edit">Edit details</a>
+  </header>
+  {% if kit.authors %}<p class="task">{{ kit.authors }}</p>{% endif %}
+
+  <h2>What to do</h2>
+  <ol class="steps">
+    <li>
+      <a class="strong" href="{{ root }}/kit/{{ kit.id }}/facts">Fact sheet</a>
+      {% if kit.confirmed %}<span class="badge badge--ok">Confirmed</span>{% elif kit.sheet.finding %}<span class="badge badge--warn">To confirm</span>{% else %}<span class="badge">Empty</span>{% endif %}
+      <span class="steps__say">The paper in a few checked sentences. Every post is written from it.</span>
+    </li>
+    {% for m, label in MOMENTS.items() %}
+      <li>
+        <a class="strong" href="{{ root }}/kit/{{ kit.id }}/{{ m }}">{{ label }}</a>
+        {% for v in voices %}{% if (v.key, m) in written %}<span class="badge badge--ok">{{ v.name }}</span> {% endif %}{% endfor %}
+        <span class="steps__say">
+          {% if m == 'talk' and not kit.talk_date %}Needs the talk's date. <a href="{{ root }}/kit/{{ kit.id }}/edit">Add it</a>.
+          {% elif m == 'talk' %}{{ kit.talk_date }}{{ ', ' ~ kit.talk_time ~ ' ' ~ kit.talk_tz if kit.talk_time }}{{ ', ' ~ kit.talk_where if kit.talk_where }}. The lab members below get an email that morning.
+          {% else %}X thread, LinkedIn post and Bluesky post, one set per person.{% endif %}
+        </span>
+      </li>
+    {% endfor %}
+    <li>
+      <a class="strong" href="{{ root }}/kit/{{ kit.id }}/news">Site news item</a>
+      {% if kit.news_title %}<span class="badge badge--ok">Written</span>{% endif %}
+      <span class="steps__say">A title and description to paste into the lab site's News form.</span>
+    </li>
+    <li>
+      <a class="strong" href="{{ root }}/kit/{{ kit.id }}/card">Share image</a>
+      <span class="steps__say">A picture to attach to a post, in the look you chose.</span>
+    </li>
+  </ol>
+
+  <h2>People</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Name</th><th>On this paper</th><th>X</th><th>Bluesky</th><th>LinkedIn</th></tr></thead>
+      <tbody>
+        {% for p in people %}
+          <tr>
+            <td>{{ p.name }}<br><span class="id">{{ p.email }}</span></td>
+            <td>{{ p.role_name }}</td>
+            <td>{{ '@' ~ p.x_handle if p.x_handle else 'Not given' }}</td>
+            <td>{{ '@' ~ p.bluesky if p.bluesky else 'Not given' }}</td>
+            <td>{% if p.linkedin %}<a href="{{ p.linkedin }}" rel="noopener noreferrer" target="_blank">Profile</a>{% else %}Not given{% endif %}</td>
+          </tr>
+        {% endfor %}
+        {% for c in kit.credit_list %}
+          <tr>
+            <td>{{ c.name }}</td>
+            <td>Outside the lab</td>
+            <td>{{ '@' ~ c.x if c.x else 'Not given' }}</td>
+            <td>{{ '@' ~ c.bluesky if c.bluesky else 'Not given' }}</td>
+            <td>Tag by hand</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Lab members set their own handles in <a href="{{ root }}/style">My style</a>. A post uses a handle only when one is listed here. On LinkedIn, type @ before a name to tag the person.</p>
+
+  {% if may_delete %}
+    <details class="fold">
+      <summary>Delete this kit</summary>
+      <form method="post" action="{{ root }}/kit/{{ kit.id }}/delete">
+        <label class="check"><input type="checkbox" name="sure" value="yes"> Delete the kit, its fact sheet and every post in it. This cannot be undone.</label>
+        <button class="quiet danger">Delete</button>
+      </form>
+    </details>
+  {% endif %}
+{% endblock %}

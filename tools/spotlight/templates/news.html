@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Site news item · Spotlight{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">{{ kit.title | truncate(90) }}</p>
+      <h1>Site news item</h1>
+    </div>
+  </header>
+  <p class="task">For the news feed on the lab site. A site admin pastes each field into the News form on the site's <a href="/admin">admin page</a>; nothing is sent there from here.</p>
+
+  {% include "_run.html" %}
+  {% if stale %}
+    <p class="flash flash--warn"><b>The fact sheet has changed since this was written.</b> Rewrite it, or check it against the sheet yourself.</p>
+  {% endif %}
+
+  {% if not kit.confirmed %}
+    <p class="row-note"><b>Confirm the fact sheet first.</b> The news item is written from it. <a href="{{ root }}/kit/{{ kit.id }}/facts">Fact sheet</a></p>
+  {% else %}
+    <form method="post" action="{{ root }}/kit/{{ kit.id }}/news/write" class="section">
+      {% if model == 'off' %}
+        <button class="quiet" disabled>No model is set up</button>
+      {% else %}
+        <button {% if run and run.status == 'working' %}disabled{% endif %}>{{ 'Rewrite' if kit.news_title else 'Write the news item' }}</button>
+      {% endif %}
+      <span class="hint">Written as the lab, in the style the PI set for the lab account.</span>
+    </form>
+  {% endif %}
+
+  <form method="post" action="{{ root }}/kit/{{ kit.id }}/news" class="section">
+    <div class="post">
+      <div class="post__head"><span class="post__name">Date</span><button type="button" class="quiet" data-copy="news-date">Copy</button></div>
+      <input id="news-date" value="{{ today }}" readonly aria-label="Date">
+    </div>
+    <div class="post">
+      <div class="post__head"><span class="post__name">Type</span><button type="button" class="quiet" data-copy="news-type">Copy</button></div>
+      <input id="news-type" value="publication" readonly aria-label="Type">
+    </div>
+    <div class="post">
+      <div class="post__head"><span class="post__name">Title</span><button type="button" class="quiet" data-copy="news-title">Copy</button></div>
+      <input id="news-title" name="news_title" maxlength="200" value="{{ kit.news_title }}" aria-label="Title">
+    </div>
+    <div class="post">
+      <div class="post__head"><span class="post__name">Description</span><button type="button" class="quiet" data-copy="news-description">Copy</button></div>
+      <textarea id="news-description" name="news_description" rows="6" maxlength="2000" aria-label="Description">{{ kit.news_description }}</textarea>
+    </div>
+    {% if kit.paper_url %}
+      <div class="post">
+        <div class="post__head"><span class="post__name">Link</span><button type="button" class="quiet" data-copy="news-link">Copy</button></div>
+        <input id="news-link" value="{{ kit.paper_url }}" readonly aria-label="Link">
+      </div>
+    {% endif %}
+    <button>Save my edits</button>
+  </form>
+{% endblock %}
