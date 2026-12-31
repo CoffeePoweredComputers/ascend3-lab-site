@@ -193,7 +193,9 @@
         const pdfjs = await import('pdfjs-dist');
         pdfWorker ??= new PdfWorker();
         pdfjs.GlobalWorkerOptions.workerPort = pdfWorker;
-        task = pdfjs.getDocument({ data: bytes });
+        // Scanned sources store pages as JBIG2 or JPEG 2000 images, which pdf.js decodes with
+        // the wasm files copied from pdfjs-dist/wasm into public/pdfjs-wasm/.
+        task = pdfjs.getDocument({ data: bytes, wasmUrl: '/pdfjs-wasm/' });
         pdf = await task.promise;
       } catch (err) {
         // The viewer could not start: behave as the plain link would have.
