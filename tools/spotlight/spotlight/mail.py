@@ -48,4 +48,6 @@ def talk_today(kit, to: list[str], when: str) -> None:
         f"{link}\n\n"
         "You get this because you are listed as an author on this paper's kit in Spotlight, the lab's tool.\n"
         "Nothing is posted for you. Copy the text into X, LinkedIn or Bluesky yourself.\n",
+        # A reply goes to whoever made the kit, if the lab mailer will take their address.
+        reply_to=kit["created_by"] if kit["created_by"].endswith("@" + config.mail_domain()) else None,
     )

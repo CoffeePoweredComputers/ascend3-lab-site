@@ -595,7 +595,7 @@ def working(conn: sqlite3.Connection, kit_id: int) -> list[dict]:
 
 REMIND_AT = time(7, 0)
 REMIND_BEFORE = timedelta(hours=2)
-REMIND_MOST = 3  # reminders one person gets in a day, across every kit
+REMIND_MOST = 3  # reminders one mailbox gets in a day from one person's kits
 
 
 def talk_when(kit: dict) -> str:
@@ -647,18 +647,34 @@ def recipients(conn: sqlite3.Connection, kit: dict) -> list[str]:
     One address outside its domain and it refuses the whole message."""
     suffix = "@" + config.mail_domain()
     since = (clock.now() - timedelta(days=1)).isoformat()
-    out = []
+    out, seen = [], set()
     for email in sorted(a["email"] for a in authors(conn, kit["id"]) if a["email"].endswith(suffix))[:20]:
         # Moving a talk arms its reminder again, and a kit can be deleted and
-        # made again. Neither may be a way to mail someone over and over.
-        if conn.execute("SELECT COUNT(*) FROM reminder_log WHERE email = ? AND sent_at > ?", (email, since)).fetchone()[0] < REMIND_MOST:
+        # made again. Neither may be a way to mail someone over and over. The
+        # count is per kit creator, so one person's kits cannot use up the
+        # reminders another person's kits would send.
+        box = mailbox(email)
+        sent = conn.execute(
+            "SELECT COUNT(*) FROM reminder_log WHERE email = ? AND by = ? AND sent_at > ?", (box, kit["created_by"], since),
+        ).fetchone()[0]
+        if box not in seen and sent < REMIND_MOST:
+            seen.add(box)
             out.append(email)
     return out
 
 
-def log_reminded(conn: sqlite3.Connection, to: list[str]) -> None:
+def mailbox(email: str) -> str:
+    """The mailbox an address delivers to: name+anything@ is name@."""
+    name, _, domain = email.partition("@")
+    return f"{name.split('+')[0]}@{domain}"
+
+
+def log_reminded(conn: sqlite3.Connection, kit: dict, to: list[str]) -> None:
     conn.execute("DELETE FROM reminder_log WHERE sent_at < ?", ((clock.now() - timedelta(days=7)).isoformat(),))
-    conn.executemany("INSERT INTO reminder_log (email, sent_at) VALUES (?, ?)", [(email, clock.now().isoformat()) for email in to])
+    conn.executemany(
+        "INSERT INTO reminder_log (email, by, sent_at) VALUES (?, ?, ?)",
+        [(mailbox(email), kit["created_by"], clock.now().isoformat()) for email in to],
+    )
 
 
 def mark_reminded(conn: sqlite3.Connection, kit_id: int) -> None:

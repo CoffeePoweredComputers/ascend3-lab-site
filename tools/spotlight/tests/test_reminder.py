@@ -3,7 +3,7 @@
 import json
 from datetime import datetime, timezone
 
-from conftest import S1, kit_form, make_kit, stored
+from conftest import S1, S2, kit_form, make_kit, stored
 
 from spotlight import db, repo, scheduler
 
@@ -100,4 +100,8 @@ def test_nobody_is_mailed_over_and_over_by_moving_talks_or_remaking_kits(client,
         scheduler.run()
         assert client.post(f"/kit/{kit}/delete", data={"sure": "yes"}, headers=S1).headers["location"].startswith("/?ok=")
     assert len(outbox(data_dir)) == repo.REMIND_MOST
-    assert "you are listed as an author" in outbox(data_dir)[0]["text"]
+    assert "you are listed as an author" in outbox(data_dir)[0]["text"] and outbox(data_dir)[0]["reply_to"] == "student1@example.edu"
+    talk(client, author_email=["student1+a@example.edu"])  # the same mailbox under another spelling
+    assert scheduler.run() == 0
+    make_kit(client, S2, talk_date="2027-02-10", talk_time="09:30", talk_tz="Australia/Brisbane", author_email=["student1@example.edu"])
+    assert scheduler.run() == 1  # someone else's kit is not held back by it

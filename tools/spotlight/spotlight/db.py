@@ -117,10 +117,12 @@ MIGRATIONS = [
         PRIMARY KEY (kit_id, kind, owner)
     );
 
-    -- Every reminder sent, by who received it. Not tied to a kit, so deleting
-    -- a kit does not erase it: it is what holds a person to a few a day.
+    -- Every reminder sent: whose kit it was, and the mailbox it went to (any
+    -- +tag left off). Not tied to a kit, so deleting a kit does not erase it:
+    -- it is what holds one person to a few reminders a day to another.
     CREATE TABLE reminder_log (
         email   TEXT NOT NULL,
+        by      TEXT NOT NULL,
         sent_at TEXT NOT NULL
     );
     CREATE INDEX reminder_log_email ON reminder_log (email, sent_at);
