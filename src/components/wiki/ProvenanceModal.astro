@@ -52,7 +52,9 @@
 </dialog>
 
 <script>
-  import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+  // Bundled as a worker so the file is emitted as .js: the server sends .mjs as
+  // application/octet-stream, which browsers refuse to run as a module.
+  import PdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker';
 
   type Rect = [number, number, number, number, number];
   type AuthUser = { getIdToken(): Promise<string> };
@@ -153,6 +155,7 @@
       pagesEl.replaceChildren();
     }
 
+    let pdfWorker: Worker | undefined;
     async function open(a: HTMLAnchorElement) {
       reset();
       const token = openToken;
@@ -185,10 +188,22 @@
         if (!window.open(a.href, '_blank', 'noopener')) location.href = a.href;
         return;
       }
-      const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-      const task = pdfjs.getDocument({ data: bytes });
-      const pdf = await task.promise;
+      let task, pdf;
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        pdfWorker ??= new PdfWorker();
+        pdfjs.GlobalWorkerOptions.workerPort = pdfWorker;
+        task = pdfjs.getDocument({ data: bytes });
+        pdf = await task.promise;
+      } catch (err) {
+        // The viewer could not start: behave as the plain link would have.
+        console.warn('[provenance] the PDF viewer could not start', err);
+        if (token === openToken) {
+          dlg!.close();
+          if (!window.open(a.href, '_blank', 'noopener')) location.href = a.href;
+        }
+        return;
+      }
       if (token !== openToken) {
         void task.destroy();
         return;
