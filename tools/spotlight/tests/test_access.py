@@ -2,7 +2,7 @@
 
 from conftest import OTHER_ADMIN, OUTSIDER, PI, S1, S2, drafts_of, flash, kit_form, make_kit, ready_kit
 
-KIT_PAGES = ("", "/edit", "/facts", "/accepted", "/talk", "/news", "/card", "/jobs.json")
+KIT_PAGES = ("", "/edit", "/facts", "/accepted", "/talk", "/card", "/jobs.json")
 
 
 def test_the_lab_members_on_a_kit_and_the_pi_can_open_every_page_of_it(client):
@@ -18,7 +18,7 @@ def test_nobody_else_can_tell_the_kit_exists(client):
         for path in KIT_PAGES:
             assert client.get(f"/kit/{kit}{path}", headers=who).status_code == 404, path
             assert client.get(f"/kit/999{path}", headers=who).status_code == 404  # the same answer as a kit that is not there
-        for path in ("/edit", "/facts", "/accepted", "/accepted/write", "/accepted/restore", "/news", "/news/write", "/delete", "/facts/read"):
+        for path in ("/edit", "/facts", "/accepted", "/accepted/write", "/accepted/restore", "/delete", "/facts/read"):
             assert client.post(f"/kit/{kit}{path}", data=kit_form(), headers=who).status_code == 404, path
 
 

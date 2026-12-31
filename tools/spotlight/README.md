@@ -2,7 +2,7 @@
 
 A lab tool that turns one accepted paper into things a person can paste: an X
 thread, a LinkedIn post and a Bluesky post for the day it is accepted and for
-the day of the talk, a news item for the lab site, and a share image. Each lab
+the day of the talk, and a share image. Each lab
 member's posts are written in that member's own style.
 
 Lives at `/tools/spotlight/` behind the lab-tools gate. See `tools/README.md`
@@ -31,7 +31,7 @@ Being a site admin is not enough to be the PI.
    both. One model call fills in the paper details and the fact sheet. The
    description is treated like the paper: read once, not kept. Whoever made
    the kit starts as its first author and adds the lab's other authors under
-   Paper details. Details a person typed are never replaced by a later read.
+   "people and details". Details a person typed are never replaced by a later read.
    "Fill in the details by hand" gives the full form instead, which is also
    what shows when no model is set up.
 1. **Details, by hand.** Title, authors, venue, a link if there is one, the lab members
@@ -43,14 +43,25 @@ Being a site admin is not enough to be the PI.
    finding, who and what was studied, the method, three to five results each
    with the sentence of the paper that says so, why it matters, the funder.
    Every quote the model gives is looked for in the paper word for word and
-   marked *found* or *not found*. A person then edits the sheet and confirms it.
-3. **Posts.** One set per person per moment, written from the confirmed sheet
+   marked *found* or *not found*.
+3. **Overview: check once, confirm once.** The kit's first page holds what was
+   read: the paper, the talk and the fact sheet, in one form. A person fixes
+   what is wrong and confirms. Confirming is the go-ahead for the rest: every
+   set of posts that does not exist yet is written, each lab author's and the
+   lab account's, for the acceptance and (with a talk date) the day of the
+   talk. Posts that exist are never replaced by a confirm. The sidebar shows
+   the kit as a tree of files, each with a spinner while it is being written.
+4. **Posts.** One set per person per moment, written from the confirmed sheet
    and from nothing else. Each post shows its length the way its platform
    counts it. Edit, save, copy. A rewrite takes one optional instruction and
    keeps what it replaced for one Restore.
-4. **Site news item.** A title and description in the shape of
-   `src/data/news.json`, to paste into the News form on the site's admin page.
-5. **Share image.** 1200 by 675, drawn in the browser, downloaded as a PNG.
+5. **Share image.** An editor (`static/card.js`): size (X and Bluesky,
+   LinkedIn, square), three layouts including one big number, colours from the
+   lab palette, alignment, headline size, contour lines or a picture of the
+   person's own behind the words, and every line of text. It starts from the
+   kit and the person's style. A design is saved per person, per moment
+   (`card` table); the picture behind it is never uploaded. Drawn in the
+   browser, downloaded as a PNG.
 
 ## The paper is not kept
 
@@ -74,8 +85,7 @@ The model is VT ARC's, on campus (`https://llm-api.arc.vt.edu/api/v1`,
 
 Each member has a panel (`/style`): how they write, their rules, up to three
 of their own past posts to imitate, their handles, and the look of their share
-image. The PI has the same panel for the lab account (`/style/lab`), which
-also shapes the site news item.
+image. The PI has the same panel for the lab account (`/style/lab`).
 
 **The lab's rules are where everyone starts, not a floor.**
 `defaults/rules.txt` is put in each member's rules the first time they open
@@ -129,12 +139,10 @@ outside it.
 | `/` | My kits (the PI: every kit) |
 | `/new` | A new kit from a PDF or a description. `?by=hand` is the full form; `?lookup=` fills it from a DOI or arXiv id |
 | `/style`, `/style/lab` | A member's style; the lab account's (PI only) |
-| `/kit/<id>` | Overview: what to do next, who is on it and their handles, delete |
-| `/kit/<id>/edit` | Paper details, people, the talk |
-| `/kit/<id>/facts` | The fact sheet: read a PDF, edit, confirm |
+| `/kit/<id>` | Overview: the paper, the talk and the fact sheet to check and confirm; who is on it; delete. `/kit/<id>/facts` is the same page |
+| `/kit/<id>/edit` | People, outside co-authors' handles, the "not public before" date, and the rest of the details |
 | `/kit/<id>/accepted`, `/kit/<id>/talk` | One person's posts for that moment. `?as=<email>` or `?as=lab` picks whose |
-| `/kit/<id>/news` | The site news item |
-| `/kit/<id>/card` | The share image. `?moment=talk`, `?look=lab` |
+| `/kit/<id>/card` | The share image editor. `?moment=talk`, `?look=lab` |
 | `/kit/<id>/jobs.json` | How many model runs the kit is waiting on, for the page that polls |
 
 No inline script or style anywhere; the CSP is `default-src 'self'`, plus

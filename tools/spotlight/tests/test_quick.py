@@ -13,7 +13,7 @@ def test_a_pdf_alone_makes_a_kit_with_its_details_and_fact_sheet_filled_in(clien
     assert made["title"].startswith("Tracing by Hand") and made["venue"] == "Mock Venue 2027" and made["year"] == 2027
     assert made["paper_url"] == "" and made["talk_date"] == ""  # a link that is not one is dropped; no talk was given
     assert made["sheet"]["finding"] and not made["confirmed"]
-    assert "paper details were filled in too" in client.get(f"/kit/{kit}/facts", headers=S1).text
+    assert "The paper and the talk were filled in too" in client.get(f"/kit/{kit}/facts", headers=S1).text
     assert client.get(f"/kit/{kit}", headers=S2).status_code == 404
     assert not [p for p in data_dir.rglob("*") if p.is_file() and SENTINEL.encode() in p.read_bytes()]
 
@@ -73,11 +73,15 @@ def test_confirming_the_sheet_writes_the_confirmers_posts_and_progress_is_report
     kit = kit_id_of(client.post("/new/quick", files={"pdf": ("p.pdf", make_pdf(), "application/pdf")}, data={"notes": NOTES}, headers=S1))
     sent = client.post(f"/kit/{kit}/facts", data=sheet_form(stored(kit)), headers=S1)
     assert sent.headers["location"] == f"/kit/{kit}/accepted"
+    # everything is written: the confirmer's and the lab account's, for both moments
     assert drafts_of(kit, "student1@example.edu")["linkedin"]["body"] and drafts_of(kit, "student1@example.edu", "talk")["x"]["posts"]
+    assert drafts_of(kit, "lab")["bluesky"]["body"] and drafts_of(kit, "lab", "talk")["bluesky"]["body"]
     client.post(f"/kit/{kit}/accepted", data={"as": "student1@example.edu", "linkedin": "Mine."}, headers=S1)
-    client.post(f"/kit/{kit}/facts", data=sheet_form(stored(kit)), headers=S1)  # confirming again leaves what is there
+    again = client.post(f"/kit/{kit}/facts", data={**sheet_form(stored(kit)), "title": "A Title I Typed", "venue": "My Venue 2027"}, headers=S1)
+    assert again.headers["location"].startswith(f"/kit/{kit}?ok=")  # confirming again writes nothing and leaves what is there
     assert drafts_of(kit, "student1@example.edu")["linkedin"]["body"] == "Mine."
-    assert client.post(f"/kit/{kit}/facts", data=sheet_form(stored(kit)), headers=PI).headers["location"].endswith("as=lab")
-    assert drafts_of(kit, "lab")["bluesky"]["body"]
+    assert stored(kit)["title"] == "A Title I Typed" and stored(kit)["venue"] == "My Venue 2027" and stored(kit)["talk_date"] == ""
+    tree = client.get(f"/kit/{kit}", headers=PI).text
+    assert 'class="tree"' in tree and "lab-account" in tree and "day-of-talk/" in tree and "needs a talk date" in tree
     assert client.get(f"/kit/{kit}/jobs.json", headers=S1).json() == {"working": 0, "runs": []}
     assert jobs.PROGRESS == {}

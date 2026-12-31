@@ -69,9 +69,6 @@ MIGRATIONS = [
         facts_version      INTEGER NOT NULL DEFAULT 0,
         facts_confirmed_at TEXT,
         facts_confirmed_by TEXT,
-        news_title         TEXT NOT NULL DEFAULT '',
-        news_description   TEXT NOT NULL DEFAULT '',
-        news_version       INTEGER NOT NULL DEFAULT 0,
         reminded_at        TEXT,
         created_by         TEXT NOT NULL,
         created_at         TEXT NOT NULL,
@@ -103,7 +100,19 @@ MIGRATIONS = [
         edited_by     TEXT,
         PRIMARY KEY (kit_id, owner, moment, platform)
     );
-    -- A model run. kind: facts, news, accepted or talk; owner is '' for the
+    -- One person's share image for one moment, as they left the editor: a
+    -- JSON object of texts and choices. A picture they put behind it is never
+    -- sent here; it stays in their browser.
+    CREATE TABLE card (
+        kit_id     INTEGER NOT NULL REFERENCES kit(id),
+        owner      TEXT NOT NULL,
+        moment     TEXT NOT NULL,
+        design     TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (kit_id, owner, moment)
+    );
+
+    -- A model run. kind: facts, accepted or talk; owner is '' for the
     -- first two. status: working, ready or failed.
     CREATE TABLE job (
         kit_id      INTEGER NOT NULL REFERENCES kit(id),

@@ -265,6 +265,33 @@ def create_kit(conn: sqlite3.Connection, user: User, form) -> int:
     return cursor.lastrowid
 
 
+def save_paper(conn: sqlite3.Connection, kit: dict, form) -> None:
+    """The paper and the talk, as the overview carries them. People, outside
+    co-authors' handles and the "not public before" date are on their own page."""
+    title = line(form.get("title"), 300)
+    if not title:
+        raise Refused("A kit needs the paper's title.")
+    year = line(form.get("year"), 4)
+    if year and not (year.isdigit() and 1900 <= int(year) <= 2100):
+        raise Refused("The year is four digits.")
+    talk_time = line(form.get("talk_time"), 5)
+    if talk_time and not _TIME.match(talk_time):
+        raise Refused("The talk's time is on a 24-hour clock, such as 14:30.")
+    talk_date = _date(form.get("talk_date"), "talk's date")
+    if talk_time and not talk_date:
+        raise Refused("A talk with a time needs a date.")
+    new = {
+        "title": title, "authors": line(form.get("authors"), 600), "venue": line(form.get("venue"), 200), "year": int(year) if year else None,
+        "paper_url": web_url(form.get("paper_url"), "paper link"), "talk_date": talk_date, "talk_time": talk_time,
+        "talk_tz": _zone(form.get("talk_tz")) if talk_date else "", "talk_where": line(form.get("talk_where"), 120),
+    }
+    moved = (new["talk_date"], new["talk_time"], new["talk_tz"]) != (kit["talk_date"], kit["talk_time"], kit["talk_tz"])
+    conn.execute(
+        f"UPDATE kit SET {', '.join(f'{k} = ?' for k in new)}, updated_at = ?{', reminded_at = NULL' if moved else ''} WHERE id = ?",
+        (*new.values(), clock.stamp(), kit["id"]),
+    )
+
+
 UNTITLED = "Untitled paper"  # a kit made from a PDF or a description, until the model has read its title
 NOTES = 6000
 MIN_NOTES = 40
@@ -392,7 +419,7 @@ def kits_for(conn: sqlite3.Connection, user: User) -> list[dict]:
 def delete_kit(conn: sqlite3.Connection, user: User, kit: dict) -> None:
     if not (user.pi or kit["created_by"] == user.email):
         raise Refused("Only the person who made a kit, or the PI, can delete it.")
-    for table in ("draft", "job", "kit_author"):
+    for table in ("draft", "job", "card", "kit_author"):
         conn.execute(f"DELETE FROM {table} WHERE kit_id = ?", (kit["id"],))
     conn.execute("DELETE FROM kit WHERE id = ?", (kit["id"],))
 
@@ -578,23 +605,6 @@ def restore(conn: sqlite3.Connection, kit_id: int, key: str, moment: str) -> int
     ).rowcount
 
 
-# --------------------------------------------------------------------- news
-
-
-def store_news(conn: sqlite3.Connection, kit_id: int, title: str, description: str, facts_version: int) -> None:
-    conn.execute(
-        "UPDATE kit SET news_title = ?, news_description = ?, news_version = ?, updated_at = ? WHERE id = ?",
-        (line(title, 200), text(description, 2000), facts_version, clock.stamp(), kit_id),
-    )
-
-
-def save_news(conn: sqlite3.Connection, kit: dict, form) -> None:
-    conn.execute(
-        "UPDATE kit SET news_title = ?, news_description = ?, updated_at = ? WHERE id = ?",
-        (line(form.get("news_title"), 200), text(form.get("news_description"), 2000), clock.stamp(), kit["id"]),
-    )
-
-
 # --------------------------------------------------------------------- jobs
 
 
@@ -638,6 +648,60 @@ def finish_job(conn: sqlite3.Connection, kit_id: int, kind: str, key: str, run: 
         "UPDATE job SET status = ?, detail = ?, finished_at = ? WHERE kit_id = ? AND kind = ? AND owner = ? AND started_at = ?",
         (status, detail[:500], clock.stamp(), kit_id, kind, key, run),
     )
+
+
+# ------------------------------------------------------------- share image
+
+CARD_TEXTS = {"kicker": 80, "corner": 80, "headline": 300, "sub": 300, "authors": 300, "footer": 120, "number": 16, "caption": 200}
+CARD_CHOICES = {
+    "size": ("wide", "linkedin", "square"), "theme": ("light", "dark"), "accent": ("blue", "green", "amber"),
+    "layout": ("title", "finding", "number"), "align": ("left", "center"), "band": ("top", "bottom", "none"),
+    "ground": ("plain", "contours", "picture"),
+}
+CARD_RANGES = {"scale": (70, 140, 100), "dim": (0, 90, 55)}
+CARD_FLAGS = ("rule", "show_authors")
+
+
+def card_design(value) -> dict:
+    """A design as it is kept: only the known texts, choices, sizes and
+    switches, each within its bounds. Anything else in what was sent is dropped."""
+    value = value if isinstance(value, dict) else {}
+    out = {}
+    for name, limit in CARD_TEXTS.items():
+        out[name] = line(value.get(name) if isinstance(value.get(name), str) else "", limit)
+    for name, allowed in CARD_CHOICES.items():
+        out[name] = value.get(name) if value.get(name) in allowed else allowed[0]
+    for name, (low, high, usual) in CARD_RANGES.items():
+        given = value.get(name)
+        out[name] = min(high, max(low, int(given))) if isinstance(given, (int, float)) and not isinstance(given, bool) else usual
+    for name in CARD_FLAGS:
+        out[name] = value.get(name) is not False
+    return out
+
+
+def card(conn: sqlite3.Connection, kit_id: int, owner: str, moment: str) -> Optional[dict]:
+    row = conn.execute("SELECT design FROM card WHERE kit_id = ? AND owner = ? AND moment = ?", (kit_id, owner, moment)).fetchone()
+    try:
+        return card_design(json.loads(row["design"])) if row else None
+    except ValueError:
+        return None
+
+
+def save_card(conn: sqlite3.Connection, kit_id: int, owner: str, moment: str, raw: str) -> None:
+    try:
+        design = card_design(json.loads(raw)) if len(raw) <= 8000 else None
+    except ValueError:
+        design = None
+    if design is None:
+        raise Refused("That design could not be saved.")
+    conn.execute(
+        "INSERT OR REPLACE INTO card (kit_id, owner, moment, design, updated_at) VALUES (?, ?, ?, ?, ?)",
+        (kit_id, owner, moment, json.dumps(design), clock.stamp()),
+    )
+
+
+def reset_card(conn: sqlite3.Connection, kit_id: int, owner: str, moment: str) -> None:
+    conn.execute("DELETE FROM card WHERE kit_id = ? AND owner = ? AND moment = ?", (kit_id, owner, moment))
 
 
 def fail_orphans(conn: sqlite3.Connection) -> None:

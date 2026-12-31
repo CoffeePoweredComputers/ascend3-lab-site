@@ -30,15 +30,33 @@
 
       {% if kit %}
         <p class="eyebrow side__label">This kit</p>
-        <p class="side__study">{{ kit.title | truncate(70) }}</p>
-        <ul class="side__list">
-          {{ nav('/kit/' ~ kit.id, 'kit', 'Overview') }}
-          {{ nav('/kit/' ~ kit.id ~ '/facts', 'facts', 'Fact sheet', '✓' if kit.confirmed) }}
-          {{ nav('/kit/' ~ kit.id ~ '/accepted', 'accepted', 'Accepted') }}
-          {{ nav('/kit/' ~ kit.id ~ '/talk', 'talk', 'Day of the talk') }}
-          {{ nav('/kit/' ~ kit.id ~ '/news', 'news', 'Site news item') }}
-          {{ nav('/kit/' ~ kit.id ~ '/card', 'card', 'Share image') }}
-          {{ nav('/kit/' ~ kit.id ~ '/edit', 'edit', 'Paper details') }}
+        {% macro leaf(href, here, label, kind, owner, done) -%}
+          <li><a href="{{ root }}{{ href }}" {% if here %}aria-current="page"{% endif %}>{{ label }}</a>
+            {%- if (kind, owner) in running %}<span class="spin" data-run="{{ kind }}|{{ owner }}" role="img" aria-label="Being written"></span>
+            {%- elif done %}<span class="tree__done" role="img" aria-label="Done">✓</span>{% endif %}</li>
+        {%- endmacro %}
+        {% set shown = who.key if who is defined else '' %}
+        <ul class="tree" data-tree>
+          <li class="tree__root">{{ (kit.title | truncate(34)) }}/
+            <ul>
+              {{ leaf('/kit/' ~ kit.id, at == 'kit', 'overview', 'facts', '', kit.confirmed) }}
+              {% for m, dir in [('accepted', 'accepted'), ('talk', 'day-of-talk')] %}
+                <li><span class="tree__dir">{{ dir }}/</span>
+                  {% if m == 'talk' and not kit.talk_date %}
+                    <ul><li class="tree__none">needs a talk date</li></ul>
+                  {% else %}
+                    <ul>
+                      {% for v in voices %}
+                        {{ leaf('/kit/' ~ kit.id ~ '/' ~ m ~ '?as=' ~ (v.key | urlencode), at == m and shown == v.key, 'lab-account' if v.key == LAB else v.name, m, v.key, (v.key, m) in written) }}
+                      {% endfor %}
+                    </ul>
+                  {% endif %}
+                </li>
+              {% endfor %}
+              {{ leaf('/kit/' ~ kit.id ~ '/card', at == 'card', 'share-image', '', '-', false) }}
+              {{ leaf('/kit/' ~ kit.id ~ '/edit', at == 'edit', 'people-and-details', '', '-', false) }}
+            </ul>
+          </li>
         </ul>
       {% endif %}
 
@@ -64,7 +82,7 @@
     {% endif %}
     {% if kit and run and run.status == 'working' %}
       {# This page's own run is under way: the page is the wait. #}
-      {% set what = {'facts': ('Reading the paper', 'The details and the fact sheet fill in when it is done.', 'About a minute'), 'news': ('Writing the news item', 'It shows here when it is done.', 'Under a minute')}.get(run.kind, ('Writing the posts', 'The X thread, LinkedIn post and Bluesky post show here when they are done.', 'One to six minutes')) %}
+      {% set what = {'facts': ('Reading the paper', 'The details and the fact sheet fill in when it is done.', 'About a minute')}.get(run.kind, ('Writing the posts', 'The X thread, LinkedIn post and Bluesky post show here when they are done.', 'One to six minutes')) %}
       <section class="loading" role="status" data-poll="{{ root }}/kit/{{ kit.id }}/jobs.json" data-kind="{{ run.kind }}" data-owner="{{ run.owner }}">
         <p class="eyebrow">{{ kit.title }}</p>
         <h1>{{ what[0] }}</h1>

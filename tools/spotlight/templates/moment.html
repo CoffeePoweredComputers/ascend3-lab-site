@@ -26,9 +26,9 @@
 
   {% set ready = kit.confirmed and (moment != 'talk' or kit.talk_date) %}
   {% if not kit.confirmed %}
-    <p class="row-note"><b>Confirm the fact sheet first.</b> Posts are written from it. <a href="{{ root }}/kit/{{ kit.id }}/facts">Fact sheet</a></p>
+    <p class="row-note"><b>Confirm the fact sheet first.</b> Posts are written from it. <a href="{{ root }}/kit/{{ kit.id }}">Overview</a></p>
   {% elif moment == 'talk' and not kit.talk_date %}
-    <p class="row-note"><b>Add the talk's date first.</b> <a href="{{ root }}/kit/{{ kit.id }}/edit">Paper details</a></p>
+    <p class="row-note"><b>Add the talk's date first.</b> <a href="{{ root }}/kit/{{ kit.id }}">Overview</a></p>
   {% endif %}
 
   {% if editable and ready %}

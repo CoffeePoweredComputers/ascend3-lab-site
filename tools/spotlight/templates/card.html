@@ -7,29 +7,109 @@
       <h1>Share image</h1>
     </div>
   </header>
-  <p class="task">A 1200 by 675 picture to attach to the first post. It works on X, LinkedIn and Bluesky.</p>
+  <p class="task">A picture to attach to the first post. It starts from the kit and your style; change anything, then download it.</p>
 
   <nav class="pills" aria-label="Which moment">
     <a href="{{ root }}/kit/{{ kit.id }}/card?moment=accepted&look={{ 'lab' if look == LAB else 'mine' }}" {% if moment == 'accepted' %}aria-current="page"{% endif %}>Accepted</a>
     {% if kit.talk_date %}<a href="{{ root }}/kit/{{ kit.id }}/card?moment=talk&look={{ 'lab' if look == LAB else 'mine' }}" {% if moment == 'talk' %}aria-current="page"{% endif %}>Day of the talk</a>{% endif %}
   </nav>
-  <nav class="pills" aria-label="Whose look">
-    <a href="{{ root }}/kit/{{ kit.id }}/card?moment={{ moment }}&look=mine" {% if look != LAB %}aria-current="page"{% endif %}>My look</a>
-    <a href="{{ root }}/kit/{{ kit.id }}/card?moment={{ moment }}&look=lab" {% if look == LAB %}aria-current="page"{% endif %}>Lab account's look</a>
+  <nav class="pills" aria-label="Whose image">
+    <a href="{{ root }}/kit/{{ kit.id }}/card?moment={{ moment }}&look=mine" {% if look != LAB %}aria-current="page"{% endif %}>Mine</a>
+    <a href="{{ root }}/kit/{{ kit.id }}/card?moment={{ moment }}&look=lab" {% if look == LAB %}aria-current="page"{% endif %}>Lab account's</a>
   </nav>
 
-  {% set venue = kit.venue ~ (' ' ~ kit.year if kit.year and (kit.year | string) not in kit.venue else '') %}
-  {% set card = {'title': kit.title, 'authors': kit.authors, 'venue': venue, 'finding': kit.sheet.finding if kit.confirmed else '', 'label': label, 'theme': style.card_theme, 'accent': style.card_accent, 'layout': style.card_layout} %}
-  {% set card_id = 'card' %}
-  {% include "_card.html" %}
+  <div class="editor" data-editor data-fills="{{ fills }}" data-fresh="{{ fresh }}">
+    <div class="editor__view">
+      <canvas class="card-canvas" id="card" width="1200" height="675" role="img" aria-label="Share image preview" data-card data-design="{{ design }}"></canvas>
+      <p class="editor__actions">
+        <button type="button" data-card-save="card" data-name="spotlight-{{ kit.id }}-{{ moment }}.png">Download the image</button>
+        <button type="submit" form="card-form" class="quiet">Save this design</button>
+        {% if saved %}<button type="submit" form="card-form" name="reset" value="1" class="quiet">Back to my style's look</button>{% endif %}
+      </p>
+      <p class="hint">Write the image's description yourself when you attach it: what the picture says, in a sentence.</p>
+    </div>
 
-  <p>
-    <button type="button" data-card-save="card" data-name="spotlight-{{ kit.id }}-{{ moment }}.png">Download the image</button>
-    <a class="button quiet" href="{{ root }}{{ '/style/lab' if look == LAB and user.pi else '/style' }}">Change the look</a>
-  </p>
-  {% if style.card_layout == 'finding' and not kit.confirmed %}
-    <p class="hint">This look leads with the finding, and the fact sheet is not confirmed yet, so the title is shown instead.</p>
-  {% endif %}
-  <p class="hint">Write the image's description yourself when you attach it: the title, the authors and the venue, as on the picture.</p>
+    <form method="post" action="{{ root }}/kit/{{ kit.id }}/card" id="card-form" class="editor__controls">
+      <input type="hidden" name="moment" value="{{ moment }}">
+      <input type="hidden" name="look" value="{{ 'lab' if look == LAB else 'mine' }}">
+      <input type="hidden" name="design" value="{{ design }}" data-design-out>
+
+      <fieldset>
+        <legend>Shape</legend>
+        <div class="row">
+          <label>Size
+            <select data-d="size">
+              <option value="wide">X and Bluesky, 1200 × 675</option>
+              <option value="linkedin">LinkedIn, 1200 × 627</option>
+              <option value="square">Square, 1080 × 1080</option>
+            </select>
+          </label>
+          <label>Layout <small>picking one refills the words below</small>
+            <select data-d="layout">
+              <option value="title">Title first</option>
+              <option value="finding">Finding first</option>
+              <option value="number">One big number</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label>Text
+            <select data-d="align"><option value="left">From the left</option><option value="center">Centred</option></select>
+          </label>
+          <label>Headline size <small><output data-out="scale"></output>%</small>
+            <input type="range" min="70" max="140" step="5" data-d="scale">
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Colour</legend>
+        <div class="row">
+          <label>Ground
+            <select data-d="theme"><option value="light">Light</option><option value="dark">Dark</option></select>
+          </label>
+          <label>Accent
+            <select data-d="accent"><option value="blue">Blue</option><option value="green">Green</option><option value="amber">Amber</option></select>
+          </label>
+          <label>Accent band
+            <select data-d="band"><option value="top">Along the top</option><option value="bottom">Along the bottom</option><option value="none">None</option></select>
+          </label>
+        </div>
+        <div class="row">
+          <label>Behind the words
+            <select data-d="ground">
+              <option value="plain">Nothing</option>
+              <option value="contours">Contour lines</option>
+              <option value="picture">A picture of yours</option>
+            </select>
+          </label>
+          <label data-when="picture">Picture <small>a figure or a photo. It stays on your computer</small>
+            <input type="file" accept="image/png,image/jpeg,image/webp" data-picture>
+          </label>
+          <label data-when="picture">Dim the picture <small><output data-out="dim"></output>%</small>
+            <input type="range" min="0" max="90" step="5" data-d="dim">
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Words</legend>
+        <div class="row">
+          <label>Top left <input maxlength="80" data-d="kicker"></label>
+          <label>Top right <input maxlength="80" data-d="corner"></label>
+        </div>
+        <div class="row" data-when-layout="number">
+          <label>The number <small>such as 2× or 64%</small> <input maxlength="16" class="short" data-d="number"></label>
+          <label>What it counts <input maxlength="200" data-d="caption"></label>
+        </div>
+        <label data-unless-layout="number">Headline <textarea rows="2" maxlength="300" data-d="headline"></textarea></label>
+        <label>Second line <input maxlength="300" data-d="sub"></label>
+        <label>Authors <input maxlength="300" data-d="authors"></label>
+        <label>Bottom line <input maxlength="120" data-d="footer"></label>
+        <label class="check"><input type="checkbox" data-d="show_authors"> Show the authors</label>
+        <label class="check"><input type="checkbox" data-d="rule"> A rule above the bottom line</label>
+      </fieldset>
+    </form>
+  </div>
 {% endblock %}
 {% block scripts %}<script src="{{ root }}/static/card.js"></script>{% endblock %}

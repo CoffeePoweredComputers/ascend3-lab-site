@@ -10,6 +10,7 @@ Nothing here posts anywhere. Every output is text on a page with a Copy button.
 
 from __future__ import annotations
 
+import json
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Optional
@@ -354,9 +355,13 @@ def _kit_page(request: Request, name: str, conn, user: auth.User, kit: dict, at:
     """A page inside a kit: the sidebar lists the kit's parts, and a paper that
     is not public yet says so on every one of them."""
     today = clock.now().astimezone(EASTERN).date().isoformat()
+    running = repo.working(conn, kit["id"])
     return page(
         request, name, status_code=status_code, user=user, at=at, kit=kit, people=repo.authors(conn, kit["id"]),
-        embargoed=bool(kit["public_from"]) and today < kit["public_from"], busy=len(repo.working(conn, kit["id"])), **context,
+        embargoed=bool(kit["public_from"]) and today < kit["public_from"], busy=len(running), **context,
+        # The sidebar's tree: whose posts there are, which exist, which are being written now.
+        voices=repo.voices(conn, kit), running={(r["kind"], r["owner"]) for r in running},
+        written={(r["owner"], r["moment"]) for r in conn.execute("SELECT DISTINCT owner, moment FROM draft WHERE kit_id = ?", (kit["id"],)).fetchall()},
     )
 
 
@@ -364,9 +369,18 @@ def _kit_page(request: Request, name: str, conn, user: auth.User, kit: dict, at:
 def kit_home(request: Request, kit_id: int):
     user = auth.require(request)
     with db.db() as conn:
-        kit = repo.open_kit(conn, user, kit_id)
-        written = {(r["owner"], r["moment"]) for r in conn.execute("SELECT DISTINCT owner, moment FROM draft WHERE kit_id = ?", (kit_id,)).fetchall()}
-        return _kit_page(request, "kit.html", conn, user, kit, "kit", voices=repo.voices(conn, kit), written=written, may_delete=user.pi or kit["created_by"] == user.email)
+        return _overview(request, conn, user, repo.open_kit(conn, user, kit_id))
+
+
+def _overview(request: Request, conn, user: auth.User, kit: dict) -> Response:
+    """The one page to review: the paper, the talk and the fact sheet."""
+    # Two empty rows to add a result in, up to the most a sheet holds.
+    spare = min(2, repo.MAX_RESULTS - len(kit["sheet"]["results"]))
+    rows = kit["sheet"]["results"] + [{"text": "", "quote": "", "check": ""}] * spare
+    return _kit_page(
+        request, "kit.html", conn, user, kit, "kit", run=repo.job(conn, kit["id"], "facts"), rows=rows,
+        may_delete=user.pi or kit["created_by"] == user.email, UNTITLED=repo.UNTITLED,
+    )
 
 
 @app.get("/kit/{kit_id}/edit")
@@ -419,11 +433,7 @@ def kit_jobs(request: Request, kit_id: int):
 def facts(request: Request, kit_id: int):
     user = auth.require(request)
     with db.db() as conn:
-        kit = repo.open_kit(conn, user, kit_id)
-        # Two empty rows to add a result in, up to the most a sheet holds.
-        spare = min(2, repo.MAX_RESULTS - len(kit["sheet"]["results"]))
-        rows = kit["sheet"]["results"] + [{"text": "", "quote": "", "check": ""}] * spare
-        return _kit_page(request, "facts.html", conn, user, kit, "facts", run=repo.job(conn, kit_id, "facts"), rows=rows)
+        return _overview(request, conn, user, repo.open_kit(conn, user, kit_id))  # the fact sheet's old address
 
 
 @app.post("/kit/{kit_id}/facts")
@@ -432,21 +442,25 @@ async def save_facts(request: Request, kit_id: int):
     form = await request.form()
     launches, key = [], ""
     with db.db() as conn:
+        if "title" in form:  # the overview carries the paper and the talk with the sheet
+            repo.save_paper(conn, repo.open_kit(conn, user, kit_id), form)
         repo.save_sheet(conn, repo.open_kit(conn, user, kit_id), form, user)
-        # Confirming is the go-ahead: the confirmer's posts are written at once,
-        # for both moments, unless they exist already. The PI on a paper that
-        # is not theirs gets the lab account's.
+        # Confirming is the go-ahead for the rest of the kit: every set of
+        # posts that does not exist yet is written, each lab author's and the
+        # lab account's, for both moments. What exists is left alone.
         kit = repo.open_kit(conn, user, kit_id)
         if llm.mode() != "off":
-            key = user.email if any(a["email"] == user.email for a in repo.authors(conn, kit_id)) else repo.LAB
+            voices = [v["key"] for v in repo.voices(conn, kit)]
+            key = user.email if user.email in voices else repo.LAB
             for moment in ("accepted", "talk") if kit["talk_date"] else ("accepted",):
-                if not repo.drafts(conn, kit, key, moment) and not (repo.job(conn, kit_id, moment, key) or {}).get("status") == "working":
-                    launches.append(jobs.write_posts(conn, kit, key, moment, "", user))
+                for voice in voices:
+                    if not repo.drafts(conn, kit, voice, moment) and not (repo.job(conn, kit_id, moment, voice) or {}).get("status") == "working":
+                        launches.append(jobs.write_posts(conn, kit, voice, moment, "", user))
     for launch in launches:
         launch()
     if launches:
         return go(f"/kit/{kit_id}/accepted", **({"as": key} if key == repo.LAB else {}))
-    return go(f"/kit/{kit_id}/facts", ok="Confirmed. Posts are written from this sheet.")
+    return go(f"/kit/{kit_id}", ok="Confirmed. Posts are written from this sheet.")
 
 
 @app.post("/kit/{kit_id}/facts/read")
@@ -464,51 +478,58 @@ async def read_pdf(request: Request, kit_id: int):
     return go(f"/kit/{kit_id}/facts")
 
 
-# --------------------------------------------------------------------- news
-
-
-@app.get("/kit/{kit_id}/news")
-def news(request: Request, kit_id: int):
-    user = auth.require(request)
-    with db.db() as conn:
-        kit = repo.open_kit(conn, user, kit_id)
-        today = clock.now().astimezone(EASTERN).date().isoformat()
-        return _kit_page(request, "news.html", conn, user, kit, "news", run=repo.job(conn, kit_id, "news"), today=today, stale=bool(kit["news_title"]) and kit["news_version"] < kit["facts_version"])
-
-
-@app.post("/kit/{kit_id}/news")
-async def save_news(request: Request, kit_id: int):
-    user = auth.require(request)
-    form = await request.form()
-    with db.db() as conn:
-        repo.save_news(conn, repo.open_kit(conn, user, kit_id), form)
-    return go(f"/kit/{kit_id}/news", ok="Saved.")
-
-
-@app.post("/kit/{kit_id}/news/write")
-def write_news(request: Request, kit_id: int):
-    user = auth.require(request)
-    with db.db() as conn:
-        launch = jobs.write_news(conn, repo.open_kit(conn, user, kit_id), user)
-    launch()
-    return go(f"/kit/{kit_id}/news")
-
-
 # -------------------------------------------------------------- share image
+
+
+def _card_look(user: auth.User, look: str, kit: dict, moment: str) -> tuple[str, str]:
+    look = repo.LAB if look == repo.LAB else user.email
+    return look, moment if moment in prompts.MOMENTS and (moment != "talk" or kit["talk_date"]) else "accepted"
 
 
 @app.get("/kit/{kit_id}/card")
 def card(request: Request, kit_id: int, look: str = "", moment: str = "accepted"):
+    """The share image editor. What it starts from: the design this person
+    saved for this moment, or else the kit's own words in the look they set
+    in their style."""
     user = auth.require(request)
     with db.db() as conn:
         kit = repo.open_kit(conn, user, kit_id)
-        look = repo.LAB if look == repo.LAB else user.email
-        moment = moment if moment in prompts.MOMENTS and (moment != "talk" or kit["talk_date"]) else "accepted"
+        look, moment = _card_look(user, look, kit, moment)
+        style = repo.style(conn, look)
         if moment == "talk":
-            label = "Today" + (f" at {kit['talk_time']}" if kit["talk_time"] else "") + (f" · {kit['talk_where']}" if kit["talk_where"] else "")
+            footer = "Today" + (f" at {kit['talk_time']}" if kit["talk_time"] else "") + (f" · {kit['talk_where']}" if kit["talk_where"] else "")
         else:
-            label = f"Accepted at {kit['venue']}" if kit["venue"] else "Accepted"
-        return _kit_page(request, "card.html", conn, user, kit, "card", style=repo.style(conn, look), look=look, moment=moment, label=label)
+            footer = f"Accepted at {kit['venue']}" if kit["venue"] else "Accepted"
+        venue = kit["venue"] + (f" {kit['year']}" if kit["year"] and str(kit["year"]) not in kit["venue"] else "")
+        finding = kit["sheet"]["finding"] if kit["confirmed"] else ""
+        shared = {"kicker": f"{config.lab_name()} · {config.lab_place()}", "corner": venue, "authors": kit["authors"], "footer": footer}
+        # What each layout says when it is picked: the kit's own words.
+        fills = {
+            "title": {"headline": kit["title"], "sub": ""},
+            "finding": {"headline": finding or kit["title"], "sub": kit["title"] if finding else ""},
+            "number": {"number": "", "caption": finding or kit["title"], "sub": kit["title"] if finding else ""},
+        }
+        layout = style["card_layout"] if style["card_layout"] in fills else "title"
+        fresh = repo.card_design({**shared, **fills[layout], "theme": style["card_theme"], "accent": style["card_accent"], "layout": layout})
+        saved = repo.card(conn, kit_id, look, moment)
+        return _kit_page(
+            request, "card.html", conn, user, kit, "card", look=look, moment=moment, saved=bool(saved),
+            design=json.dumps(saved or fresh), fresh=json.dumps(fresh), fills=json.dumps(fills),
+        )
+
+
+@app.post("/kit/{kit_id}/card")
+async def save_card(request: Request, kit_id: int):
+    user = auth.require(request)
+    form = await request.form()
+    with db.db() as conn:
+        kit = repo.open_kit(conn, user, kit_id)
+        look, moment = _card_look(user, str(form.get("look") or ""), kit, str(form.get("moment") or ""))
+        if form.get("reset"):
+            repo.reset_card(conn, kit_id, look, moment)
+        else:
+            repo.save_card(conn, kit_id, look, moment, str(form.get("design") or ""))
+    return go(f"/kit/{kit_id}/card", moment=moment, look="lab" if look == repo.LAB else "mine", ok="Back to your style's look." if form.get("reset") else "Saved.")
 
 
 # -------------------------------------------------------------------- posts
@@ -537,7 +558,7 @@ def posts(request: Request, kit_id: int, moment: str):
         who = _whose(conn, user, kit, request.query_params.get("as", ""))
         found = repo.drafts(conn, kit, who["key"], moment)
         return _kit_page(
-            request, "moment.html", conn, user, kit, moment, moment=moment, who=who, voices=repo.voices(conn, kit),
+            request, "moment.html", conn, user, kit, moment, moment=moment, who=who,
             drafts=found, editable=repo.may_edit(user, who["key"]), run=repo.job(conn, kit_id, moment, who["key"]),
             undo=any(d["previous"] for d in found.values()), stale=any(d["stale"] for d in found.values()),
             style=repo.style(conn, who["key"]),

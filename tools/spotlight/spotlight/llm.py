@@ -195,8 +195,6 @@ def _mock(kind: str, user: str) -> str:
             "matters": "Mock: why it matters.",
             "funder": "",
         })
-    if kind == "news":
-        return json.dumps({"title": f"Paper accepted: {title}"[:80], "description": f"Mock news item about {title}."})
     voice = _between(user, "voice")[:60]
     moment = "talk" if "presented today" in _between(user, "moment") else "accepted"
     return json.dumps({

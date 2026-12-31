@@ -32,6 +32,17 @@
             })[run.stage] || 'Working.';
           });
         }
+        if (state) {
+          // The tree: a file whose run has ended trades its spinner for a tick.
+          var live = (state.runs || []).map(function (run) { return run.kind + '|' + run.owner; });
+          Array.prototype.forEach.call(document.querySelectorAll('.spin[data-run]'), function (spin) {
+            if (live.indexOf(spin.getAttribute('data-run')) !== -1) return;
+            var tick = document.createElement('span');
+            tick.className = 'tree__done';
+            tick.textContent = '\u2713';
+            spin.parentNode.replaceChild(tick, spin);
+          });
+        }
         if (!state || state.working > 0) return;
         clearInterval(timer);
         if (document.body.hasAttribute('data-typed')) {

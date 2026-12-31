@@ -1,5 +1,5 @@
-"""The three things a model does here: read a paper into a fact sheet, write
-one person's posts for one moment, and write the site's news item.
+"""The two things a model does here: read a paper into a fact sheet, and write
+one person's posts for one moment.
 
 A model call can take minutes when ARC is busy, and a request holds the
 database's write lock, so the call never happens inside one. The route records
@@ -124,7 +124,7 @@ def read_paper(conn, kit: dict, data: bytes, user: User, notes: str = "") -> Cal
         found = sum(r["check"] == "found" for r in quotes)
         source = "the paper" if data else "your description"
         said = f"Read. {found} of {len(quotes)} quotes were found in {source}. Check the sheet and confirm it."
-        return said + (" The paper details were filled in too: check them under Paper details." if filled else "")
+        return said + (" The paper and the talk were filled in too: check them here." if filled else "")
 
     return _launch(kit["id"], "facts", "", run, think, store)
 
@@ -172,23 +172,3 @@ def write_posts(conn, kit: dict, key: str, moment: str, instruction: str, user: 
         return "Written. " + (" ".join(over) + " Shorten it before posting." if over else "Read every post before you copy it.")
 
     return _launch(kit["id"], moment, key, run, think, store)
-
-
-def write_news(conn, kit: dict, user: User) -> Callable[[], None]:
-    if not kit["confirmed"]:
-        raise repo.Refused("Confirm the fact sheet first. The news item is written from it.")
-    style, named, version = repo.style(conn, repo.LAB), repo.people(conn, kit), kit["facts_version"]
-    run = repo.start_job(conn, kit["id"], "news", "", user.email)
-
-    def think() -> dict:
-        system, asked = prompts.news(kit, kit["sheet"], style, named)
-        reply = llm.json_of(llm.chat(system, asked, kind="news", temperature=0.4))
-        if not (isinstance(reply.get("title"), str) and isinstance(reply.get("description"), str) and reply["title"].strip()):
-            raise RuntimeError("The model's reply had no news item in it. Try again.")
-        return reply
-
-    def store(conn, reply: dict) -> str:
-        repo.store_news(conn, kit["id"], reply["title"], reply["description"], version)
-        return "Written. Read it before you copy it."
-
-    return _launch(kit["id"], "news", "", run, think, store)

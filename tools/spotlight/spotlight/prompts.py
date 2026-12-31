@@ -1,5 +1,5 @@
-"""What the model is told. Three jobs: read a paper into a fact sheet, write
-one person's posts for one moment, and write the site's news item.
+"""What the model is told. Two jobs: read a paper into a fact sheet, and
+write one person's posts for one moment.
 
 The posts are written from the fact sheet a person confirmed, never from the
 paper, so a post cannot say something nobody checked. Everything a person
@@ -64,18 +64,6 @@ The three posts:
 
 Reply with one JSON object and nothing else:
 {"x": ["...", "..."], "linkedin": "...", "bluesky": "..."}"""
-
-NEWS_SYSTEM = """You write one news item for a research lab's website about a paper from the lab.
-
-Rules:
-- Write only from the paper details and the fact sheet. Add nothing that is not there.
-- Third person, as the lab. Name the lab's authors on the paper.
-- Follow the lab's style and rules in <style>. They say how the item should read and never add facts.
-- Plain text only. This is a page on a website, not a post: no hashtags and no handles, whatever the style says about them.
-
-Reply with one JSON object and nothing else:
-{"title": "At most 80 characters, such as: Paper accepted to <venue>", "description": "40 to 80 words: the news, who wrote it, and what the paper found."}"""
-
 
 def facts(kit: dict, paper: str, notes: str = "", today: str = "") -> tuple[str, str]:
     parts = [f"Today is {today}." if today else "", f"Title: {kit['title']}" if kit["title"] else "", f"Venue: {kit['venue']}" if kit["venue"] else ""]
@@ -183,7 +171,3 @@ def posts(kit: dict, sheet: dict, moment: str, owner_name: str, role: str, style
     if fix:
         parts.append(f"Your last reply was too long: {fix} Shorten it and reply again with the whole JSON object.")
     return POSTS_SYSTEM, "\n\n".join(parts)
-
-
-def news(kit: dict, sheet: dict, style: dict, people: list[dict]) -> tuple[str, str]:
-    return NEWS_SYSTEM, "\n\n".join([_paper(kit), _sheet(sheet), _people(people), _style(style)])
