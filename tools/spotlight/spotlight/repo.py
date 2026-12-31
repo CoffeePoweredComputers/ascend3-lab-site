@@ -348,11 +348,16 @@ def fill_details(conn: sqlite3.Connection, kit_id: int, details: dict) -> list[s
 def update_kit(conn: sqlite3.Connection, kit: dict, form) -> None:
     details, people = _details(form), _authors(form)
     # Drafts belong to the people on the paper. Taking someone off it must not
-    # quietly throw their writing away.
+    # quietly throw their writing away: posts a person has edited keep them on
+    # it. Posts nobody touched since the model wrote them (confirming the
+    # overview writes everyone's) go with the person, as does their share image.
     gone = {a["email"] for a in authors(conn, kit["id"])} - {e for e, _ in people}
     for email in gone:
-        if conn.execute("SELECT 1 FROM draft WHERE kit_id = ? AND owner = ?", (kit["id"], email)).fetchone():
-            raise Refused(f"{email} has posts in this kit. They stay on it.")
+        if conn.execute("SELECT 1 FROM draft WHERE kit_id = ? AND owner = ? AND edited_by IS NOT NULL", (kit["id"], email)).fetchone():
+            raise Refused(f"{email} has edited posts in this kit. They stay on it.")
+    for email in gone:
+        for table in ("draft", "job", "card"):
+            conn.execute(f"DELETE FROM {table} WHERE kit_id = ? AND owner = ?", (kit["id"], email))
     moved = (details["talk_date"], details["talk_time"], details["talk_tz"]) != (kit["talk_date"], kit["talk_time"], kit["talk_tz"])
     assignments = ", ".join(f"{column} = ?" for column in details)
     conn.execute(

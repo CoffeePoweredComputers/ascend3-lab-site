@@ -75,11 +75,19 @@ def test_only_whoever_made_a_kit_or_the_pi_deletes_it_and_only_on_purpose(client
     assert client.get(f"/kit/{kit}", headers=S1).status_code == 404
 
 
-def test_someone_with_posts_in_a_kit_cannot_be_taken_off_it(client):
+def test_someone_with_edited_posts_stays_on_a_kit_and_untouched_ones_go_with_them(client):
+    alone = kit_form(author_email=["student1@example.edu"], author_role=["first"])
     kit = ready_kit(client, S1)
     client.post(f"/kit/{kit}/accepted/write", data={"as": "student2@example.edu"}, headers=S2)
-    response = client.post(f"/kit/{kit}/edit", data=kit_form(author_email=["student1@example.edu"], author_role=["first"]), headers=S1)
-    assert response.status_code == 400 and "student2@example.edu has posts in this kit" in response.text
+    client.post(f"/kit/{kit}/accepted", data={"as": "student2@example.edu", "linkedin": "Mine."}, headers=S2)
+    response = client.post(f"/kit/{kit}/edit", data=alone, headers=S1)
+    assert response.status_code == 400 and "student2@example.edu has edited posts in this kit" in response.text
+
+    kit = ready_kit(client, S1)  # posts the model wrote and nobody touched do not hold a person on a kit
+    client.post(f"/kit/{kit}/accepted/write", data={"as": "student2@example.edu"}, headers=S2)
+    assert drafts_of(kit, "student2@example.edu")
+    assert client.post(f"/kit/{kit}/edit", data=alone, headers=S1).status_code == 303
+    assert not drafts_of(kit, "student2@example.edu") and client.get(f"/kit/{kit}", headers=S2).status_code == 404
 
 
 def test_a_form_from_another_site_is_refused(client):
