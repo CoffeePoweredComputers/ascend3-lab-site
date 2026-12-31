@@ -34,8 +34,8 @@
       <button type="button" class="wiki-prov__btn" data-prov-jump>Jump to the passage</button>
     </div>
     <div class="wiki-prov__block" data-prov-nopassage-block>
-      <p class="wiki-prov__label wiki-prov__label--passage">No passage recorded yet</p>
-      <p class="wiki-prov__none">This citation has not been checked against the source. The PDF opens at its start, with nothing highlighted.</p>
+      <p class="wiki-prov__label wiki-prov__label--passage">No passage highlighted</p>
+      <p class="wiki-prov__none">No single passage is recorded for this link. The PDF opens at its start.</p>
     </div>
     <p class="wiki-prov__links">
       <a data-prov-external target="_blank" rel="noopener">Publisher page</a>
@@ -128,7 +128,9 @@
       const ends = [...text.matchAll(/[.!?](?=\s+[A-Z0-9"“(\[]|\s*$)/g)].map((m) => m.index! + 1);
       const start = ends.filter((e) => e <= at).pop() ?? 0;
       const end = ends.find((e) => e > at) ?? text.length;
-      return text.slice(start, end).replace('\u0001', '').replace(/\s+([.,;:!?])/g, '$1').replace(/\s+/g, ' ').trim();
+      const claim = text.slice(start, end).replace('\u0001', '').replace(/\s+([.,;:!?])/g, '$1').replace(/\s+/g, ' ').trim();
+      // A bare list of sources ("Source: A, B") leaves nothing to show once the links are removed.
+      return claim.split(' ').length >= 4 ? claim : '';
     }
 
     // ── the viewer ──
