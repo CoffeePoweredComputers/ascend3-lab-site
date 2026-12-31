@@ -46,7 +46,9 @@
         {% else %}
           <p class="said">No change yet. Publishing as it is keeps every code.</p>
         {% endif %}
-        <form method="post" action="{{ root }}/t/{{ track.id }}/round/{{ k }}/revise/publish">
+        <form method="post" action="{{ root }}/t/{{ track.id }}/round/{{ k }}/revise/publish"
+              data-confirm-title="{{ 'Publish the final codebook?' if last else 'Publish v' ~ shown.n ~ '?' }}"
+              data-confirm="{{ 'This cannot be undone. It is the last revision: the codes cannot be changed after it.' if last else 'This cannot be undone. Publishing closes this revision: the codes can next be changed in the revise step at the end of ' ~ next_round ~ '.' }}">
           <button data-key="Enter">{{ 'Publish the final codebook' if last else 'Publish v' ~ shown.n }} <kbd>Enter</kbd></button>
         </form>
 

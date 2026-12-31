@@ -186,6 +186,44 @@
   document.addEventListener('input', (event) => {
     if (event.target.form && event.target.name) { dirty = true; dirtyForm = event.target.form; dirtyBox = event.target; }
   });
+  // A form with data-confirm asks before it is sent: for a step that cannot be
+  // taken back, such as publishing a codebook version. data-confirm is what
+  // the step does, data-confirm-title the question. Cancel is the default, and
+  // Esc or a click on the dark backdrop cancels too. Without this script the
+  // form is sent as it always was.
+  let askDialog = null;
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!form.dataset || !form.dataset.confirm || form.dataset.confirmed) return;
+    event.preventDefault();
+    event.stopPropagation();  // not sent yet: unsaved typing stays unsaved
+    const button = event.submitter || form.querySelector('button:not([type="button"])');
+    if (!askDialog) {
+      askDialog = document.createElement('dialog');
+      askDialog.className = 'leave';
+      askDialog.setAttribute('aria-labelledby', 'ask-title');
+      askDialog.innerHTML = '<h2 id="ask-title"></h2><p></p>'
+        + '<div class="leave__actions">'
+        + '<button type="button" class="quiet" data-act="cancel">Cancel</button>'
+        + '<button type="button" class="leave__go" data-act="go"></button></div>';
+      document.body.append(askDialog);
+      askDialog.addEventListener('click', (click) => { if (click.target === askDialog) askDialog.close(); });
+    }
+    // The button's own words, without its key: "Publish codebook v1".
+    const words = button ? [...button.childNodes].filter((n) => n.nodeName !== 'KBD').map((n) => n.textContent).join('').trim() : '';
+    askDialog.querySelector('h2').textContent = form.dataset.confirmTitle || 'Are you sure?';
+    askDialog.querySelector('p').textContent = form.dataset.confirm;
+    askDialog.querySelector('[data-act="go"]').textContent = words || 'Continue';
+    askDialog.querySelector('[data-act="cancel"]').onclick = () => askDialog.close();
+    askDialog.querySelector('[data-act="go"]').onclick = () => {
+      askDialog.close();
+      form.dataset.confirmed = 'yes';
+      if (button && button.isConnected) form.requestSubmit(button); else form.requestSubmit();
+    };
+    askDialog.onclose = () => { if (!form.dataset.confirmed && button && button.isConnected) button.focus({ preventScroll: true }); };
+    askDialog.showModal();
+    askDialog.querySelector('[data-act="cancel"]').focus();
+  }, true);
   document.addEventListener('submit', () => { dirty = false; });
 
   // One message at a time, fixed at the foot of the page. Given `ms`, it is

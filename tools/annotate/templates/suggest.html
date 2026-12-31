@@ -20,7 +20,8 @@
       <p class="hero__big">{{ codes | length }} code{{ '' if codes | length == 1 else 's' }} in the draft</p>
       {% if lead %}
         <p class="said">Read them through. Change what is wrong below, then publish: every round is coded with these.</p>
-        <form method="post" action="{{ base }}/publish">
+        <form method="post" action="{{ base }}/publish" data-confirm-title="Publish codebook v1?"
+              data-confirm="This cannot be undone. Once v1 is published the draft is closed: the codes can next be changed in the revise step at the end of round 1. Finish your edits to the draft first.">
           <button data-key="Enter">Publish codebook v1 <kbd>Enter</kbd></button>
         </form>
       {% else %}

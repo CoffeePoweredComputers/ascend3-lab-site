@@ -283,3 +283,19 @@ def test_the_trail_wanders_like_the_main_sites(client):
     assert len(xs) == 9 and len(set(xs)) > 4  # not two fixed columns
     assert all((x < 120) == (i % 2 == 0) for i, x in enumerate(xs))  # still switching sides
     assert path.count(" C ") == 8 * 3  # two drift points between each pair of waypoints
+
+
+def test_every_publish_form_asks_first():
+    """Publishing a codebook version cannot be taken back, so each form that
+    does it carries data-confirm (deck.js asks before sending it)."""
+    import pathlib
+    import re
+
+    forms = [
+        (path.name, tag)
+        for path in sorted((pathlib.Path(__file__).parent.parent / "templates").glob("*.html"))
+        for tag in re.findall(r"<form\b[^>]*?/publish\"[^>]*>", path.read_text(), flags=re.S)
+    ]
+    assert {name for name, _ in forms} == {"codebook_draft.html", "meeting_home.html", "revise.html", "suggest.html"}
+    for name, tag in forms:
+        assert "data-confirm=" in tag and "data-confirm-title=" in tag, name

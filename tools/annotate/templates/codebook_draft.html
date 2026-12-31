@@ -98,7 +98,8 @@
 
     <section class="card pad">
       <h2>Publish v{{ version.n }}</h2>
-      <form method="post" action="{{ base }}/publish" class="stack">
+      <form method="post" action="{{ base }}/publish" class="stack" data-confirm-title="Publish v{{ version.n }}?"
+            data-confirm="This cannot be undone. A published version stays in the codebook's history and this draft closes. To change the codes afterwards, start a new draft.">
         <label>What changed and why
           <textarea name="note" rows="3" required></textarea>
         </label>
