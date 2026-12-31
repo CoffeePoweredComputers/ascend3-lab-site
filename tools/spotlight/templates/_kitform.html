@@ -1,0 +1,93 @@
+{# The paper's details, shared by the new-kit page and the edit page. `f` is
+   the values to show: a stored kit, a lookup, or what was just submitted. #}
+<fieldset>
+  <legend>The paper</legend>
+  <label>Title
+    <input name="title" maxlength="300" required value="{{ f.title }}">
+  </label>
+  <label>Authors, in the paper's order <small>every author, lab or not, such as: Jane Doe, Sam Lee, Alex Kim</small>
+    <input name="authors" maxlength="600" value="{{ f.authors }}">
+  </label>
+  <div class="row">
+    <label>Venue <small>as you would say it, such as SIGCSE TS 2027</small>
+      <input name="venue" maxlength="200" value="{{ f.venue }}">
+    </label>
+    <label>Year
+      <input name="year" inputmode="numeric" maxlength="4" class="short" value="{{ f.year }}">
+    </label>
+  </div>
+  <label>Link to the paper <small>optional. Posts carry a link only if one is here</small>
+    <input name="paper_url" maxlength="300" value="{{ f.paper_url }}">
+  </label>
+  <div class="row">
+    <label>DOI <small>optional</small>
+      <input name="doi" maxlength="200" value="{{ f.doi }}">
+    </label>
+    <label>arXiv id <small>optional</small>
+      <input name="arxiv_id" maxlength="40" class="short" value="{{ f.arxiv_id }}">
+    </label>
+  </div>
+  <label>Not public before <small>optional. Every page of the kit warns until this date</small>
+    <input type="date" name="public_from" class="short" value="{{ f.public_from }}">
+  </label>
+</fieldset>
+
+<fieldset>
+  <legend>Lab members on the paper</legend>
+  <p class="hint">Each person here can open the kit and gets their own posts, written in their own style. Use the address they sign in to the lab site with, such as pid@vt.edu.</p>
+  {% for email, role in f.author_rows %}
+    <div class="row">
+      <label>{{ 'Email' if loop.first else '' }}<span class="sr">{{ '' if loop.first else 'Email' }}</span>
+        <input type="email" name="author_email" maxlength="200" value="{{ email }}">
+      </label>
+      <label>{{ 'Role' if loop.first else '' }}<span class="sr">{{ '' if loop.first else 'Role' }}</span>
+        <select name="author_role">
+          {% for key, name in ROLES.items() %}<option value="{{ key }}" {{ 'selected' if key == role }}>{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+  {% endfor %}
+</fieldset>
+
+<fieldset>
+  <legend>Co-authors outside the lab</legend>
+  <p class="hint">Optional. A post names them, and uses a handle only if you give one here, such as @handle on X or name.bsky.social on Bluesky. Handles are never guessed.</p>
+  {% for name, x, bluesky in f.credit_rows %}
+    <div class="row">
+      <label>{{ 'Name' if loop.first else '' }}<span class="sr">{{ '' if loop.first else 'Name' }}</span>
+        <input name="credit_name" maxlength="80" value="{{ name }}">
+      </label>
+      <label>{{ 'X handle' if loop.first else '' }}<span class="sr">{{ '' if loop.first else 'X handle' }}</span>
+        <input name="credit_x" maxlength="100" class="short" value="{{ x }}">
+      </label>
+      <label>{{ 'Bluesky handle' if loop.first else '' }}<span class="sr">{{ '' if loop.first else 'Bluesky handle' }}</span>
+        <input name="credit_bluesky" maxlength="300" value="{{ bluesky }}">
+      </label>
+    </div>
+  {% endfor %}
+</fieldset>
+
+<fieldset>
+  <legend>The talk</legend>
+  <p class="hint">Optional now; add it when the programme is out. The day-of-the-talk posts need the date, and the lab members on the paper get an email that morning.</p>
+  <div class="row">
+    <label>Date
+      <input type="date" name="talk_date" class="short" value="{{ f.talk_date }}">
+    </label>
+    <label>Time <small>24-hour</small>
+      <input type="time" name="talk_time" class="short" value="{{ f.talk_time }}">
+    </label>
+    <label>Time zone of the conference
+      <input name="talk_tz" list="zones" maxlength="60" value="{{ f.talk_tz }}">
+    </label>
+  </div>
+  <datalist id="zones">{% for z in zones %}<option value="{{ z }}">{% endfor %}</datalist>
+  <div class="row">
+    <label>Room or place <small>such as Room 204</small>
+      <input name="talk_where" maxlength="120" value="{{ f.talk_where }}">
+    </label>
+    <label>Session <small>such as Paper session 3B: Assessment</small>
+      <input name="talk_session" maxlength="160" value="{{ f.talk_session }}">
+    </label>
+  </div>
+</fieldset>

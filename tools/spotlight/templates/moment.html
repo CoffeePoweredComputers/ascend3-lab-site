@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}{{ MOMENTS[moment] }} · Spotlight{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">{{ kit.title | truncate(90) }}</p>
+      <h1>{{ MOMENTS[moment] }}</h1>
+    </div>
+  </header>
+  <p class="task">
+    {% if moment == 'after' %}Posts for after the talk: a thank-you and a look back at the conference. They are written from what you say happened, so they are not written until you ask.
+    {% elif moment == 'talk' %}Posts for the morning of the talk{% if kit.talk_date %}: {{ kit.talk_date }}{{ ', ' ~ kit.talk_time ~ ' ' ~ kit.talk_tz if kit.talk_time }}{{ ', ' ~ kit.talk_where if kit.talk_where }}{% endif %}.
+    {% else %}Posts announcing that the paper was accepted{{ ' at ' ~ kit.venue if kit.venue }}.{% endif %}
+    Each person on the paper has their own set.
+  </p>
+
+  <nav class="pills" aria-label="Whose posts">
+    {% for v in voices %}
+      <a href="{{ root }}/kit/{{ kit.id }}/{{ moment }}?as={{ v.key | urlencode }}" {% if v.key == who.key %}aria-current="page"{% endif %}>{{ v.name }} <span>{{ v.role_name }}</span></a>
+    {% endfor %}
+  </nav>
+
+  {% include "_run.html" %}
+  {% if stale %}
+    <p class="flash flash--warn"><b>The fact sheet has changed since these were written.</b> Rewrite them, or check them against the sheet yourself.</p>
+  {% endif %}
+
+  {% set ready = kit.confirmed and (moment != 'talk' or kit.talk_date) %}
+  {% if not kit.confirmed %}
+    <p class="row-note"><b>Confirm the fact sheet first.</b> Posts are written from it. <a href="{{ root }}/kit/{{ kit.id }}">Overview</a></p>
+  {% elif moment == 'talk' and not kit.talk_date %}
+    <p class="row-note"><b>Add the talk's date first.</b> <a href="{{ root }}/kit/{{ kit.id }}">Overview</a></p>
+  {% endif %}
+
+  {% if editable and ready %}
+    <form method="post" action="{{ root }}/kit/{{ kit.id }}/{{ moment }}/write" class="section">
+      <input type="hidden" name="as" value="{{ who.key }}">
+      {% if moment == 'after' %}
+        <label>How did it go? <small>who you met, what people asked, what stood out. The posts say nothing about the conference that is not here</small>
+          <textarea name="story" rows="4" maxlength="1500">{{ story }}</textarea>
+        </label>
+      {% endif %}
+      <div class="row">
+        <label>{{ 'Rewrite with one instruction' if drafts else 'One instruction for this set' }} <small>optional, such as "shorter" or "lead with the classroom result"</small>
+          <input name="instruction" maxlength="300">
+        </label>
+        {% if model == 'off' %}
+          <button class="quiet" disabled>No model is set up</button>
+        {% else %}
+          <button {% if run and run.status == 'working' %}disabled{% endif %}>{{ 'Rewrite' if drafts else ("Write the lab account's posts" if who.key == LAB else 'Write my posts') }}</button>
+        {% endif %}
+      </div>
+      <p class="hint">
+        {% if who.key == LAB %}Written as the {{ lab_name() }}, in the style the PI set for the lab account.
+        {% else %}Written as {{ who.name }}, {{ who.role_name | lower }}, in <a href="{{ root }}/style">your style</a>{{ '' if style.saved else " (not set up yet: the lab's default rules apply)" }}.{% endif %}
+        {% if drafts %}Rewriting replaces all three. What is here now is kept for one Restore.{% endif %}
+      </p>
+    </form>
+  {% endif %}
+
+  {% if not editable %}
+    <p class="row-note">These are {{ who.name }}'s posts. You can read them; only {{ who.name }} can change them.</p>
+  {% endif %}
+
+  {% if drafts or (editable and ready) %}
+    <form method="post" action="{{ root }}/kit/{{ kit.id }}/{{ moment }}" class="section">
+      <input type="hidden" name="as" value="{{ who.key }}">
+
+      <h2>X thread</h2>
+      {% set thread = drafts.x.posts if drafts.x else [] %}
+      {% for post in thread + ([''] if editable else []) %}
+        {% set n = loop.index %}
+        <div class="post">
+          <div class="post__head">
+            <span class="post__name">{{ 'Post ' ~ n if post else 'Add a post' }}</span>
+            <output id="x-count-{{ n }}" class="count {{ 'is-over' if length('x', post) > LIMITS.x }}">{{ length('x', post) }} / {{ LIMITS.x }}</output>
+            {% if post %}<button type="button" class="quiet" data-copy="x-{{ n }}">Copy</button>{% endif %}
+          </div>
+          <textarea id="x-{{ n }}" name="x" rows="4" maxlength="1200" data-count="x" data-count-out="x-count-{{ n }}" aria-label="X post {{ n }}" {{ 'readonly' if not editable }}>{{ post }}</textarea>
+        </div>
+      {% endfor %}
+      {% if not thread and not editable %}<p>Not written yet.</p>{% endif %}
+
+      {% for platform, name, rows in [('linkedin', 'LinkedIn post', 10), ('bluesky', 'Bluesky post', 4)] %}
+        {% set body = drafts[platform].body if drafts[platform] else '' %}
+        <h2>{{ name }}</h2>
+        {% if body or editable %}
+          <div class="post">
+            <div class="post__head">
+              <span class="post__name">{{ name }}</span>
+              <output id="{{ platform }}-count" class="count {{ 'is-over' if length(platform, body) > LIMITS[platform] }}">{{ length(platform, body) }} / {{ LIMITS[platform] }}</output>
+              {% if body %}<button type="button" class="quiet" data-copy="{{ platform }}-body">Copy</button>{% endif %}
+            </div>
+            <textarea id="{{ platform }}-body" name="{{ platform }}" rows="{{ rows }}" maxlength="6000" data-count="{{ platform }}" data-count-out="{{ platform }}-count" aria-label="{{ name }}" {{ 'readonly' if not editable }}>{{ body }}</textarea>
+          </div>
+        {% else %}
+          <p>Not written yet.</p>
+        {% endif %}
+        {% if platform == 'linkedin' and body %}<p class="hint">LinkedIn does not turn pasted names into tags. After pasting, type @ before each name to tag the person.</p>{% endif %}
+      {% endfor %}
+
+      {% if editable %}<button>Save my edits</button>{% endif %}
+    </form>
+  {% endif %}
+
+  {% if editable and undo %}
+    <form method="post" action="{{ root }}/kit/{{ kit.id }}/{{ moment }}/restore" class="section">
+      <input type="hidden" name="as" value="{{ who.key }}">
+      <button class="quiet">Restore what the last rewrite replaced</button>
+    </form>
+  {% endif %}
+
+  <p class="hint">Pictures for these posts are in the <a href="{{ root }}/kit/{{ kit.id }}/photos">photo bank</a>. Counts are how each platform counts: on X a link is 23 characters whatever its length.</p>
+{% endblock %}

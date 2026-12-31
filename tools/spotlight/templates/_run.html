@@ -1,0 +1,6 @@
+{# The last model run for this part of the kit, if it did not simply succeed. #}
+{% if run and run.status == 'failed' %}
+  <p class="flash flash--error" role="alert"><b>That did not work.</b> {{ run.detail }}</p>
+{% elif run and run.status == 'ready' and run.detail %}
+  <p class="row-note">{{ run.detail }} <span class="nowrap">{{ run.finished_at | when }}</span></p>
+{% endif %}

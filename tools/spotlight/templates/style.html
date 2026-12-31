@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Lab account style' if owner == LAB else 'My style' }} · Spotlight{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">Spotlight</p>
+      <h1>{{ 'Lab account style' if owner == LAB else 'My style' }}</h1>
+    </div>
+  </header>
+  <p class="task">
+    {% if owner == LAB %}How the lab's own account writes. It is used for the lab-account posts in every kit.
+    {% else %}How you write. It is used for your posts in every kit you are on. Nobody else's posts follow it.{% endif %}
+    It applies to posts written from now on; posts that already exist stay as they are.
+  </p>
+
+  <form method="post" action="{{ root }}{{ action }}" class="section">
+    <fieldset>
+      <legend>Voice</legend>
+      <label>{{ 'Account name' if owner == LAB else 'Your name' }} <small>as posts should give it</small>
+        <input name="display_name" maxlength="80" value="{{ style.display_name }}">
+      </label>
+      <label>{{ 'How the account writes' if owner == LAB else 'How you write' }} <small>a few sentences: who you are writing for, how formal, what you would never say. Such as: plain and a little dry, for people who teach intro programming, no exclamation marks</small>
+        <textarea name="persona" maxlength="1500" rows="5">{{ style.persona }}</textarea>
+      </label>
+      <label>Rules <small>one per line. These start as the lab's defaults; change or remove any of them</small>
+        <textarea name="rules" maxlength="3000" rows="6">{{ style.rules }}</textarea>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Writing samples</legend>
+      <p class="hint">Optional. Paste up to three posts {{ 'the account has' if owner == LAB else 'you have' }} written before. New posts are written the way these read.</p>
+      {% for sample in style.samples %}
+        <label>Sample {{ loop.index }}
+          <textarea name="sample" maxlength="3000" rows="4">{{ sample }}</textarea>
+        </label>
+      {% endfor %}
+    </fieldset>
+
+    <fieldset>
+      <legend>Handles and links</legend>
+      <p class="hint">Used when a post names {{ 'the lab' if owner == LAB else 'you' }}, including co-authors' posts. A handle is only ever used if it is written here.</p>
+      <div class="row">
+        <label>X <small>such as @handle</small>
+          <input name="x_handle" maxlength="100" value="{{ style.x_handle }}">
+        </label>
+        <label>Bluesky <small>such as name.bsky.social</small>
+          <input name="bluesky" maxlength="300" value="{{ style.bluesky }}">
+        </label>
+      </div>
+      <label>LinkedIn <small>the profile's address, starting https://www.linkedin.com/</small>
+        <input name="linkedin" maxlength="300" value="{{ style.linkedin }}">
+      </label>
+      <label>Website
+        <input name="website" maxlength="300" value="{{ style.website }}">
+      </label>
+    </fieldset>
+
+    <button>Save</button>
+  </form>
+
+  <form method="post" action="{{ root }}{{ action }}/reset" class="section">
+    <details class="fold">
+      <summary>The lab's default rules</summary>
+      <p class="pre">{{ defaults }}</p>
+      <button class="quiet">Put these back in my rules</button>
+      <p class="hint">Replaces the rules above and leaves everything else. Save any other changes first.</p>
+    </details>
+  </form>
+{% endblock %}

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Spotlight{% endblock %}</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="{{ root }}/static/theme.js"></script>
+  <link rel="stylesheet" href="{{ root }}/static/app.css">
+</head>
+{% macro nav(href, name, label, mark='') -%}
+  <li><a class="side__link" href="{{ root }}{{ href }}" {% if at == name %}aria-current="page"{% endif %}>{{ label }}{% if mark %} <span class="side__mark">{{ mark }}</span>{% endif %}</a></li>
+{%- endmacro %}
+<body class="{{ 'with-side' if user }}">
+  <a class="skip" href="#main">Skip to content</a>
+
+  {% if user %}
+    <aside class="side topo">
+      <div class="side__top">
+        <a class="side__brand" href="{{ root }}/"><span aria-hidden="true">~/</span>spotlight</a>
+        <button type="button" class="theme" data-theme-toggle aria-label="Switch between light and dark">◐</button>
+      </div>
+
+      <ul class="side__list">
+        {{ nav('/', 'home', 'My kits') }}
+        {{ nav('/new', 'new', 'New kit') }}
+        {{ nav('/style', 'style', 'My style') }}
+        {% if user.pi %}{{ nav('/style/lab', 'lab-style', 'Lab account style') }}{% endif %}
+      </ul>
+
+      {% if kit %}
+        <p class="eyebrow side__label">This kit</p>
+        {% macro leaf(href, here, label, kind, owner, done) -%}
+          <li><a href="{{ root }}{{ href }}" {% if here %}aria-current="page"{% endif %}>{{ label }}</a>
+            {%- if (kind, owner) in running %}<span class="spin" data-run="{{ kind }}|{{ owner }}" role="img" aria-label="Being written"></span>
+            {%- elif done %}<span class="tree__done" role="img" aria-label="Done">✓</span>{% endif %}</li>
+        {%- endmacro %}
+        {% set shown = who.key if who is defined else '' %}
+        <ul class="tree" data-tree>
+          <li class="tree__root">{{ (kit.title | truncate(34)) }}/
+            <ul>
+              {{ leaf('/kit/' ~ kit.id, at == 'kit', 'overview', 'facts', '', kit.confirmed) }}
+              {% for m, dir in [('accepted', 'accepted'), ('talk', 'day-of-talk'), ('after', 'after-talk')] %}
+                <li><span class="tree__dir">{{ dir }}/</span>
+                  {% if m == 'talk' and not kit.talk_date %}
+                    <ul><li class="tree__none">needs a talk date</li></ul>
+                  {% else %}
+                    <ul>
+                      {% for v in voices %}
+                        {{ leaf('/kit/' ~ kit.id ~ '/' ~ m ~ '?as=' ~ (v.key | urlencode), at == m and shown == v.key, 'lab-account' if v.key == LAB else v.name, m, v.key, (v.key, m) in written) }}
+                      {% endfor %}
+                    </ul>
+                  {% endif %}
+                </li>
+              {% endfor %}
+              {{ leaf('/kit/' ~ kit.id ~ '/photos', at == 'photos', 'photos/ (' ~ photo_count ~ ')', '', '-', false) }}
+              {{ leaf('/kit/' ~ kit.id ~ '/edit', at == 'edit', 'people-and-details', '', '-', false) }}
+            </ul>
+          </li>
+        </ul>
+      {% endif %}
+
+      <div class="side__who">
+        <p>{{ user.email }}{{ ' · PI' if user.pi }}</p>
+        <p>Nothing is posted for you. Every post is copied by hand.</p>
+      </div>
+    </aside>
+  {% else %}
+    <button type="button" class="theme theme--corner" data-theme-toggle aria-label="Switch between light and dark">◐</button>
+  {% endif %}
+
+  <main id="main" tabindex="-1">
+    {% set problem = error or request.query_params.get('error') %}
+    {% if problem %}
+      <p class="flash flash--error" role="alert"><b>Not saved.</b> {{ problem }}</p>
+    {% endif %}
+    {% if request.query_params.get('ok') %}
+      <p class="flash flash--ok" role="status">{{ request.query_params.get('ok') }}</p>
+    {% endif %}
+    {% if kit and embargoed %}
+      <p class="flash flash--warn"><b>Not public before {{ kit.public_from }}.</b> Write and edit now; do not post until then.</p>
+    {% endif %}
+    {% if kit and run and run.status == 'working' %}
+      {# This page's own run is under way: the page is the wait. #}
+      {% set what = {'facts': ('Reading the paper', 'The details and the fact sheet fill in when it is done.', 'About a minute')}.get(run.kind, ('Writing the posts', 'The X thread, LinkedIn post and Bluesky post show here when they are done.', 'One to six minutes')) %}
+      <section class="loading" role="status" data-poll="{{ root }}/kit/{{ kit.id }}/jobs.json" data-kind="{{ run.kind }}" data-owner="{{ run.owner }}">
+        <p class="eyebrow">{{ kit.title }}</p>
+        <h1>{{ what[0] }}</h1>
+        <div class="loading__bar" aria-hidden="true"><span></span></div>
+        <p class="loading__time"><output data-elapsed="{{ run.elapsed }}">{{ '%d:%02d' | format(run.elapsed // 60, run.elapsed % 60) }}</output> <span>so far</span></p>
+        <p class="loading__stage" data-stage>Starting.</p>
+        <p data-poll-note>{{ what[1] }}</p>
+        <p class="hint">{{ what[2] }} is usual, longer when ARC is busy. You can leave this page; the work carries on and the result will be here when you come back.</p>
+      </section>
+    {% else %}
+      {% if kit and busy %}
+        <p class="flash flash--busy" role="status" data-poll="{{ root }}/kit/{{ kit.id }}/jobs.json">The model is working on another part of this kit. This page reloads when it is done.</p>
+      {% endif %}
+      {% block main %}{% endblock %}
+    {% endif %}
+  </main>
+
+  {% if dev %}
+    <footer class="dev">
+      dev:
+      <a href="{{ root }}/dev/as/{{ dev }}">me</a>
+      <a href="{{ root }}/dev/as/student1@example.edu">student1</a>
+      <a href="{{ root }}/dev/as/student2@example.edu">student2</a>
+      <a href="{{ root }}/dev/as/outsider@example.edu">outsider</a>
+    </footer>
+  {% endif %}
+  <script src="{{ root }}/static/copy.js"></script>
+  <script src="{{ root }}/static/count.js"></script>
+  <script src="{{ root }}/static/poll.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

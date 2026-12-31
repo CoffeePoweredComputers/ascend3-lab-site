@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}People and details · Spotlight{% endblock %}
+{% block main %}
+  <header class="head">
+    <div>
+      <p class="eyebrow">{{ kit.title | truncate(90) }}</p>
+      <h1>People and details</h1>
+    </div>
+  </header>
+  <p class="task">Changing a detail here does not rewrite posts that already exist. Rewrite them on their own pages if they should pick it up.</p>
+  <form method="post" action="{{ root }}/kit/{{ kit.id }}/edit" class="section">
+    {% include "_kitform.html" %}
+    <button>Save</button>
+    <a class="button quiet" href="{{ root }}/kit/{{ kit.id }}">Cancel</a>
+  </form>
+{% endblock %}
