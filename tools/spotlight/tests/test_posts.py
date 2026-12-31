@@ -135,7 +135,7 @@ def test_the_page_says_when_the_model_is_still_working(client):
     page = client.get(f"/kit/{kit}/accepted", headers=S1).text
     assert "data-poll=" in page and "Writing the posts" in page and 'class="loading"' in page and "Save my edits" not in page
     assert "working on another part of this kit" in client.get(f"/kit/{kit}/facts", headers=S1).text
-    assert client.get(f"/kit/{kit}/jobs.json", headers=S1).json() == {"working": 1}
+    assert client.get(f"/kit/{kit}/jobs.json", headers=S1).json()["working"] == 1
     assert "already being written" in flash(client.post(f"/kit/{kit}/accepted/write", data=ME, headers=S1))
 
 
@@ -144,9 +144,9 @@ def test_a_job_the_server_was_restarted_under_reads_as_failed(client, clock):
     with db.db() as conn:
         repo.start_job(conn, kit, "accepted", "student1@example.edu", "student1@example.edu")
     clock.set("2027-01-12T15:30")
-    assert client.get(f"/kit/{kit}/jobs.json", headers=S1).json() == {"working": 1}  # a slow model is not a dead one
+    assert client.get(f"/kit/{kit}/jobs.json", headers=S1).json()["working"] == 1  # a slow model is not a dead one
     clock.set("2027-01-12T15:40")
-    assert client.get(f"/kit/{kit}/jobs.json", headers=S1).json() == {"working": 0}
+    assert client.get(f"/kit/{kit}/jobs.json", headers=S1).json()["working"] == 0
     assert "stopped before finishing" in client.get(f"/kit/{kit}/accepted", headers=S1).text
     assert client.post(f"/kit/{kit}/accepted/write", data=ME, headers=S1).status_code == 303  # and can be run again
 

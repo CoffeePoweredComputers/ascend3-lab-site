@@ -148,8 +148,14 @@ through Jinja's escaping and never marked safe.
 inside a request: the route records a job as working and returns, a thread
 makes the call with no database connection open, and the result is stored in
 one short transaction. While a page's own run is under way the page is a
-loading page: what is being done, a count of the time so far, and how long
-is usual. The page polls `jobs.json` and reloads when the run is
+loading page: what is being done, the time so far, how long is usual, and
+how far the call has got (reading the PDF, waiting for ARC to start, thinking,
+writing, with a running count from the stream). Runs left "working" by a
+process that has gone are marked failed when the tool starts.
+
+Confirming the fact sheet writes the confirmer's posts for both moments at
+once, unless they already exist; the PI on a paper that is not theirs gets the
+lab account's. The page polls `jobs.json` and reloads when the run is
 done, unless someone is typing in it. Two calls at a time.
 
 The reply is streamed (`spotlight/llm.py`). ARC's default models think before

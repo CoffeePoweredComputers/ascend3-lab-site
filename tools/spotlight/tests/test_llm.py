@@ -101,3 +101,15 @@ def test_a_server_that_is_not_there_is_said_plainly(monkeypatch):
     monkeypatch.setenv("SPOTLIGHT_LLM_BASE_URL", "http://127.0.0.1:1/v1")
     with pytest.raises(RuntimeError, match="could not be reached"):
         llm.chat("s", "u")
+
+
+def test_a_listener_hears_how_far_the_call_has_got(server):
+    replies, _ = server
+    replies.append((200, event(reasoning="12345") + event(reasoning="678") + event(content="ab") + event(content="cde") + end()))
+    heard = []
+    llm.listener.tell = lambda stage, count=0: heard.append((stage, count))
+    try:
+        assert llm.chat("s", "u") == "abcde"
+    finally:
+        llm.listener.tell = None
+    assert heard[0] == ("queued", 0) and ("thinking", 8) in heard and heard[-1] == ("writing", 5)

@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -33,6 +34,19 @@ import urllib.request
 DEFAULT_MODEL = "GLM-5.3-thinking-high"
 MAX_TOKENS = 32000  # thinking and answer together; the longest paper taken plus this fits ARC's 128k context
 RETRY_WAIT = 30.0   # seconds; what ARC asks for after a 429 or a 503
+
+# How far a call has got, told to whoever is listening on this thread: the job
+# runner sets `listener.tell` so the loading page can say more than "working".
+# Stages: queued (sent, nothing back yet), thinking, writing; the count is the
+# characters of reasoning or of answer so far.
+listener = threading.local()
+
+
+def tell(stage: str, count: int = 0) -> None:
+    heard = getattr(listener, "tell", None)
+    if heard:
+        heard(stage, count)
+
 
 # What the mock was asked, newest last, for tests to read.
 SEEN: list[dict] = []
@@ -94,7 +108,8 @@ def _streamed(request: urllib.request.Request, deadline: float) -> str:
     left = deadline - time.monotonic()
     if left <= 0:
         raise TimeoutError
-    parts, finish = [], None
+    parts, finish, thought, written = [], None, 0, 0
+    tell("queued")
     with urllib.request.urlopen(request, timeout=left) as response:
         for raw in response:
             if time.monotonic() > deadline:
@@ -110,8 +125,15 @@ def _streamed(request: urllib.request.Request, deadline: float) -> str:
                 if event.get("error"):
                     raise RuntimeError("The model's server stopped part way through. Try again.")
                 for choice in event.get("choices") or []:
-                    parts.append((choice.get("delta") or {}).get("content") or "")
+                    delta = choice.get("delta") or {}
+                    parts.append(delta.get("content") or "")
                     finish = choice.get("finish_reason") or finish
+                    thought += len(delta.get("reasoning") or delta.get("reasoning_content") or "")
+                    written += len(parts[-1])
+                    if written:
+                        tell("writing", written)
+                    elif thought:
+                        tell("thinking", thought)
             except (ValueError, AttributeError, TypeError) as error:
                 raise RuntimeError("The model's reply was not in the expected shape.") from error
     if finish == "length":

@@ -170,7 +170,11 @@ def stored(kit_id: int) -> dict:
 def ready_kit(client, who=S1, **changes) -> int:
     """A kit whose paper has been read and whose fact sheet is confirmed."""
     kit_id = make_kit(client, who, pdf=make_pdf(), **changes)
-    assert client.post(f"/kit/{kit_id}/facts", data=sheet_form(stored(kit_id)), headers=who).status_code == 303
+    model = os.environ.pop("SPOTLIGHT_LLM_BASE_URL")  # off for the confirming, so no posts are written by it
+    try:
+        assert client.post(f"/kit/{kit_id}/facts", data=sheet_form(stored(kit_id)), headers=who).status_code == 303
+    finally:
+        os.environ["SPOTLIGHT_LLM_BASE_URL"] = model
     assert stored(kit_id)["confirmed"]
     return kit_id
 

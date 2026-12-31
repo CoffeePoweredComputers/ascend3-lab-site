@@ -640,6 +640,16 @@ def finish_job(conn: sqlite3.Connection, kit_id: int, kind: str, key: str, run: 
     )
 
 
+def fail_orphans(conn: sqlite3.Connection) -> None:
+    """At startup: a run still 'working' belonged to a process that is gone.
+    Say so now, not at the deadline half an hour on. (If the old process is
+    in fact still finishing it, its result is stored all the same.)"""
+    conn.execute(
+        "UPDATE job SET status = 'failed', detail = 'The tool restarted while this was running. Try again.', finished_at = ? WHERE status = 'working'",
+        (clock.stamp(),),
+    )
+
+
 def working(conn: sqlite3.Connection, kit_id: int) -> list[dict]:
     rows = conn.execute("SELECT kind, owner FROM job WHERE kit_id = ? AND status = 'working'", (kit_id,)).fetchall()
     return [j for j in (job(conn, kit_id, r["kind"], r["owner"]) for r in rows) if j and j["status"] == "working"]

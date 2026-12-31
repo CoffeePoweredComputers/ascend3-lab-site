@@ -65,3 +65,19 @@ def test_where_a_detail_may_come_from_is_enforced_in_code(client, monkeypatch):
     assert made["paper_url"] == "https://evil.example/x" and made["talk_date"] == "2027-03-18"  # the person wrote both themselves
     assert jobs._untagged("a <<paper>/notes> b </NOTES > c") == "a  b  c"
     assert jobs._link_is_from("https://doi.org/10.1/x", "see https://doi.org/10.1/x.", "") and not jobs._link_is_from("https://evil.example/x", "https://evil.example/x", "")
+
+
+def test_confirming_the_sheet_writes_the_confirmers_posts_and_progress_is_reported(client):
+    from conftest import PI, drafts_of, sheet_form
+
+    kit = kit_id_of(client.post("/new/quick", files={"pdf": ("p.pdf", make_pdf(), "application/pdf")}, data={"notes": NOTES}, headers=S1))
+    sent = client.post(f"/kit/{kit}/facts", data=sheet_form(stored(kit)), headers=S1)
+    assert sent.headers["location"] == f"/kit/{kit}/accepted"
+    assert drafts_of(kit, "student1@example.edu")["linkedin"]["body"] and drafts_of(kit, "student1@example.edu", "talk")["x"]["posts"]
+    client.post(f"/kit/{kit}/accepted", data={"as": "student1@example.edu", "linkedin": "Mine."}, headers=S1)
+    client.post(f"/kit/{kit}/facts", data=sheet_form(stored(kit)), headers=S1)  # confirming again leaves what is there
+    assert drafts_of(kit, "student1@example.edu")["linkedin"]["body"] == "Mine."
+    assert client.post(f"/kit/{kit}/facts", data=sheet_form(stored(kit)), headers=PI).headers["location"].endswith("as=lab")
+    assert drafts_of(kit, "lab")["bluesky"]["body"]
+    assert client.get(f"/kit/{kit}/jobs.json", headers=S1).json() == {"working": 0, "runs": []}
+    assert jobs.PROGRESS == {}

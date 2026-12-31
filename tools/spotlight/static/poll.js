@@ -13,10 +13,25 @@
       clock.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
     }, 1000);
   }
+  var stage = document.querySelector('[data-stage]');
   var timer = setInterval(function () {
     fetch(note.getAttribute('data-poll'), { credentials: 'same-origin', cache: 'no-store' })
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (state) {
+        if (state && stage) {
+          (state.runs || []).forEach(function (run) {
+            if (run.kind !== note.getAttribute('data-kind') || run.owner !== note.getAttribute('data-owner')) return;
+            var n = Number(run.count).toLocaleString();
+            stage.textContent = ({
+              waiting: 'Waiting for one of this tool\u2019s two places in line.',
+              pdf: 'Reading the text out of the PDF.',
+              queued: 'Sent to ARC. Waiting for the model to start; other people\u2019s requests may be ahead.',
+              thinking: 'ARC is thinking it through: ' + n + ' characters of reasoning so far.',
+              writing: 'ARC is writing the answer: ' + n + ' characters so far.',
+              again: 'Something came back over a platform\u2019s limit. ARC is writing it again.'
+            })[run.stage] || 'Working.';
+          });
+        }
         if (!state || state.working > 0) return;
         clearInterval(timer);
         if (document.body.hasAttribute('data-typed')) {
@@ -30,5 +45,5 @@
         }
       })
       .catch(function () { /* the next tick tries again */ });
-  }, 4000);
+  }, stage ? 2000 : 4000);
 })();

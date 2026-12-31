@@ -33,6 +33,8 @@ EASTERN = ZoneInfo("America/New_York")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db.prepare()
+    with db.db() as conn:
+        repo.fail_orphans(conn)
     if config.scheduler_on():
         scheduler.start()
     yield
@@ -406,7 +408,8 @@ def kit_jobs(request: Request, kit_id: int):
     """How many model runs this kit is waiting on, for the page that polls."""
     user = auth.require(request)
     with db.db() as conn:
-        return {"working": len(repo.working(conn, repo.open_kit(conn, user, kit_id)["id"]))}
+        runs = repo.working(conn, repo.open_kit(conn, user, kit_id)["id"])
+    return {"working": len(runs), "runs": [{"kind": r["kind"], "owner": r["owner"], **jobs.progress(kit_id, r["kind"], r["owner"])} for r in runs]}
 
 
 # --------------------------------------------------------------- fact sheet
@@ -427,8 +430,22 @@ def facts(request: Request, kit_id: int):
 async def save_facts(request: Request, kit_id: int):
     user = auth.require(request)
     form = await request.form()
+    launches, key = [], ""
     with db.db() as conn:
         repo.save_sheet(conn, repo.open_kit(conn, user, kit_id), form, user)
+        # Confirming is the go-ahead: the confirmer's posts are written at once,
+        # for both moments, unless they exist already. The PI on a paper that
+        # is not theirs gets the lab account's.
+        kit = repo.open_kit(conn, user, kit_id)
+        if llm.mode() != "off":
+            key = user.email if any(a["email"] == user.email for a in repo.authors(conn, kit_id)) else repo.LAB
+            for moment in ("accepted", "talk") if kit["talk_date"] else ("accepted",):
+                if not repo.drafts(conn, kit, key, moment) and not (repo.job(conn, kit_id, moment, key) or {}).get("status") == "working":
+                    launches.append(jobs.write_posts(conn, kit, key, moment, "", user))
+    for launch in launches:
+        launch()
+    if launches:
+        return go(f"/kit/{kit_id}/accepted", **({"as": key} if key == repo.LAB else {}))
     return go(f"/kit/{kit_id}/facts", ok="Confirmed. Posts are written from this sheet.")
 
 

@@ -25,8 +25,20 @@ from spotlight.auth import User
 _slots = threading.BoundedSemaphore(2)
 
 
+# How far each run under way has got, for the loading page. Held in memory:
+# it is worth nothing once the process that was doing the work is gone.
+PROGRESS: dict[tuple[int, str, str], dict] = {}
+
+
+def progress(kit_id: int, kind: str, key: str) -> dict:
+    return dict(PROGRESS.get((kit_id, kind, key)) or {"stage": "waiting", "count": 0})
+
+
 def _launch(kit_id: int, kind: str, key: str, run: str, think: Callable[[], object], store: Callable[[object, object], str]) -> Callable[[], None]:
     def work() -> None:
+        mine = (kit_id, kind, key)
+        PROGRESS[mine] = {"stage": "waiting", "count": 0}  # for one of this tool's two places in line
+        llm.listener.tell = lambda stage, count=0: PROGRESS.__setitem__(mine, {"stage": stage, "count": count})
         try:
             with _slots:
                 result = think()
@@ -37,6 +49,9 @@ def _launch(kit_id: int, kind: str, key: str, run: str, think: Callable[[], obje
             shown = str(error) if isinstance(error, (RuntimeError, repo.Refused)) else "Something went wrong. Try again."
             with db.db() as conn:
                 repo.finish_job(conn, kit_id, kind, key, run, "failed", shown)
+        finally:
+            llm.listener.tell = None
+            PROGRESS.pop(mine, None)
 
     def start() -> None:
         if config.jobs_inline():  # tests
@@ -87,6 +102,7 @@ def read_paper(conn, kit: dict, data: bytes, user: User, notes: str = "") -> Cal
     today = clock.now().date().isoformat()
 
     def think() -> tuple[dict, dict]:
+        llm.tell("pdf")
         paper = pdftext.extract(data) if data else ""
         system, asked = prompts.facts(about, _untagged(paper), _untagged(notes), today)
         reply = llm.json_of(llm.chat(system, asked, kind="facts", temperature=0.1))
@@ -146,6 +162,7 @@ def write_posts(conn, kit: dict, key: str, moment: str, instruction: str, user: 
         posts = ask()
         over = counts.problems(posts)
         if over:  # once more, told what was too long; whatever comes back is shown with its count
+            llm.tell("again")
             posts = ask(" ".join(over))
         return posts
 
