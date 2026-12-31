@@ -25,6 +25,7 @@ def run() -> int:
             to = repo.recipients(conn, kit)
             repo.mark_reminded(conn, kit["id"])
             if to:
+                repo.log_reminded(conn, to)
                 mail.talk_today(kit, to, repo.talk_when(kit))
                 sent += 1
     return sent

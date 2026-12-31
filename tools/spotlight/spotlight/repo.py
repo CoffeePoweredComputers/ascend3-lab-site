@@ -595,7 +595,7 @@ def working(conn: sqlite3.Connection, kit_id: int) -> list[dict]:
 
 REMIND_AT = time(7, 0)
 REMIND_BEFORE = timedelta(hours=2)
-REMIND_GAP = timedelta(hours=20)
+REMIND_MOST = 3  # reminders one person gets in a day, across every kit
 
 
 def talk_when(kit: dict) -> str:
@@ -631,15 +631,11 @@ def remind_window(kit: dict) -> Optional[tuple[datetime, datetime]]:
 
 
 def due_reminders(conn: sqlite3.Connection) -> list[dict]:
-    """Kits whose reminder is due. Moving a talk arms its reminder again, so a
-    kit is also held to one email in REMIND_GAP: editing the date back and
-    forth cannot be used to send mail over and over."""
     now, out = clock.now(), []
     for row in conn.execute("SELECT * FROM kit WHERE talk_date != '' AND reminded_at IS NULL").fetchall():
         try:
             window = remind_window(dict(row))
-            mailed = datetime.fromisoformat(row["mailed_at"]) if row["mailed_at"] else None
-            if window and window[0] <= now <= window[1] and not (mailed and now - mailed < REMIND_GAP):
+            if window and window[0] <= now <= window[1]:
                 out.append(_view(row))
         except Exception:  # noqa: BLE001 - skip the one kit, keep the rest
             continue
@@ -650,8 +646,20 @@ def recipients(conn: sqlite3.Connection, kit: dict) -> list[str]:
     """The lab members on the paper whose address the lab mailer will take.
     One address outside its domain and it refuses the whole message."""
     suffix = "@" + config.mail_domain()
-    return sorted(a["email"] for a in authors(conn, kit["id"]) if a["email"].endswith(suffix))[:20]
+    since = (clock.now() - timedelta(days=1)).isoformat()
+    out = []
+    for email in sorted(a["email"] for a in authors(conn, kit["id"]) if a["email"].endswith(suffix))[:20]:
+        # Moving a talk arms its reminder again, and a kit can be deleted and
+        # made again. Neither may be a way to mail someone over and over.
+        if conn.execute("SELECT COUNT(*) FROM reminder_log WHERE email = ? AND sent_at > ?", (email, since)).fetchone()[0] < REMIND_MOST:
+            out.append(email)
+    return out
+
+
+def log_reminded(conn: sqlite3.Connection, to: list[str]) -> None:
+    conn.execute("DELETE FROM reminder_log WHERE sent_at < ?", ((clock.now() - timedelta(days=7)).isoformat(),))
+    conn.executemany("INSERT INTO reminder_log (email, sent_at) VALUES (?, ?)", [(email, clock.now().isoformat()) for email in to])
 
 
 def mark_reminded(conn: sqlite3.Connection, kit_id: int) -> None:
-    conn.execute("UPDATE kit SET reminded_at = ?, mailed_at = ? WHERE id = ?", (clock.stamp(), clock.stamp(), kit_id))
+    conn.execute("UPDATE kit SET reminded_at = ? WHERE id = ?", (clock.stamp(), kit_id))

@@ -36,20 +36,14 @@ def extract(data: bytes) -> str:
     if not data.lstrip()[:5].startswith(b"%PDF"):
         raise Unreadable("That file is not a PDF.")
     try:
-        done = subprocess.run([sys.executable, "-m", "spotlight.pdftext"], input=data, capture_output=True, timeout=READ_SECONDS, preexec_fn=_limits)
+        done = subprocess.run([sys.executable, "-m", "spotlight.pdftext"], input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=READ_SECONDS)
     except subprocess.TimeoutExpired:
         raise Unreadable("That PDF took too long to read. Fill the fact sheet in by hand instead.") from None
     if done.returncode == 3:
-        raise Unreadable(done.stderr.decode("utf-8", "replace").strip().splitlines()[-1][:200])  # the last line: the parser logs above it
+        raise Unreadable(done.stdout.decode("utf-8", "replace").strip()[:200])
     if done.returncode != 0:
         raise Unreadable("That PDF could not be read.")
     return done.stdout.decode("utf-8", "replace")
-
-
-def _limits() -> None:
-    import resource
-
-    resource.setrlimit(resource.RLIMIT_AS, (READ_MEMORY, READ_MEMORY))
 
 
 def _extract(data: bytes) -> str:
@@ -89,8 +83,13 @@ def found(quote: str, squashed_paper: str) -> bool:
 
 
 if __name__ == "__main__":  # the second process: PDF on stdin, text on stdout
+    import resource
+
+    # Set here and not by the parent before exec: the parent has other threads
+    # running, and code run between fork and exec there can deadlock.
+    resource.setrlimit(resource.RLIMIT_AS, (READ_MEMORY, READ_MEMORY))
     try:
         sys.stdout.buffer.write(_extract(sys.stdin.buffer.read()).encode("utf-8"))
     except Unreadable as problem:
-        sys.stderr.write(str(problem))
+        sys.stdout.buffer.write(str(problem).encode("utf-8"))  # exit code 3: stdout is the reason, not the text
         sys.exit(3)

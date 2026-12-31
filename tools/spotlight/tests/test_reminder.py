@@ -93,11 +93,11 @@ def test_a_date_no_calendar_can_hold_is_refused_and_cannot_stop_the_reminders(cl
     assert scheduler.run() == 1 and kit
 
 
-def test_moving_the_talk_back_and_forth_cannot_send_mail_over_and_over(client, clock, data_dir):
-    kit = talk(client)
+def test_nobody_is_mailed_over_and_over_by_moving_talks_or_remaking_kits(client, clock, data_dir):
     clock.set("2027-02-09T22:00")
-    assert scheduler.run() == 1
-    for date in ("2027-02-11", "2027-02-10"):  # away, and back to today
-        client.post(f"/kit/{kit}/edit", data=kit_form(talk_date=date, talk_time="09:30", talk_tz="Australia/Brisbane"), headers=S1)
-    assert scheduler.run() == 0 and len(outbox(data_dir)) == 1
-    assert "student1@example.edu listed you on this paper" in outbox(data_dir)[0]["text"]
+    for _ in range(5):  # a kit made, reminded, deleted, and made again
+        kit = talk(client)
+        scheduler.run()
+        assert client.post(f"/kit/{kit}/delete", data={"sure": "yes"}, headers=S1).headers["location"].startswith("/?ok=")
+    assert len(outbox(data_dir)) == repo.REMIND_MOST
+    assert "you are listed as an author" in outbox(data_dir)[0]["text"]

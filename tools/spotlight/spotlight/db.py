@@ -73,7 +73,6 @@ MIGRATIONS = [
         news_description   TEXT NOT NULL DEFAULT '',
         news_version       INTEGER NOT NULL DEFAULT 0,
         reminded_at        TEXT,
-        mailed_at          TEXT,
         created_by         TEXT NOT NULL,
         created_at         TEXT NOT NULL,
         updated_at         TEXT NOT NULL
@@ -117,6 +116,14 @@ MIGRATIONS = [
         finished_at TEXT,
         PRIMARY KEY (kit_id, kind, owner)
     );
+
+    -- Every reminder sent, by who received it. Not tied to a kit, so deleting
+    -- a kit does not erase it: it is what holds a person to a few a day.
+    CREATE TABLE reminder_log (
+        email   TEXT NOT NULL,
+        sent_at TEXT NOT NULL
+    );
+    CREATE INDEX reminder_log_email ON reminder_log (email, sent_at);
     """,
 ]
 

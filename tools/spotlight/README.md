@@ -104,8 +104,7 @@ On the day of the talk the lab members on the paper get one email, at 07:00 in
 the conference's time zone, or two hours before the talk if that is earlier.
 It has the title and a link to the talk-day posts, and none of the posts. It is
 not sent once that day is over there, and moving the talk arms it again,
-though a kit sends at most one email in 20 hours. The message says who listed
-the reader on the paper.
+though nobody is sent more than three reminders in a day, across every kit.
 
 The tool sends no mail itself. It writes a file to `/data/outbox` and the
 lab's mailer sends it (`mailer/README.md`); `spotlight` is listed in

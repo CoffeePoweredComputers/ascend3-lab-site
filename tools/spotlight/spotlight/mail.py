@@ -46,6 +46,6 @@ def talk_today(kit, to: list[str], when: str) -> None:
         "The posts for the day of the talk are here, ready to copy. If yours have not"
         " been written yet, the same page writes them:\n"
         f"{link}\n\n"
-        f"You get this because {kit['created_by']} listed you on this paper in Spotlight, the lab's tool.\n"
+        "You get this because you are listed as an author on this paper's kit in Spotlight, the lab's tool.\n"
         "Nothing is posted for you. Copy the text into X, LinkedIn or Bluesky yourself.\n",
     )
