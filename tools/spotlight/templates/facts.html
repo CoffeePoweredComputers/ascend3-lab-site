@@ -15,12 +15,13 @@
 
   {% if model != 'off' %}
     <form method="post" action="{{ root }}/kit/{{ kit.id }}/facts/read" enctype="multipart/form-data" class="section">
-      <div class="row">
-        <label>{{ 'Read the paper again' if kit.sheet.finding else 'Read the paper' }} <small>PDF, up to 20 MB. It is read once by VT's ARC model and is not kept</small>
-          <input type="file" name="pdf" accept="application/pdf,.pdf" required>
-        </label>
-        <button class="quiet">Read it</button>
-      </div>
+      <label>{{ 'Read the paper again' if kit.sheet.finding else 'Read the paper' }} <small>PDF, up to 20 MB. It is read once by VT's ARC model and is not kept</small>
+        <input type="file" name="pdf" accept="application/pdf,.pdf">
+      </label>
+      <label>About the paper, in your own words <small>optional with a PDF, or in place of one</small>
+        <textarea name="notes" rows="3" maxlength="6000"></textarea>
+      </label>
+      <button class="quiet">Read it</button>
       {% if kit.sheet.finding %}<p class="hint">Reading again replaces the sheet below, and it has to be confirmed again.</p>{% endif %}
     </form>
   {% else %}

@@ -16,7 +16,7 @@ from __future__ import annotations
 import threading
 from typing import Callable
 
-from spotlight import config, counts, db, llm, pdftext, prompts, repo
+from spotlight import clock, config, counts, db, llm, pdftext, prompts, repo
 from spotlight.auth import User
 
 # ARC is shared. Two calls at a time from this tool is plenty.
@@ -45,22 +45,34 @@ def _launch(kit_id: int, kind: str, key: str, run: str, think: Callable[[], obje
     return start
 
 
-def read_paper(conn, kit: dict, data: bytes, user: User) -> Callable[[], None]:
-    """Read a PDF into the kit's fact sheet. The bytes and the text are held by
-    this job alone and are gone when it ends."""
+def read_paper(conn, kit: dict, data: bytes, user: User, notes: str = "") -> Callable[[], None]:
+    """Read a PDF, or a person's own description of the paper, or both, into
+    the kit's fact sheet and into the paper details nobody has filled in. The
+    bytes, the text and the description are held by this job alone and are
+    gone when it ends."""
+    notes = repo.text(notes, repo.NOTES)
+    if not data and len(notes) < repo.MIN_NOTES:
+        raise repo.Refused("Choose the paper's PDF, or describe the paper in a few sentences.")
     run = repo.start_job(conn, kit["id"], "facts", "", user.email)
-    about = {"title": kit["title"], "venue": kit["venue"]}
+    about = {"title": "" if kit["title"] == repo.UNTITLED else kit["title"], "venue": kit["venue"]}
+    today = clock.now().date().isoformat()
 
-    def think() -> dict:
-        paper = pdftext.extract(data)
-        system, asked = prompts.facts(about, paper)
-        return repo.read_sheet(llm.json_of(llm.chat(system, asked, kind="facts", temperature=0.1)), paper)
+    def think() -> tuple[dict, dict]:
+        paper = pdftext.extract(data) if data else ""
+        system, asked = prompts.facts(about, paper, notes, today)
+        reply = llm.json_of(llm.chat(system, asked, kind="facts", temperature=0.1))
+        # A quote is looked for in the paper; with no paper, in the description.
+        return repo.read_sheet(reply, paper or notes), repo.read_details(reply.get("details"))
 
-    def store(conn, sheet: dict) -> str:
+    def store(conn, read: tuple[dict, dict]) -> str:
+        sheet, details = read
         repo.store_read_sheet(conn, kit["id"], sheet)
+        filled = repo.fill_details(conn, kit["id"], details)
         quotes = [r for r in sheet["results"] if r["quote"]]
         found = sum(r["check"] == "found" for r in quotes)
-        return f"Read. {found} of {len(quotes)} quotes were found in the paper. Check the sheet and confirm it."
+        source = "the paper" if data else "your description"
+        said = f"Read. {found} of {len(quotes)} quotes were found in {source}. Check the sheet and confirm it."
+        return said + (" The paper details were filled in too: check them under Paper details." if filled else "")
 
     return _launch(kit["id"], "facts", "", run, think, store)
 

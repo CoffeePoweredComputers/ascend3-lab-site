@@ -26,7 +26,15 @@ Being a site admin is not enough to be the PI.
 
 ## How a kit goes
 
-1. **Details.** Title, authors, venue, a link if there is one, the lab members
+1. **The paper.** A new kit takes the PDF, a description in the person's
+   own words (where it was accepted, when the talk is, what it found), or
+   both. One model call fills in the paper details and the fact sheet. The
+   description is treated like the paper: read once, not kept. Whoever made
+   the kit starts as its first author and adds the lab's other authors under
+   Paper details. Details a person typed are never replaced by a later read.
+   "Fill in the details by hand" gives the full form instead, which is also
+   what shows when no model is set up.
+1. **Details, by hand.** Title, authors, venue, a link if there is one, the lab members
    on the paper with a role each (first author, co-author, advisor), handles
    for co-authors outside the lab, and the talk when it is known. A DOI or an
    arXiv id fills the first few in (`spotlight/metadata.py`: Crossref, then
@@ -119,7 +127,7 @@ outside it.
 | | |
 | --- | --- |
 | `/` | My kits (the PI: every kit) |
-| `/new` | A new kit. `?lookup=` fills the details from a DOI or arXiv id |
+| `/new` | A new kit from a PDF or a description. `?by=hand` is the full form; `?lookup=` fills it from a DOI or arXiv id |
 | `/style`, `/style/lab` | A member's style; the lab account's (PI only) |
 | `/kit/<id>` | Overview: what to do next, who is on it and their handles, delete |
 | `/kit/<id>/edit` | Paper details, people, the talk |

@@ -72,7 +72,7 @@ def test_a_file_that_cannot_be_read_says_why_and_changes_nothing(client):
         assert run["status"] == "failed" and why in run["detail"], why
         assert why in client.get(f"/kit/{kit}/facts", headers=S1).text
     assert stored(kit)["sheet"]["finding"].startswith("Mock finding")
-    assert "Choose the paper's PDF first" in flash(client.post(f"/kit/{kit}/facts/read", data={}, headers=S1))
+    assert "Choose the paper's PDF, or describe" in flash(client.post(f"/kit/{kit}/facts/read", data={}, headers=S1))
 
 
 def test_without_a_model_the_pdf_is_not_read_and_the_page_says_so(client, monkeypatch):

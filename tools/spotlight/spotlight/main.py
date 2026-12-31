@@ -65,7 +65,7 @@ templates.env.globals.update(
 
 
 def _takes_pdf(path: str) -> bool:
-    return path == "/new" or (path.startswith("/kit/") and path.endswith("/facts/read"))
+    return path in ("/new", "/new/quick") or (path.startswith("/kit/") and path.endswith("/facts/read"))
 
 
 class BodyLimit:
@@ -296,7 +296,25 @@ def new_kit(request: Request, lookup: str = ""):
     fields = _kit_fields(found or {}, [(user.email, "first")], [])
     if found:
         fields["paper_url"] = found.get("url", "")
-    return page(request, "new.html", user=user, at="new", f=fields, lookup=lookup, error=error)
+    return page(request, "new.html", user=user, at="new", f=fields, lookup=lookup, error=error, by_hand=bool(lookup.strip()) or request.query_params.get("by") == "hand")
+
+
+@app.post("/new/quick")
+async def create_quick_kit(request: Request):
+    """A kit from the paper alone: the PDF, a description in the person's own
+    words, or both. The model fills in the details and the fact sheet."""
+    user = auth.require(request)
+    form = await request.form()
+    data, notes = await _pdf(form), str(form.get("notes") or "")
+    if llm.mode() == "off":
+        raise repo.Refused("No model is set up for this tool yet. Fill the details in by hand.")
+    with db.db() as conn:
+        if not data and len(repo.text(notes, repo.NOTES)) < repo.MIN_NOTES:
+            raise repo.Refused("Choose the paper's PDF, or describe the paper in a few sentences.")
+        kit_id = repo.create_quick(conn, user)
+        launch = jobs.read_paper(conn, repo.open_kit(conn, user, kit_id), data, user, notes)
+    launch()
+    return go(f"/kit/{kit_id}/facts", ok="The kit is made. The paper is being read: its details and fact sheet fill in when that is done.")
 
 
 async def _pdf(form) -> bytes:
@@ -320,7 +338,7 @@ async def create_kit(request: Request):
             if data and llm.mode() != "off":
                 launch = jobs.read_paper(conn, repo.open_kit(conn, user, kit_id), data, user)
     except repo.Refused as err:
-        return page(request, "new.html", status_code=400, user=user, at="new", f=_typed_kit(form), lookup="", error=f"{err} Choose the PDF again before you save." if data else str(err))
+        return page(request, "new.html", status_code=400, user=user, at="new", by_hand=True, f=_typed_kit(form), lookup="", error=f"{err} Choose the PDF again before you save." if data else str(err))
     if launch:
         launch()
         return go(f"/kit/{kit_id}/facts", ok="The kit is saved and the paper is being read.")
@@ -421,12 +439,10 @@ async def read_pdf(request: Request, kit_id: int):
         repo.open_kit(conn, user, kit_id)
     form = await request.form()
     data = await _pdf(form)
-    if not data:
-        raise repo.Refused("Choose the paper's PDF first.")
     if llm.mode() == "off":
         raise repo.Refused("No model is set up for this tool yet, so a PDF cannot be read. Fill the sheet in by hand.")
     with db.db() as conn:
-        launch = jobs.read_paper(conn, repo.open_kit(conn, user, kit_id), data, user)
+        launch = jobs.read_paper(conn, repo.open_kit(conn, user, kit_id), data, user, str(form.get("notes") or ""))
     launch()
     return go(f"/kit/{kit_id}/facts")
 

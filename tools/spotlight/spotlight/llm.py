@@ -153,10 +153,19 @@ def _mock(kind: str, user: str) -> str:
     one that is not, so both marks appear."""
     title = _line(user, "Title") or "the paper"
     if kind == "facts":
-        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", " ".join(_between(user, "paper").split())) if len(s.strip()) >= 40]
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", " ".join((_between(user, "paper") or _between(user, "notes")).split())) if len(s.strip()) >= 40]
         results = [{"text": f"Result {i + 1}, in the mock model's words.", "quote": s[:300]} for i, s in enumerate(sentences[:2])]
         results.append({"text": "A result the mock model made up.", "quote": "This sentence was invented by the mock model and is not in the paper."})
+        source = _between(user, "paper") or _between(user, "notes")
+        notes = _between(user, "notes")
+        if title == "the paper":
+            title = (source.strip().splitlines() or ["A mock title"])[0][:120]
         return json.dumps({
+            "details": {
+                "title": title, "authors": "Mock Author, Second Mock", "venue": "Mock Venue 2027", "year": "2027", "paper_url": "not a link",
+                "talk_date": "2027-03-18" if "talk" in notes.lower() else "", "talk_time": "14:30" if "talk" in notes.lower() else "",
+                "talk_tz": "Europe/Amsterdam" if "talk" in notes.lower() else "", "talk_where": "Room 5" if "talk" in notes.lower() else "",
+            },
             "finding": f"Mock finding for {title}.",
             "studied": "Mock: who and what was studied.",
             "method": "Mock: how it was studied.",

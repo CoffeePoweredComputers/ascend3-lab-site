@@ -265,6 +265,59 @@ def create_kit(conn: sqlite3.Connection, user: User, form) -> int:
     return cursor.lastrowid
 
 
+UNTITLED = "Untitled paper"  # a kit made from a PDF or a description, until the model has read its title
+NOTES = 6000
+MIN_NOTES = 40
+
+
+def create_quick(conn: sqlite3.Connection, user: User) -> int:
+    """A kit with nothing in it yet but the person who made it. Its details
+    are read from the paper."""
+    now = clock.stamp()
+    cursor = conn.execute(
+        "INSERT INTO kit (title, credits, created_by, created_at, updated_at) VALUES (?, '[]', ?, ?, ?)", (UNTITLED, user.email, now, now),
+    )
+    _set_authors(conn, cursor.lastrowid, [(user.email, "first")])
+    return cursor.lastrowid
+
+
+def read_details(reply) -> dict:
+    """The paper details a model gave, each checked the way a typed one is.
+    One that does not pass is dropped, not refused: a person fills it in."""
+    reply = reply if isinstance(reply, dict) else {}
+    out = {}
+    for name, limit in (("title", 300), ("authors", 600), ("venue", 200), ("talk_where", 120), ("talk_session", 160)):
+        out[name] = line(reply.get(name) if isinstance(reply.get(name), str) else "", limit)
+    year = str(reply.get("year") or "").strip()
+    out["year"] = int(year) if year.isdigit() and 1900 <= int(year) <= 2100 else None
+    for name, check in (("paper_url", web_url), ("talk_date", lambda v: _date(v, "date")), ("talk_tz", lambda v: _zone(v) if line(v, 60) else "")):
+        try:
+            out[name] = check(reply.get(name) if isinstance(reply.get(name), str) else "")
+        except Refused:
+            out[name] = ""
+    time_given = line(reply.get("talk_time") if isinstance(reply.get("talk_time"), str) else "", 5)
+    out["talk_time"] = time_given if _TIME.match(time_given) and out["talk_date"] else ""
+    if not out["talk_date"]:
+        out["talk_tz"] = ""
+    elif not out["talk_tz"]:
+        out["talk_tz"] = DEFAULT_TZ
+    return out
+
+
+def fill_details(conn: sqlite3.Connection, kit_id: int, details: dict) -> list[str]:
+    """Put what the model read into the details nobody has filled in. What a
+    person typed is never replaced. Returns the names of what was filled."""
+    row = conn.execute("SELECT * FROM kit WHERE id = ?", (kit_id,)).fetchone()
+    if not row:
+        return []
+    fresh = {k: v for k, v in details.items() if v and (not row[k] or (k == "title" and row[k] == UNTITLED))}
+    if row["talk_date"]:  # a talk someone set is theirs, whole
+        fresh = {k: v for k, v in fresh.items() if not k.startswith("talk_")}
+    if fresh:
+        conn.execute(f"UPDATE kit SET {', '.join(f'{k} = ?' for k in fresh)}, updated_at = ? WHERE id = ?", (*fresh.values(), clock.stamp(), kit_id))
+    return sorted(fresh)
+
+
 def update_kit(conn: sqlite3.Connection, kit: dict, form) -> None:
     details, people = _details(form), _authors(form)
     # Drafts belong to the people on the paper. Taking someone off it must not
