@@ -32,11 +32,11 @@ def run() -> int:
 
 def _loop() -> None:
     while True:
-        try:
-            run()
-            db.maybe_backup()
-        except Exception as err:  # never let one bad pass end the thread
-            print(f"spotlight: scheduler pass failed: {type(err).__name__}", flush=True)
+        for step in (run, db.maybe_backup):  # each on its own: a failed reminder pass must not stop backups
+            try:
+                step()
+            except Exception as err:  # never let one bad pass end the thread
+                print(f"spotlight: scheduler {step.__name__} failed: {type(err).__name__}", flush=True)
         time.sleep(EVERY_SECONDS)
 
 

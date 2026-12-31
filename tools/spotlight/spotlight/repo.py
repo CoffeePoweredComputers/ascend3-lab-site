@@ -184,7 +184,8 @@ def _date(value, what: str) -> str:
     try:
         if not _DATE.match(raw):
             raise ValueError
-        datetime.strptime(raw, "%Y-%m-%d")
+        if not 2000 <= datetime.strptime(raw, "%Y-%m-%d").year <= 2100:
+            raise ValueError
     except ValueError:
         raise Refused(f"The {what} is a date such as 2027-03-18.") from None
     return raw
@@ -594,6 +595,7 @@ def working(conn: sqlite3.Connection, kit_id: int) -> list[dict]:
 
 REMIND_AT = time(7, 0)
 REMIND_BEFORE = timedelta(hours=2)
+REMIND_GAP = timedelta(hours=20)
 
 
 def talk_when(kit: dict) -> str:
@@ -617,20 +619,30 @@ def remind_window(kit: dict) -> Optional[tuple[datetime, datetime]]:
         day = datetime.strptime(kit["talk_date"], "%Y-%m-%d").date()
     except (KeyError, ValueError, OSError):
         return None
-    start = datetime.combine(day, REMIND_AT, zone)
-    if kit["talk_time"]:
-        hour, minute = (int(n) for n in kit["talk_time"].split(":"))
-        start = min(start, datetime.combine(day, time(hour, minute), zone) - REMIND_BEFORE)
-    end = datetime.combine(day, time(23, 59, 59), zone)
-    return start.astimezone(timezone.utc), end.astimezone(timezone.utc)
+    try:
+        start = datetime.combine(day, REMIND_AT, zone)
+        if kit["talk_time"]:
+            hour, minute = (int(n) for n in kit["talk_time"].split(":"))
+            start = min(start, datetime.combine(day, time(hour, minute), zone) - REMIND_BEFORE)
+        end = datetime.combine(day, time(23, 59, 59), zone)
+        return start.astimezone(timezone.utc), end.astimezone(timezone.utc)
+    except (ValueError, OverflowError):  # one kit's odd date must not stop everyone's reminders
+        return None
 
 
 def due_reminders(conn: sqlite3.Connection) -> list[dict]:
+    """Kits whose reminder is due. Moving a talk arms its reminder again, so a
+    kit is also held to one email in REMIND_GAP: editing the date back and
+    forth cannot be used to send mail over and over."""
     now, out = clock.now(), []
     for row in conn.execute("SELECT * FROM kit WHERE talk_date != '' AND reminded_at IS NULL").fetchall():
-        window = remind_window(dict(row))
-        if window and window[0] <= now <= window[1]:
-            out.append(_view(row))
+        try:
+            window = remind_window(dict(row))
+            mailed = datetime.fromisoformat(row["mailed_at"]) if row["mailed_at"] else None
+            if window and window[0] <= now <= window[1] and not (mailed and now - mailed < REMIND_GAP):
+                out.append(_view(row))
+        except Exception:  # noqa: BLE001 - skip the one kit, keep the rest
+            continue
     return out
 
 
@@ -642,4 +654,4 @@ def recipients(conn: sqlite3.Connection, kit: dict) -> list[str]:
 
 
 def mark_reminded(conn: sqlite3.Connection, kit_id: int) -> None:
-    conn.execute("UPDATE kit SET reminded_at = ? WHERE id = ?", (clock.stamp(), kit_id))
+    conn.execute("UPDATE kit SET reminded_at = ?, mailed_at = ? WHERE id = ?", (clock.stamp(), clock.stamp(), kit_id))

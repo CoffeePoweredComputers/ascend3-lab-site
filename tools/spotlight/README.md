@@ -47,7 +47,8 @@ Being a site admin is not enough to be the PI.
 ## The paper is not kept
 
 An accepted paper is usually not public yet. The upload is held in memory by
-one job: its text goes to the model, the model's quotes are checked against
+one job, and parsed by a second process with a time and memory limit
+(`spotlight/pdftext.py`), which it reaches over a pipe: its text goes to the model, the model's quotes are checked against
 it, and both are dropped when the job ends. Nothing of it is written under
 `/data`, no table has a column for it, and prompts and replies are never
 logged. (While it uploads, a PDF over 1 MB passes through the container's own
@@ -102,7 +103,9 @@ marked: a person shortens it. Nothing is refused for length.
 On the day of the talk the lab members on the paper get one email, at 07:00 in
 the conference's time zone, or two hours before the talk if that is earlier.
 It has the title and a link to the talk-day posts, and none of the posts. It is
-not sent once that day is over there, and moving the talk arms it again.
+not sent once that day is over there, and moving the talk arms it again,
+though a kit sends at most one email in 20 hours. The message says who listed
+the reader on the paper.
 
 The tool sends no mail itself. It writes a file to `/data/outbox` and the
 lab's mailer sends it (`mailer/README.md`); `spotlight` is listed in

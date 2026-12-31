@@ -73,6 +73,7 @@ MIGRATIONS = [
         news_description   TEXT NOT NULL DEFAULT '',
         news_version       INTEGER NOT NULL DEFAULT 0,
         reminded_at        TEXT,
+        mailed_at          TEXT,
         created_by         TEXT NOT NULL,
         created_at         TEXT NOT NULL,
         updated_at         TEXT NOT NULL

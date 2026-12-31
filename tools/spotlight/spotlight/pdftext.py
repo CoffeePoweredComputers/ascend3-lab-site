@@ -9,12 +9,16 @@ here writes to disk.
 from __future__ import annotations
 
 import io
+import subprocess
+import sys
 import unicodedata
 
 MAX_BYTES = 20 * 1024 * 1024
 MAX_PAGES = 80
 MAX_CHARS = 240_000   # about 60,000 tokens: a long paper, well inside the model's window
 MIN_CHARS = 400       # less than this and there was nothing to read
+READ_SECONDS = 90     # a paper takes a second or two; a file built to hang the parser is stopped here
+READ_MEMORY = 400 * 1024 * 1024
 MIN_QUOTE = 12        # letters and digits; a shorter "quote" would match by accident
 
 
@@ -23,10 +27,32 @@ class Unreadable(RuntimeError):
 
 
 def extract(data: bytes) -> str:
+    """The PDF's text. The parsing is done by a second process with a time
+    limit and a memory limit, so a file built to hang or bloat the parser
+    costs that process and not the tool. The file goes to it over a pipe and
+    the text comes back over one; neither touches the disk."""
     if len(data) > MAX_BYTES:
         raise Unreadable("That PDF is over 20 MB.")
     if not data.lstrip()[:5].startswith(b"%PDF"):
         raise Unreadable("That file is not a PDF.")
+    try:
+        done = subprocess.run([sys.executable, "-m", "spotlight.pdftext"], input=data, capture_output=True, timeout=READ_SECONDS, preexec_fn=_limits)
+    except subprocess.TimeoutExpired:
+        raise Unreadable("That PDF took too long to read. Fill the fact sheet in by hand instead.") from None
+    if done.returncode == 3:
+        raise Unreadable(done.stderr.decode("utf-8", "replace").strip().splitlines()[-1][:200])  # the last line: the parser logs above it
+    if done.returncode != 0:
+        raise Unreadable("That PDF could not be read.")
+    return done.stdout.decode("utf-8", "replace")
+
+
+def _limits() -> None:
+    import resource
+
+    resource.setrlimit(resource.RLIMIT_AS, (READ_MEMORY, READ_MEMORY))
+
+
+def _extract(data: bytes) -> str:
     try:
         from pypdf import PdfReader
 
@@ -60,3 +86,11 @@ def found(quote: str, squashed_paper: str) -> bool:
     """Is this quote in the paper, word for word?"""
     q = squash(quote)
     return len(q) >= MIN_QUOTE and q in squashed_paper
+
+
+if __name__ == "__main__":  # the second process: PDF on stdin, text on stdout
+    try:
+        sys.stdout.buffer.write(_extract(sys.stdin.buffer.read()).encode("utf-8"))
+    except Unreadable as problem:
+        sys.stderr.write(str(problem))
+        sys.exit(3)
