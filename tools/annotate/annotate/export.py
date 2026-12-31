@@ -74,6 +74,12 @@ QUERIES = {
           AND NOT (m.kind = 'jotting' AND EXISTS (
               SELECT 1 FROM assignment a JOIN batch b ON b.id = a.batch_id
               WHERE a.item_id = m.item_id AND b.kind = 'round' AND b.status = 'open'))
+          -- Where everything is read before any round (Study.suggest), so is a
+          -- jot on any card whose round is not closed yet, dealt or not: the
+          -- lead codes too, and would otherwise read the others' jots here.
+          AND NOT (:all_read = 1 AND m.kind = 'jotting' AND m.item_id IS NOT NULL AND NOT EXISTS (
+              SELECT 1 FROM assignment a JOIN batch b ON b.id = a.batch_id
+              WHERE a.item_id = m.item_id AND b.kind = 'round' AND b.status = 'closed'))
         ORDER BY m.id
     """,
     # The cards and passages each person marked with Quote. Private in the
@@ -179,7 +185,8 @@ def table(conn: sqlite3.Connection, name: str, dataset_id: int) -> str:
     elif name == HISTORY:
         header, rows = code_history(conn, dataset_id)
     else:
-        cursor = conn.execute(QUERIES[name], {"dataset": dataset_id})
+        kind = conn.execute("SELECT kind FROM dataset WHERE id = ?", (dataset_id,)).fetchone()["kind"]
+        cursor = conn.execute(QUERIES[name], {"dataset": dataset_id, "all_read": int(bool(studies.get(kind).suggest))})
         header, rows = [column[0] for column in cursor.description], cursor
     writer.writerow(header)
     writer.writerows([_inert(cell) for cell in row] for row in rows)

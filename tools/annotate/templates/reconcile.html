@@ -20,6 +20,26 @@
       <form method="post" class="reconcile">
         {% set both = card.both | map('extract', labels) | list %}
         {{ parts.round_steps('reconcile') }}
+        {% if single %}
+          {# One code a card: pick the one they settle on, of those chosen. #}
+          <p class="lab">They chose differently. Which one is it?</p>
+          <div class="scroll">
+            <table class="splits">
+              <thead><tr><th>Chosen</th>{% for c in coders %}<th>{{ c }}</th>{% endfor %}<th>Agreed</th></tr></thead>
+              <tbody>
+                {% for code in card.split | sort %}
+                  <tr class="split">
+                    <td>{{ labels.get(code, code) }}<p class="said">{{ definitions.get(code, '') }}</p></td>
+                    {% for c in coders %}<td class="c">{{ '✓' if code in card.by_coder[c] else '☐' }}</td>{% endfor %}
+                    <td>
+                      <label class="pick__one"><input type="radio" name="pick" value="{{ code }}" required {% if card.consensus is not none and code in card.consensus %}checked{% endif %} {% if not recording %}disabled{% endif %}><span>This one</span></label>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
         <p class="lab">{{ 'Both' if coders | length == 2 else 'Everyone' }} ticked: {{ both | join(', ') if both else 'nothing' }}</p>
         <div class="scroll">
           <table class="splits">
@@ -41,6 +61,7 @@
             </tbody>
           </table>
         </div>
+        {% endif %}
         {% if recording %}
           <label data-key="w"><kbd>W</kbd> Why <small class="legend-note">optional, short</small> <input name="why" maxlength="500" value="{{ card.why }}" autocomplete="off"></label>
           <button class="big big--go" data-key="Enter"><kbd>Enter</kbd><b>Record and forward</b></button>

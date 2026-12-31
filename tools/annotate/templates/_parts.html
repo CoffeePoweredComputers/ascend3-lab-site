@@ -425,4 +425,49 @@
   </ol>
 {% endmacro %}
 
+{# The lead's changes to a codebook draft on the round pathway: add, rename or
+   reword, merge, drop. `base` is where the forms post (…/add, /edit, /merge,
+   /drop). `add_note` says from when an added code is used; empty leaves the
+   Add form out. #}
+{% macro draft_forms(base, codes, add_note='') %}
+  {% if add_note %}
+    <details class="fold rp-fold">
+      <summary>Add a code</summary>
+      <form method="post" action="{{ base }}/add" class="stack">
+        <label>Name <input name="label" maxlength="80" required></label>
+        <label>Definition <textarea name="definition" rows="2" required></textarea></label>
+        <button class="quiet">Add</button> <span class="said">{{ add_note }}</span>
+      </form>
+    </details>
+  {% endif %}
+  <details class="fold rp-fold">
+    <summary>Rename or reword</summary>
+    <p class="said">The same code: the new name and definition show on every {{ study.noun }} already carrying it.</p>
+    {% for c in codes %}
+      <form method="post" action="{{ base }}/edit" class="reword">
+        <input type="hidden" name="key" value="{{ c.key }}">
+        <label>Name <input name="label" maxlength="80" value="{{ c.label }}" required></label>
+        <label>Definition <textarea name="definition" rows="2" required>{{ c.definition }}</textarea></label>
+        <button class="quiet">Save {{ c.label }}</button>
+      </form>
+    {% endfor %}
+  </details>
+  <details class="fold rp-fold">
+    <summary>Merge</summary>
+    <form method="post" action="{{ base }}/merge" class="stack">
+      <label>This code goes <select name="from">{% for c in codes %}<option value="{{ c.key }}">{{ c.label }}</option>{% endfor %}</select></label>
+      <label>into <select name="into">{% for c in codes %}<option value="{{ c.key }}" {% if loop.index == 2 %}selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></label>
+      <button class="quiet">Merge</button> <span class="said">{{ study.noun | capitalize }}s carrying it carry the other instead.</span>
+    </form>
+  </details>
+  <details class="fold rp-fold">
+    <summary>Drop</summary>
+    <form method="post" action="{{ base }}/drop" class="stack">
+      <label>Code <select name="key">{% for c in codes %}<option value="{{ c.key }}">{{ c.label }}</option>{% endfor %}</select></label>
+      <button class="quiet danger">Drop</button>
+      <span class="said">{{ 'Only one no ' ~ study.noun ~ ' carries: each keeps exactly one, so merge a used one instead.' if study.question[2] == 'single' else 'It comes off every ' ~ study.noun ~ ' carrying it.' }}</span>
+    </form>
+  </details>
+{% endmacro %}
+
 {% macro stat(value) %}{% if value is none %}<span class="muted">undefined</span>{% else %}{{ '%.2f' | format(value) }}{% endif %}{% endmacro %}

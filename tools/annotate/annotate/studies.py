@@ -72,6 +72,16 @@ class Study:
     # revision of the codebook. Its stages 2, 3, 5 and 6 must be in no_stages:
     # the rounds take their place (stages.trail).
     rounds: int = 0
+    # The round pathway's one codebook dimension: (key, name, "single" or
+    # "multi"). Single-choice means every item carries exactly one code.
+    question: tuple[str, str, str] = ("codes", "Codes", "multi")
+    # What the model is asked to propose codes for, from everyone's jots, on a
+    # study that reads everything first. With this the round pathway has no
+    # meeting: the lead publishes the suggested codebook as v1, every round
+    # from 1 is coded blind, and a round's cards are drawn when it is dealt
+    # (an equal share of what is left), so items loaded later join the rounds
+    # still to come. Empty: round 1 is the meeting that writes v1 by hand.
+    suggest: str = ""
     # A spreadsheet column holding an anonymous id for the row (import_table.py).
     # It is the item's source key, never a part, so it is never shown. Empty:
     # the row is known by a hash of everything in it.
@@ -80,8 +90,16 @@ class Study:
     @property
     def jots_shared(self) -> bool:
         """With no open coding there is no merge to bring the jots together,
-        so everyone's jots are shown side by side once the reading is done."""
-        return 3 in self.no_stages
+        so everyone's jots are shown side by side once the reading is done.
+        Not where the codes are suggested: there every round is blind, and a
+        jot is seen by the others only once its card's round is closed."""
+        return 3 in self.no_stages and not self.suggest
+
+    @property
+    def noun(self) -> str:
+        """What one item is called on the pages that count them: "answer",
+        "submission". The track's title without its plural."""
+        return self.track_title.lower().removesuffix("s")
 
     def jots_needed(self, item) -> tuple[str, ...]:
         """The sources on this card that take a jot: a missing diagram or a
@@ -144,9 +162,15 @@ STUDIES = {
         about="Each item is a student team's project submission: presentation slides and, where there is one, the repository's README and file list.",
         jot_required=True,
         pages=True,
-        no_stages=(2, 3),
+        no_stages=(2, 3, 5, 6),
         stage_titles=((1, "Read"), (7, "Counts")),
         themes=False,
+        rounds=4,
+        question=("kind", "What they built", "single"),
+        suggest=(
+            "the kind of application each team built: what the application is for, "
+            "not its features, its interface or how well it was made"
+        ),
     ),
     # One student's work on one deliverable of a project where AI use was
     # allowed: what they wrote about their AI use (the reflection) and, where

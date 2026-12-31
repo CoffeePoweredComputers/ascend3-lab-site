@@ -138,6 +138,132 @@ def store_candidates(track_id: int, roster_id: int) -> Callable:
     return store
 
 
+# ---------------------------------------------------------------- suggested codes
+#
+# A study that reads everything first (Study.suggest): one call proposes the
+# codebook's codes from everyone's jots, pooled item by item. The people then
+# do all the coding; nothing the model says about an item is kept as a code.
+
+KINDS = (8, 14)  # how many codes it is asked for
+MAX_KINDS = 20  # how many are kept at most
+CATCH_ALL = re.compile(
+    r"\b(others?|misc|miscellaneous|uncategori[sz]ed|unclassified|assorted|various|everything else|catch[- ]?all|none of)\b",
+    re.IGNORECASE,
+)
+
+
+def kinds_prompt(study: studies.Study, given: list[dict], complaint: str = "") -> str:
+    """`given` is repo.pooled_jots: every kept item with each reader's jot."""
+    _, question, mode = study.question
+    lines = []
+    for g in given:
+        lines.append(f"[{g['n']}] {str(g['project']).replace('_', ' ')}")
+        lines += [f"  Reader {who}: {text}" for who, text in g["jots"]]
+    one = mode == "single"
+    rules = [
+        f"Between {KINDS[0]} and {KINDS[1]} codes. A code should fit several items: widen a code before leaving one item on its own.",
+        (
+            "Every item below must fit exactly one code. There is no catch-all: nothing named Other, Miscellaneous "
+            "or the like. Where an item fits nothing, widen a code or add one."
+            if one else
+            "Every item below must fit at least one code. There is no catch-all: nothing named Other, Miscellaneous or the like."
+        ),
+        "A name is one to three plain words, a single label: no lists, no \"and\", no \"or\", no slash.",
+        "A definition is one or two sentences: what belongs under the code, and the nearest code it is not.",
+        "Go by what the jots say. Where two readers' jots disagree about an item, do not settle it for them.",
+    ]
+    shape = (
+        '{"codes": [{"name": "...", "definition": "..."}], '
+        + ('"kind_of": {"1": "the name of the one code item 1 fits", "2": "..."}}' if one
+           else '"kind_of": {"1": ["the names of the codes item 1 fits"], "2": ["..."]}}')
+    )
+    return (
+        f"{study.about}\n\n"
+        "Each item was read by the people on the team, and each jotted what they noticed. Their jots are below, "
+        "item by item. You are given only the jots, never the items.\n\n"
+        f"Propose the codes for a codebook with one question, \"{question}\", answered with "
+        f"{'exactly one code' if one else 'every code that applies'} for each item. The codes are for {study.suggest}.\n\n"
+        + "\n".join(f"- {r}" for r in rules)
+        + (f"\n\n{complaint}" if complaint else "")
+        + "\n\nItems:\n" + "\n".join(lines)
+        + f"\n\nReply as {shape}"
+    )
+
+
+def _stand_in_kinds(given: list[dict]) -> dict:
+    """For a developer's machine: the words the jots use most. Not a model."""
+    words = Counter(w for g in given for _, text in g["jots"] for w in set(re.findall(r"[a-z]{4,}", text.lower())) if w not in STOP)
+    names = [w.capitalize() for w, _ in words.most_common(6)] or ["First kind", "Second kind"]
+    if len(names) < 2:
+        names.append("Second kind")
+    return {"codes": [{"name": n, "definition": f"The jots mention “{n.lower()}”. (Stand-in, no model.)"} for n in names]}
+
+
+def kinds(study: studies.Study, given: list[dict], keep: Optional[Callable[[dict], None]] = None) -> list[dict]:
+    """The codes suggested for the codebook: [{"name", "definition"}]. Raises
+    RuntimeError, with a line fit to show the lead, when there are none."""
+    if not given:
+        raise RuntimeError("Nobody has jotted yet, so there is nothing to suggest from.")
+    if llm.mode() == "off":
+        raise RuntimeError("No model is set up, so nothing can be suggested.")
+    complaint, record = "", {}
+    for attempt in (1, 2):
+        reply = _stand_in_kinds(given) if llm.mode() == "mock" else llm.json_of(llm.chat(SYSTEM, kinds_prompt(study, given, complaint)))
+        found, seen = [], set()
+        for c in reply.get("codes") or []:
+            if not isinstance(c, dict):
+                continue
+            name, definition = (" ".join(str(c.get(k) or "").split()) for k in ("name", "definition"))
+            if name and definition and name.lower() not in seen:
+                seen.add(name.lower())
+                found.append({"name": name[:80], "definition": definition})
+        placed = reply.get("kind_of") if isinstance(reply.get("kind_of"), dict) else {}
+        used = {str(n).lower() for v in placed.values() for n in (v if isinstance(v, list) else [v])}
+        # A code the model itself put no item under is not one the jots support.
+        # Only where its placing uses the codes' own names: if it names any
+        # other, the placing cannot say which codes went unused.
+        unknown = sorted(used - seen)
+        dropped = [c["name"] for c in found if placed and not unknown and c["name"].lower() not in used]
+        found = [c for c in found if c["name"] not in dropped][:MAX_KINDS]
+        catch_all = [c["name"] for c in found if CATCH_ALL.search(c["name"])]
+        record = {
+            "model": "stand-in" if llm.mode() == "mock" else llm.answered_by(), "attempt": attempt, "items": len(given),
+            "codes": found, "kind_of": placed, "dropped_unused": dropped, "placed_under_no_code": unknown, "catch_all": catch_all,
+            "unplaced": [g["n"] for g in given if placed and str(g["n"]) not in placed],
+        }
+        if not catch_all:
+            break
+        complaint = f"Your last reply had a catch-all code ({', '.join(catch_all)}). This codebook has none: place those items under real codes."
+    if keep:
+        keep(record)
+    if record["catch_all"]:
+        raise RuntimeError(f"The model kept proposing a catch-all ({', '.join(record['catch_all'])}), which this study does not use.")
+    if len(found) < 2:
+        raise RuntimeError("The model proposed too few codes to make a codebook.")
+    return found
+
+
+def kinds_keeper(track_id: int) -> Callable[[dict], None]:
+    """Writes the record of the suggestion beside the database, as
+    runs/suggest-<track>.json: the model, the codes and where it put each item."""
+
+    def keep(record: dict) -> None:
+        folder = config.data_dir() / "runs"
+        folder.mkdir(exist_ok=True)
+        (folder / f"suggest-{track_id}.json").write_text(json.dumps(record, indent=1, ensure_ascii=False))
+
+    return keep
+
+
+def store_kinds(track_id: int, by: str) -> Callable:
+    def store(conn, found) -> str:
+        from annotate import rounds  # the round pathway's own rules
+
+        return f"{rounds.seed(conn, track_id, by, found)} codes suggested."
+
+    return store
+
+
 # ----------------------------------------------------------------------- merge
 
 

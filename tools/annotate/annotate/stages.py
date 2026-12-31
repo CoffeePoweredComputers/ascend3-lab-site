@@ -27,20 +27,38 @@ STAGES = [
     (8, "08-export", "Export", "export", "export"),
 ]
 
-# The round pathway (studies.Study.rounds). Round 1 is two stages of the usual
-# list: 1 (read and jot) and 4 (the codebook meeting, at /meeting). Round k
-# from 2 on is stage 7 + k, finished by publishing the codebook revision that
-# follows it. They come after stage 4 and before Themes.
+# The round pathway (studies.Study.rounds). With a meeting, round 1 is two
+# stages of the usual list: 1 (read and jot) and 4 (the codebook meeting, at
+# /meeting), and the blind rounds start at 2. Where the codes are suggested
+# (Study.suggest), stage 4 is the suggested codebook (at /suggest) and the
+# blind rounds start at 1. The blind rounds are stages 9 on, each finished by
+# publishing the codebook revision that follows it. They come after stage 4
+# and before Themes.
 ROUND_STEM = "09-rounds"
+FIRST_ROUND_STAGE = 9
 
 
-def round_stage(k: int) -> tuple:
-    return (7 + k, ROUND_STEM, f"Round {k}", f"round{k}", f"round/{k}")
+def first_round(study) -> int:
+    """The first round that is coded blind: 1 where the codes are suggested,
+    2 where round 1 is the meeting."""
+    return 1 if study.suggest else 2
 
 
-def round_of(n: int) -> int:
-    """The round a stage number is, from 2; 0 for any other stage."""
-    return n - 7 if n >= 9 else 0
+def round_number(study, k: int) -> int:
+    """The stage number of blind round k."""
+    return FIRST_ROUND_STAGE + k - first_round(study)
+
+
+def round_stage(study, k: int) -> tuple:
+    return (round_number(study, k), ROUND_STEM, f"Round {k}", f"round{k}", f"round/{k}")
+
+
+def round_of(study, n: int) -> int:
+    """The blind round a stage number is; 0 for any other stage."""
+    if not study or not study.rounds or n < FIRST_ROUND_STAGE:
+        return 0
+    k = n - FIRST_ROUND_STAGE + first_round(study)
+    return k if k <= study.rounds else 0
 
 
 def trail(study) -> list[tuple]:
@@ -48,9 +66,10 @@ def trail(study) -> list[tuple]:
     the ones it leaves out, and on the round pathway the rounds before Themes."""
     out = [s for s in STAGES if s[0] not in study.no_stages]
     if study.rounds:
-        out = [(n, stem, title, key, "meeting" if n == 4 else path) for n, stem, title, key, path in out]
+        codebook = "suggest" if study.suggest else "meeting"
+        out = [(n, stem, title, key, codebook if n == 4 else path) for n, stem, title, key, path in out]
         at = next((i for i, s in enumerate(out) if s[0] > 6), len(out))
-        out[at:at] = [round_stage(k) for k in range(2, study.rounds + 1)]
+        out[at:at] = [round_stage(study, k) for k in range(first_round(study), study.rounds + 1)]
     return out
 
 
@@ -62,7 +81,7 @@ def find(study, n: int):
 def brief(stage: int, kind: str) -> str:
     """The stage's guide as markdown, shipped in the repo. A study's own
     version in briefs/<kind>/ wins over the shared one in briefs/."""
-    stem = ROUND_STEM if round_of(stage) else next(s[1] for s in STAGES if s[0] == stage)
+    stem = ROUND_STEM if stage >= FIRST_ROUND_STAGE else next(s[1] for s in STAGES if s[0] == stage)
     own = config.APP_DIR / "briefs" / kind / f"{stem}.md"
     shared = config.APP_DIR / "briefs" / f"{stem}.md"
     return (own if own.exists() else shared).read_text(encoding="utf-8")

@@ -13,10 +13,11 @@ submissions are added. That is how a later project is loaded:
 
     ... --coding-only "Project 3"
 
-puts that project's submissions in the final pass only: nobody is asked to
-read and jot them, and no calibration round draws them. A submission loaded
-after the reading has been finished is treated the same way. Once the final
-pass has been dealt nothing more can be loaded, because the deal is made once.
+loads that project's submissions to be coded only: nobody is asked to read
+and jot them first. A submission loaded after the reading has been finished
+is treated the same way. Either way they are coded in the rounds that have
+not been dealt yet, since a round's cards are drawn when it is dealt. Once the
+last round has been dealt nothing more can be loaded.
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from annotate import config, db, importer, repo, studies
+from annotate import config, db, importer, repo, rounds, studies
 
 KIND = "projects"
 KEY = re.compile(r"^p\d{1,2}-g\d{3}$")
@@ -150,7 +151,7 @@ def run(bundle: Path, dataset: str, title: str, term: str, coding_only: tuple[st
             ):
                 stored[(r["hash"], r["project"])] = r["sha256"]
             reading_over = 1 in repo.stage_marks(conn, row["track_id"])
-            dealt = repo.production(conn, row["track_id"])
+            dealt = repo.production(conn, row["track_id"]) or rounds.closed_to_new(conn, row["track_id"])
         else:
             dealt = None
 
@@ -171,7 +172,7 @@ def run(bundle: Path, dataset: str, title: str, term: str, coding_only: tuple[st
     report["items_new"], report["new_coding_only"] = len(new), len(only_coded)
     if new and dealt:
         raise repo.Refused(
-            "The final pass has been dealt, and it is dealt once. Nothing more can be loaded into this study."
+            "The last round has been dealt, so every card is in a round. Nothing more can be loaded into this study."
         )
     if dry_run or not new:
         return report
@@ -205,8 +206,8 @@ def run(bundle: Path, dataset: str, title: str, term: str, coding_only: tuple[st
         study = studies.get(KIND)
         with db.db() as conn:
             dataset_id, track_id = importer.ensure_dataset(conn, dataset, title, KIND)
-            if repo.production(conn, track_id):
-                raise repo.Refused("The final pass was dealt while this was loading. Nothing was added.")
+            if repo.production(conn, track_id) or rounds.closed_to_new(conn, track_id):
+                raise repo.Refused("The last round was dealt while this was loading. Nothing was added.")
             for e in new:
                 source_id = importer.ensure_source(conn, dataset_id, source_key(e, term))
                 if importer.add_item(conn, track_id, source_id, dataset, study, None, texts(e)) != "new":

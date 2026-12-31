@@ -21,7 +21,7 @@ for spreadsheet data, which column is which part.
 | --- | --- | --- |
 | `decomp` | a student's diagram photo with their written approach and challenges | questions about the diagram, and about the reflection |
 | `ethics` | a student's topic and ethics question; the lens they ticked is stored but hidden | questions about the question |
-| `projects` | a team's project submission: its slides, one at a time, with the links in it and its repository's README and file list | questions about the project |
+| `projects` | a team's project submission: its slides, one at a time, with the links in it and its repository's README and file list | one kind each, pick one, suggested from the jots and applied in four blind rounds |
 | `genai` | one student's reflection on their AI use for one deliverable and, where they handed them in, their chats with an assistant; the kind of card is stored but hidden | questions about the reflection, and about the chats |
 | `survey` | one student's written answer to one open-ended survey question, under the question and the closed-ended choices it explains; one study per question | codes, tick all that apply, written in four rounds |
 
@@ -91,11 +91,9 @@ before it.
 
 A kind of study can leave stages out (`Study.no_stages`). They are off its
 trail, their pages are not found, and the stages after them open without
-them. `projects` has no Questions and no Open coding: the team reads and jots
-(stage 1 is called Read), and when the lead ends the reading everyone's jots
-are shown side by side on the Codebook page, where the team writes the draft
-directly. One blind round, then the final pass. Its stage 7 is Counts: items
-per code, by project, with no themes to write and no model.
+them. `projects` has no Questions and no Open coding, and works in rounds
+with suggested codes (below). Its stage 7 is Counts: items per code, by
+project, with no themes to write.
 
 `genai` keeps every stage, but the team reads a sample, not every card (stage
 1 is called Read and jot). The importer marks the cards outside the sample
@@ -116,6 +114,19 @@ codes over all four rounds. It loads with `import_table` from a sheet with
 `pid, question, chose, answer`; `pid` is the item's source key
 (`Study.id_column`), so a corrected re-download keeps the same items, and it is
 never shown. `--series` groups a survey's questions.
+
+`projects` is on the same pathway with the codes suggested (`Study.suggest`),
+which changes three things. There is no meeting: the team reads and jots
+everything (stage 1 is called Read), the lead asks the model once for the
+codes, from everyone's jots (`assist.kinds`), looks the draft over at
+`/suggest` and publishes it as v1. Every round, from 1, is then coded blind.
+A round's cards are drawn when it is dealt, an equal share of the kept items
+no round has yet (`rounds._draw`), so a project loaded later is coded in the
+rounds still to come. And its one question is pick-one (`Study.question`):
+every submission carries exactly one kind, a split is settled by picking one
+of the kinds chosen, and a kind that cards carry can be merged but not
+dropped. Jots are never laid side by side; a card's jots are shown together
+when its round is reconciled.
 
 Every kind has Quote (`'`): a person marks a card, or a selected passage of
 it, to find again on their Quotes page. Marks are private to whoever made
@@ -230,8 +241,11 @@ To swap the procedure, it is `steps.candidates`, which is handed a function
 from a prompt to a reply and knows nothing else about the model.
 
 It is sent one person's jots with the items they are about (candidates),
-everyone's codes with example items and jots (merge), or the final codes with
-their counts and example items (themes). Hidden parts of an item
+everyone's codes with example items and jots (merge), the final codes with
+their counts and example items (themes), or, where the codes are suggested,
+everyone's jots item by item with readers numbered and no item text
+(`assist.kinds`; one call, a catch-all code is refused, and the record with
+the model that answered is `runs/suggest-<track>.json`). Hidden parts of an item
 are never sent. With no base URL the tool works without a model: no
 candidates, and the merge groups by shared cards and names alone. Locally,
 `ANNOTATE_LLM_BASE_URL=mock` is a stand-in that never leaves the process.
@@ -285,17 +299,18 @@ sheet adds only what is new. Slides behind a link that needs signing in are
 held back and listed; export each as `<key>.pdf` into
 `data/incoming/<dataset>/overrides/` and run it again.
 
-A project that arrives after the codebook is written is loaded to be coded,
-not read:
+A project that arrives later is loaded to be coded, not read:
 
 ```bash
 ./add-projects.sh you@server projects.xlsx submissions.zip --coding-only "Project 3" --go
 ```
 
-Its submissions are in no reading pass and no calibration round, and are
-dealt in the final pass. Anything loaded after the lead has ended the reading
-is treated the same way. Load every project before the final pass is dealt:
-the deal is made once, and the importer refuses after it.
+Its submissions are in no reading pass. Anything loaded after the lead has
+ended the reading is treated the same way, with or without the flag. They are
+coded in the rounds not yet dealt, so load every project before the last
+round is dealt (the importer refuses after it), and before the round before
+that if the project may need a code of its own: none can be added after the
+last round.
 
 **A project's AI-use dataset** (`genai`): a folder with `d1` to `d5`, each
 holding `submissions.json`, `conversations.json` and `statements/<pid>.txt`,
@@ -328,7 +343,7 @@ It refuses to take a card out of the reading once someone has seen it.
 | --- | --- |
 | `annotate/main.py` | routes |
 | `annotate/repo.py` | every query, and the blindness and immutability rules |
-| `annotate/rounds.py` | the round pathway: the deal, the round 1 meeting, rounds, reconcile, revise, agreed codes |
+| `annotate/rounds.py` | the round pathway: the deal, the round 1 meeting or the suggested codebook, rounds, reconcile, revise, agreed codes |
 | `annotate/studies.py` | what differs between kinds of study |
 | `annotate/auth.py` | identity from the gate, roster check |
 | `annotate/stats.py` | agreement statistics, pure functions |

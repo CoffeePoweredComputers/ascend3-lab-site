@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}{{ stage.title }} · Annotation bench{% endblock %}
+{% block head %}{% if run and run.status == 'working' and not first %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block main %}
+  {{ parts.head() }}
+  {# Stage 4 where the codes are suggested: the model proposes them from
+     everyone's jots, the lead looks the draft over and publishes it as v1.
+     Until the reading is finished base.html shows the stage as locked. #}
+  {% set base = root ~ '/t/' ~ track.id ~ '/suggest' %}
+  {% set codes = tree[0].codes if tree else [] %}
+  {% set lead = me.role == 'lead' %}
+
+  <section class="card pad hero">
+    {% if first and first.status == 'published' %}
+      <p class="hero__big">Published as codebook v1</p>
+      <p class="said">{{ codes | length }} codes. From here it is revised after each round.</p>
+      {% if stage_next %}<a class="button" href="{{ root }}/t/{{ track.id }}/{{ stage_next.path }}" data-key="Enter">Next: {{ stage_next.title }} <kbd>Enter</kbd></a>{% endif %}
+    {% elif first %}
+      <p class="hero__big">{{ codes | length }} code{{ '' if codes | length == 1 else 's' }} in the draft</p>
+      {% if lead %}
+        <p class="said">Read them through. Change what is wrong below, then publish: every round is coded with these.</p>
+        <form method="post" action="{{ base }}/publish">
+          <button data-key="Enter">Publish codebook v1 <kbd>Enter</kbd></button>
+        </form>
+      {% else %}
+        <p class="said">The lead looks the draft over and publishes it as v1.</p>
+      {% endif %}
+    {% elif run and run.status == 'working' %}
+      <p class="hero__big">Working…</p>
+      <p class="said">{{ run.detail or 'A minute or two.' }} This page checks again by itself.</p>
+    {% elif not lead %}
+      <p class="hero__big">The codebook</p>
+      <p class="said">Waiting for the lead to ask for the suggested codes.</p>
+    {% else %}
+      {% if run and run.status == 'failed' %}
+        <p class="hero__big">That did not work</p>
+        <p class="said">{{ run.detail }}</p>
+      {% else %}
+        <p class="hero__big">Suggest the codes</p>
+        <p class="said">From everyone's jots on {{ jotted }} {{ study.noun }}{{ '' if jotted == 1 else 's' }}. The model reads the jots only. You look its draft over before anything is published.</p>
+      {% endif %}
+      <div class="row">
+        {% if model != 'off' %}
+          <form method="post" action="{{ base }}/start">
+            <button data-key="Enter">{{ 'Try again' if run else 'Suggest the codes' }} <kbd>Enter</kbd></button>
+          </form>
+        {% else %}
+          <p class="said">No model is set up, so nothing can be suggested.</p>
+        {% endif %}
+        {% if model == 'off' or run %}
+          <form method="post" action="{{ base }}/empty">
+            <button class="quiet">Write the codes by hand</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+
+  {% if first %}
+    <section class="card pad">
+      {% for d in tree %}
+        <h2>{{ 'Codebook v1' if first.status == 'published' else 'Draft v1' }} · {{ d.name }} <small class="legend-note">{{ 'pick one' if d.mode == 'single' else 'any that apply' }}</small></h2>
+        <ul class="draft">
+          {% for c in d.codes %}
+            <li><span class="draft__name">{{ c.label }}</span><p class="draft__def">{{ c.definition }}</p></li>
+          {% else %}
+            <li>No codes yet. Add the first one below.</li>
+          {% endfor %}
+        </ul>
+      {% endfor %}
+      {% if lead and first.status != 'published' %}
+        {{ parts.draft_forms(base, codes, 'Used from round 1.') }}
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

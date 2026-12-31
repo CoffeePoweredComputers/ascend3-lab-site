@@ -50,9 +50,9 @@ def test_a_study_has_a_waypoint_for_each_of_its_stages(seeded):
     with db.db() as conn:
         tracks = {t["dataset_kind"]: t for t in repo.tracks_for(conn, "lead@example.edu", False)}
         marks = {kind: main.peak(main.stage_rows(conn, t, User("lead@example.edu", "")), "s")["marks"] for kind, t in tracks.items()}
-    assert len(marks["genai"]) == 9 and len(marks["projects"]) == 7
+    assert len(marks["genai"]) == 9 and len(marks["projects"]) == 9  # projects: four rounds where two stages were
     assert marks["genai"][1]["title"] == "Read and jot"
-    assert [m["title"] for m in marks["projects"]][1::4] == ["Read", "Counts"]
+    assert [m["title"] for m in marks["projects"]][1::6] == ["Read", "Counts"]
 
 
 def test_the_dashboard_draws_a_mountain_on_every_card(client):

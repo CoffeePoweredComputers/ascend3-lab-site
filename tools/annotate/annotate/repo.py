@@ -291,7 +291,8 @@ def trail_numbers(conn: sqlite3.Connection, track_id: int) -> list[int]:
 def team_stages(conn: sqlite3.Connection, track_id: int) -> tuple[int, ...]:
     """The stages the lead finishes on this track, in order. Every round of the
     round pathway is one."""
-    return tuple(n for n in trail_numbers(conn, track_id) if n in TEAM_STAGES or stages.round_of(n))
+    study = study_of(conn, track_id)
+    return tuple(n for n in trail_numbers(conn, track_id) if n in TEAM_STAGES or stages.round_of(study, n))
 
 
 def is_open(conn: sqlite3.Connection, track_id: int, stage: int) -> bool:
@@ -317,7 +318,7 @@ def set_stage_done(conn: sqlite3.Connection, track_id: int, stage: int, done: bo
     if stage == 2 and not done and questions_closed(conn, track_id):
         raise Refused("The question set is closed and stays closed.")
     study = study_of(conn, track_id)
-    if study and study.rounds and (stage == 4 or stages.round_of(stage)):
+    if study and study.rounds and (stage == 4 or stages.round_of(study, stage)):
         # Finished by publishing a codebook version, which cannot be taken back.
         if not done:
             raise Refused("A published codebook version stays published, so this stage stays finished.")
@@ -870,8 +871,11 @@ def team_jots(conn: sqlite3.Connection, track_id: int) -> dict:
     going on, so this refuses until the lead has finished it.
 
     {"people": [roster rows], "items": [items], "jots": {(item id, roster id): text}}"""
+    study = study_of(conn, track_id)
     if 3 not in left_out(conn, track_id):
         raise Refused("In this study the jots are brought together at the merge.")
+    if study and not study.jots_shared:
+        raise Refused("In this study a card's jots are shown together once its round is closed.")
     if 1 not in stage_marks(conn, track_id):
         raise Refused("Jots are shared once the lead has finished the reading.")
     items = [i for i in items_with_status(conn, track_id, ["cleared"]) if not i["coding_only"]]
@@ -1098,6 +1102,33 @@ def candidate_inputs(conn: sqlite3.Connection, track_id: int, roster_id: int) ->
         "jots": [{"item": texts.get(j["item_id"], ""), "jot": j["body"][:500]} for j in jots],
         "questions": [q["body"][:500] for q in questions(conn, track_id) if not q["aside"]],
     }
+
+
+def pooled_jots(conn: sqlite3.Connection, track_id: int) -> list[dict]:
+    """Everyone's jots on every kept item, item by item, for the model that
+    suggests the codes (Study.suggest). It is never shown to a person: until a
+    card's round is closed its jots are their authors' alone. Readers go by
+    number, not by name or coder code.
+
+    [{"n": 1.., "item": item id, "project": ..., "jots": [(reader number, text)]}]"""
+    readers: dict[int, int] = {}
+    by_item: dict[int, dict[int, str]] = {}
+    for m in conn.execute(
+        f"SELECT m.item_id, m.roster_id, {JOT_TEXT} AS body FROM memo m JOIN roster r ON r.id = m.roster_id"
+        " WHERE m.track_id = ? AND m.kind = 'jotting' AND m.item_id IS NOT NULL ORDER BY r.coder_code, m.id",
+        (track_id,),
+    ):
+        who = readers.setdefault(m["roster_id"], len(readers) + 1)
+        mine = by_item.setdefault(m["item_id"], {})
+        mine[who] = (mine[who] + " " + m["body"]) if who in mine else m["body"]
+    out: list[dict] = []
+    for i in items_with_status(conn, track_id, ["cleared"]):
+        if i["id"] in by_item:
+            out.append({
+                "n": len(out) + 1, "item": i["id"], "project": i["project"],
+                "jots": [(who, text[:500]) for who, text in sorted(by_item[i["id"]].items())],
+            })
+    return out
 
 
 def _texts(conn: sqlite3.Connection, item_ids: Iterable[int]) -> dict[int, str]:
@@ -1934,29 +1965,43 @@ def topic_map(conn: sqlite3.Connection, track_id: int) -> dict:
 
 
 def code_counts(conn: sqlite3.Connection, track_id: int) -> dict:
-    """After the final pass: how many items each code of the final codebook
-    is on, split by the project the item was handed in for.
+    """After the final pass, or the last round: how many items each code of
+    the final codebook is on, split by the project the item was handed in for.
 
     {"columns": [project, ...], "sizes": {project: items coded}, "rows": [code with "by": {project: n}, "n"],
      "total", "unresolved", "uncoded"}"""
     deck = _closed_production(conn, track_id)
-    final = final_codes(conn, track_id)
     project = {r["id"]: r["project"] for r in conn.execute(
         "SELECT i.id, s.project FROM item i JOIN source s ON s.id = i.source_id WHERE i.track_id = ?", (track_id,)
     )}
+    if deck is None:
+        # The round pathway: the agreed codes of every closed round, as they
+        # stand in the latest version. Codes go by (dimension, key) there.
+        from annotate import rounds
+
+        final = rounds.agreed(conn, track_id)
+        version = latest_published(conn, track_id)
+        tree = version_tree(conn, version["id"]) if version else []
+        coded = {item_id: codes for item_id, (codes, _, _) in final["items"].items()}
+        name = lambda d, c: (d["key"], c["key"])  # noqa: E731
+    else:
+        final = final_codes(conn, track_id)
+        tree = version_tree(conn, deck["version_id"])
+        coded = {item_id: codes for item_id, (codes, _) in final["items"].items()}
+        name = lambda d, c: c["id"]  # noqa: E731
     sizes: dict[str, int] = {}
-    on: dict[int, dict[str, int]] = {}
-    for item_id, (codes, _) in final["items"].items():
+    on: dict = {}
+    for item_id, codes in coded.items():
         sizes[project[item_id]] = sizes.get(project[item_id], 0) + 1
-        for code_id in codes:
-            by = on.setdefault(code_id, {})
+        for code in codes:
+            by = on.setdefault(code, {})
             by[project[item_id]] = by.get(project[item_id], 0) + 1
     rows = [
         {
             "dimension": d["key"], "dimension_name": d["name"], "key": c["key"], "label": c["label"],
-            "by": on.get(c["id"], {}), "n": sum(on.get(c["id"], {}).values()),
+            "by": on.get(name(d, c), {}), "n": sum(on.get(name(d, c), {}).values()),
         }
-        for d in version_tree(conn, deck["version_id"]) for c in d["codes"]
+        for d in tree for c in d["codes"]
     ]
     return {
         "columns": sorted(sizes), "sizes": sizes, "rows": rows, "total": len(final["items"]),

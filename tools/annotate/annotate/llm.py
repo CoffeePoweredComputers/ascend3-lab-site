@@ -49,6 +49,17 @@ def agentic() -> bool:
     return os.environ.get("ANNOTATE_LLM_BASE_URL", "").strip() == CLAUDE_CODE
 
 
+_last = threading.local()
+
+
+def answered_by() -> str:
+    """The model that gave this thread's last reply, as the server or Claude
+    Code named it; failing that, the name it was asked for. For the record of
+    a run, so a write-up can say which model it was."""
+    asked = os.environ.get("ANNOTATE_LLM_MODEL", "").strip() or ("opus" if agentic() else "")
+    return ", ".join(getattr(_last, "models", [])) or asked
+
+
 def chat(system: str, user: str, max_tokens: int = 8000) -> str:
     """The model's reply as text. Raises RuntimeError with a message fit to
     show a person; one retry on a busy or failing server. A reasoning model's
@@ -81,6 +92,7 @@ def chat(system: str, user: str, max_tokens: int = 8000) -> str:
             if attempt == 1:
                 continue
             raise RuntimeError("The model's server could not be reached.") from error
+    _last.models = [str(reply["model"])] if isinstance(reply, dict) and reply.get("model") else []
     try:
         choice = reply["choices"][0]
         text = choice["message"]["content"] or ""
@@ -122,6 +134,8 @@ def _claude(system: str, user: str) -> str:
             raise RuntimeError(f"Claude Code could not answer: {text[:200] or 'no reason given'}")
     if reply.get("stop_reason") == "max_tokens":
         raise RuntimeError("The model ran out of room before finishing its reply.")
+    used = reply.get("modelUsage")
+    _last.models = sorted(str(m) for m in used) if isinstance(used, dict) else []
     return text
 
 

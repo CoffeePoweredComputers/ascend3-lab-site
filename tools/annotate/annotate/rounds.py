@@ -10,6 +10,12 @@ pinned to the latest published version and dealt to the whole team, coded
 blind with a jot on every card; once closed its splits get consensus rows,
 then a forward-only revision publishes the next version.
 
+Where the codes are suggested (Study.suggest) there is no meeting. Everything
+is read first, the model proposes the codes from everyone's jots, the lead
+publishes that draft as v1, and every round from 1 is a blind round. A round's
+cards are drawn when it is dealt: an equal share, at random, of the kept items
+no round has yet, so items loaded later are in the rounds still to come.
+
 A code's key is its identity across versions. A rename or reword keeps the
 key, so the newest label is shown wherever an older version's code with that
 key was ticked. A merge or drop takes the code out of the draft and is written
@@ -48,8 +54,8 @@ def deal(conn: sqlite3.Connection, track_id: int) -> bool:
     is locked, and never again: a study already locked when this was built is
     dealt the first time it is opened. Returns True when it dealt."""
     study = _study(conn, track_id)
-    if not study or dealt(conn, track_id) or not repo.team_locked(conn, track_id):
-        return False
+    if not study or study.suggest or dealt(conn, track_id) or not repo.team_locked(conn, track_id):
+        return False  # where the codes are suggested, each round is drawn when it is dealt
     ids = [r["id"] for r in conn.execute(
         "SELECT i.id FROM item i JOIN item_state st ON st.item_id = i.id WHERE i.track_id = ? AND st.status != 'excluded' ORDER BY i.id",
         (track_id,),
@@ -65,6 +71,33 @@ def deal(conn: sqlite3.Connection, track_id: int) -> bool:
         )
         start += size
     return True
+
+
+def pool(conn: sqlite3.Connection, track_id: int) -> list[int]:
+    """The kept items no round has yet."""
+    return [r["id"] for r in conn.execute(
+        "SELECT i.id FROM item i JOIN item_state st ON st.item_id = i.id"
+        " WHERE i.track_id = ? AND i.round = 0 AND st.status = 'cleared' ORDER BY i.id",
+        (track_id,),
+    )]
+
+
+def _draw(conn: sqlite3.Connection, track_id: int, study: studies.Study, k: int) -> None:
+    """Round k's cards, where a round is drawn when it is dealt: an equal
+    share of the pool, counting the rounds still to come, at random."""
+    left = pool(conn, track_id)  # empty is no harm: the round has no cards, as a short study's last quarter has none
+    random.shuffle(left)
+    size = sizes(len(left), study.rounds - k + 1)[0]
+    conn.executemany("UPDATE item SET round = ? WHERE id = ?", [(k, i) for i in left[:size]])
+
+
+def closed_to_new(conn: sqlite3.Connection, track_id: int) -> bool:
+    """No new item can join: the rounds were cut once (the meeting pathway),
+    or the last round has been dealt (where each round is drawn as it is dealt)."""
+    study = _study(conn, track_id)
+    if not study:
+        return False
+    return bool(round_deck(conn, track_id, study.rounds)) if study.suggest else dealt(conn, track_id)
 
 
 def round_items(conn: sqlite3.Connection, track_id: int, k: int) -> list[dict]:
@@ -227,6 +260,44 @@ def publish_meeting(conn: sqlite3.Connection, track_id: int, by: str) -> None:
     repo.set_stage_done(conn, track_id, 4, True, by)
 
 
+# ---------------------------------------------------------- the suggested codebook
+
+
+def seed(conn: sqlite3.Connection, track_id: int, by: str, codes: list[dict]) -> int:
+    """The model's suggestion as the draft that becomes v1: the study's one
+    dimension and a code for each {"name", "definition"}. Once, before any
+    version exists. Returns how many codes went in."""
+    study = _study(conn, track_id)
+    if not study or not study.suggest:
+        raise Refused("In this study the codes are not suggested.")
+    repo.require_open(conn, track_id, 4)
+    if repo.versions(conn, track_id):
+        raise Refused("This study already has a codebook.")
+    key, name, mode = study.question
+    repo.new_draft(conn, track_id, by)
+    repo.save_dimension(conn, track_id, key, name, mode, study.parts[0], study.parts, new=True)
+    taken: set[str] = set()
+    for c in codes:
+        label, definition = str(c.get("name") or "").strip()[:80], str(c.get("definition") or "").strip()
+        if not label or not definition or any(repo._norm(label) == repo._norm(t) for t in taken):
+            continue
+        dim = repo.version_tree(conn, repo.draft(conn, track_id)["id"])[0]
+        repo.save_code(conn, track_id, key, repo._free_key(label, {x["key"] for x in dim["codes"]}), {"label": label, "definition": definition}, new=True)
+        taken.add(label)
+    return len(taken)
+
+
+def publish_first(conn: sqlite3.Connection, track_id: int, by: str) -> None:
+    """The suggested draft, as the lead left it, becomes v1 and the rounds open."""
+    study = _study(conn, track_id)
+    if not study or not study.suggest:
+        raise Refused("In this study v1 is written at the round 1 meeting.")
+    if repo.latest_published(conn, track_id):
+        raise Refused("Codebook v1 is already published.")
+    repo.publish(conn, track_id, "Suggested by the model from everyone's jots, then looked over by the lead.")
+    repo.set_stage_done(conn, track_id, 4, True, by)
+
+
 # ------------------------------------------------------------------ later rounds
 
 
@@ -242,9 +313,9 @@ def deal_round(conn: sqlite3.Connection, track_id: int, k: int, by: str) -> int:
     """Round k's cards to everyone on the team, pinned to the latest published
     version. Once."""
     study = _study(conn, track_id)
-    if not study or not 2 <= k <= study.rounds:
+    if not study or not stages.first_round(study) <= k <= study.rounds:
         raise Refused("No such round.")
-    repo.require_open(conn, track_id, 7 + k)
+    repo.require_open(conn, track_id, stages.round_number(study, k))
     if round_deck(conn, track_id, k):
         raise Refused(f"Round {k} has already been dealt.")
     version = repo.latest_published(conn, track_id)
@@ -255,6 +326,15 @@ def deal_round(conn: sqlite3.Connection, track_id: int, k: int, by: str) -> int:
     coders = [r["id"] for r in repo.roster(conn, track_id, active_only=True)]
     if len(coders) < 2:
         raise Refused("A round needs at least two people, so their codes can be compared.")
+    if study.suggest:
+        held = conn.execute(
+            "SELECT COUNT(*) FROM item i JOIN item_state st ON st.item_id = i.id WHERE i.track_id = ? AND i.round = 0 AND st.status = 'pii_hold'",
+            (track_id,),
+        ).fetchone()[0]
+        if k == study.rounds and held:
+            # Kept after the last draw, it would be in no round and never coded.
+            raise Refused(f"{held} flagged card(s) no round has yet are waiting for you. Keep or exclude them before the last round is dealt.")
+        _draw(conn, track_id, study, k)
     batch_id = conn.execute(
         "INSERT INTO batch (track_id, version_id, kind, round_no, title, created_by, created_at) VALUES (?, ?, 'round', ?, ?, ?, ?)",
         (track_id, version["id"], k, f"Round {k}", by, repo.now()),
@@ -271,7 +351,8 @@ def into_round(conn: sqlite3.Connection, item_id: int) -> None:
     """A card the lead keeps while its round is being coded goes back to
     everyone on that deck, whose submit is undone."""
     item = conn.execute("SELECT track_id, round FROM item WHERE id = ?", (item_id,)).fetchone()
-    if not item or item["round"] < 2:
+    study = _study(conn, item["track_id"]) if item else None
+    if not study or item["round"] < stages.first_round(study):
         return
     deck = round_deck(conn, item["track_id"], item["round"])
     if not deck or deck["status"] != "open":
@@ -338,6 +419,15 @@ def reconcile(conn: sqlite3.Connection, deck: sqlite3.Row, item_id: int, on: set
     if not on <= card["split"]:
         raise Refused("Settle only the codes the card was split on.")
     keep = card["both"] | on
+    tree = repo.version_tree(conn, deck["version_id"])
+    if any(d["mode"] == "single" for d in tree) and (
+        repo.draft(conn, deck["track_id"]) or repo.latest_published(conn, deck["track_id"])["n"] > deck["version_n"]
+    ) and card["consensus"] is not None:
+        # The revision may have dropped the other code: a card must not end with none.
+        raise Refused("This card was settled before the codebook was revised, and stays as settled.")
+    for d in tree:
+        if d["mode"] == "single" and sum(1 for full in keep if full.split("/", 1)[0] == d["key"]) != 1:
+            raise Refused(f"Pick the one they agree on for '{d['name']}'.")
     chosen: dict[str, list[str]] = {}
     for full in keep:
         dim, code = full.split("/", 1)
@@ -427,6 +517,13 @@ def drop(conn: sqlite3.Connection, track_id: int, key: str) -> None:
         raise Refused("No such code in the draft.")
     if len(dim["codes"]) < 2:
         raise Refused("The codebook needs at least one code.")
+    if dim["mode"] == "single":
+        # Counting what was merged into it in this draft: those cards would go with it.
+        going = {key} | {r["code_key"] for r in conn.execute(
+            "SELECT code_key FROM code_change WHERE version_id = ? AND dimension_key = ? AND into_key = ?", (version["id"], dim["key"], key)
+        )}
+        if any((dim["key"], k) in codes for codes, _, _ in agreed(conn, track_id)["items"].values() for k in going):
+            raise Refused("Cards already carry that one, and each card keeps exactly one. Merge it into another instead.")
     repo.delete_code(conn, track_id, dim["key"], key)
     # A code merged into this one in the same draft goes with it.
     conn.execute(
@@ -488,17 +585,22 @@ def publish_revision(conn: sqlite3.Connection, track_id: int, k: int, by: str) -
     After the last round it is the final codebook."""
     revision_draft(conn, track_id, k, by)
     repo.publish(conn, track_id, change_note(changes(conn, track_id)))
-    repo.set_stage_done(conn, track_id, 7 + k, True, by)
+    repo.set_stage_done(conn, track_id, stages.round_number(_study(conn, track_id), k), True, by)
 
 
 def check_finished(conn: sqlite3.Connection, track_id: int, stage: int) -> None:
     """What set_stage_done asks before the meeting or a round counts as done."""
+    study = _study(conn, track_id)
+    if stage == 4 and study.suggest:
+        if not repo.latest_published(conn, track_id):
+            raise Refused("Publish codebook v1 first.")
+        return
     if stage == 4:
         batch = meeting(conn, track_id)
         if not batch or batch["status"] != "closed":
             raise Refused("Record every round 1 card at the meeting and publish v1 first.")
         return
-    k = stages.round_of(stage)
+    k = stages.round_of(study, stage)
     deck = round_deck(conn, track_id, k)
     if not deck or deck["status"] != "closed":
         raise Refused(f"Close round {k} first.")
@@ -574,15 +676,18 @@ def agreed(conn: sqlite3.Connection, track_id: int) -> dict:
 
 def since(conn: sqlite3.Connection, track_id: int) -> dict[tuple[str, str], int]:
     """{(dimension, code): the first round it was applied in}. A code first in
-    version n is used from round n + 1 (v1 is round 1's); one that others
-    were merged into counts from the earliest of them."""
+    version n is used from round n + 1 (v1 is round 1's), or from round n where
+    v1 was suggested before round 1; one that others were merged into counts
+    from the earliest of them."""
+    study = _study(conn, track_id)
+    early = 1 if study and study.suggest else 0
     first: dict[tuple[str, str], int] = {}
     for r in conn.execute(
         "SELECT d.key AS dim, c.key AS code, MIN(v.n) AS n FROM code c JOIN dimension d ON d.id = c.dimension_id"
         " JOIN codebook_version v ON v.id = d.version_id WHERE v.track_id = ? AND v.status = 'published' GROUP BY d.key, c.key",
         (track_id,),
     ):
-        first[(r["dim"], r["code"])] = 1 if r["n"] == 1 else r["n"] + 1
+        first[(r["dim"], r["code"])] = 1 if r["n"] == 1 else r["n"] + 1 - early
     for r in conn.execute(
         "SELECT x.dimension_key, x.code_key, x.into_key FROM code_change x JOIN codebook_version v ON v.id = x.version_id"
         " WHERE v.track_id = ? AND v.status = 'published' AND x.change = 'merged' ORDER BY v.n, x.id",
@@ -640,18 +745,27 @@ def overview(conn: sqlite3.Connection, track_id: int) -> dict:
     marks = repo.stage_marks(conn, track_id)
     versions = [v for v in repo.versions(conn, track_id)][::-1]
     out = []
-    one = round_items(conn, track_id, 1)
-    batch = meeting(conn, track_id)
-    read = [len({i["id"] for i in one} & repo.seen_ids(conn, track_id, p["id"])) for p in people]
-    out.append({
-        "k": 1, "size": len(one), "state": "done" if 4 in marks else "here",
-        "read": all(n >= len(one) for n in read) if people else False,
-        "recorded": len(recorded(conn, batch["id"])) if batch else 0, "meeting": batch,
-        "step": "read" if 1 not in marks else "meeting",
-    })
-    for k in range(2, study.rounds + 1):
+    if not study.suggest:
+        one = round_items(conn, track_id, 1)
+        batch = meeting(conn, track_id)
+        read = [len({i["id"] for i in one} & repo.seen_ids(conn, track_id, p["id"])) for p in people]
+        out.append({
+            "k": 1, "size": len(one), "state": "done" if 4 in marks else "here",
+            "read": all(n >= len(one) for n in read) if people else False,
+            "recorded": len(recorded(conn, batch["id"])) if batch else 0, "meeting": batch,
+            "step": "read" if 1 not in marks else "meeting",
+        })
+    # Where a round is drawn as it is dealt, one not dealt yet has no cards:
+    # what it would get is its share of the pool as the pool stands.
+    undealt = [k for k in range(stages.first_round(study), study.rounds + 1) if not round_deck(conn, track_id, k)]
+    shares = dict(zip(undealt, sizes(len(pool(conn, track_id)), len(undealt)))) if study.suggest and undealt else {}
+    for k in range(stages.first_round(study), study.rounds + 1):
         deck = round_deck(conn, track_id, k)
-        entry = {"k": k, "size": len(round_items(conn, track_id, k)), "deck": deck, "n": 7 + k}
+        n = stages.round_number(study, k)
+        entry = {
+            "k": k, "size": shares.get(k, len(round_items(conn, track_id, k))), "deck": deck, "n": n,
+            "under": k - stages.first_round(study) + 1,  # the version it is coded under, if each round revises once
+        }
         if deck:
             entry["coders"] = repo.batch_coders(conn, deck["id"])
             entry["size"] = len(repo.batch_items(conn, deck["id"]))
@@ -664,7 +778,7 @@ def overview(conn: sqlite3.Connection, track_id: int) -> dict:
                 gave=next((v for v in versions if v["n"] == deck["version_n"] + 1), None),
             )
         entry["step"] = step(conn, track_id, k)
-        entry["state"] = "done" if 7 + k in marks else "here" if repo.is_open(conn, track_id, 7 + k) else "ahead"
+        entry["state"] = "done" if n in marks else "here" if repo.is_open(conn, track_id, n) else "ahead"
         out.append(entry)
     return {"rounds": out, "versions": versions, "agreed": len(agreed(conn, track_id)["items"]),
             "total": sum(r["size"] for r in out), "latest": repo.latest_published(conn, track_id), "draft": repo.draft(conn, track_id)}

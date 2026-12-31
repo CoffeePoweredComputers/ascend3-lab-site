@@ -10,7 +10,7 @@
 
   <section class="card pad hero">
     {% if not rdeck %}
-      <p class="hero__big">Round {{ k }} · {{ size }} answer{{ '' if size == 1 else 's' }}</p>
+      <p class="hero__big">Round {{ k }} · {{ size }} {{ study.noun }}{{ '' if size == 1 else 's' }}</p>
       {% if me.role == 'lead' %}
         {% if view.draft %}
           <p class="said">Publish the open codebook draft first.</p>
@@ -18,7 +18,7 @@
           <form method="post" action="{{ root }}/t/{{ track.id }}/round/{{ k }}/deal">
             <button data-key="Enter">Deal round {{ k }} under codebook v{{ view.latest.n }} <kbd>Enter</kbd></button>
           </form>
-          <p class="said">Everyone gets every card, coded blind: a jot and the codes on each.</p>
+          <p class="said">Everyone gets every card, coded blind: a jot and the codes on each.{% if study.suggest %} Its cards are drawn now, at random, from the {{ study.noun }}s no round has yet.{% endif %}</p>
         {% endif %}
       {% else %}
         <p class="said">Waiting for the lead to deal it.</p>
@@ -103,21 +103,21 @@
 {% macro strip(view) %}
   <section class="card pad">
     <h2>The rounds</h2>
-    <p class="said">{{ view.total }} answers in {{ view.rounds | length }} random parts{% if view.latest %} · codebook <b class="num">v{{ view.latest.n }}</b>{% endif %} · <b class="num">{{ view.agreed }}</b> coded and agreed</p>
+    <p class="said">{{ view.total }} {{ study.noun }}s in {{ view.rounds | length }} random parts{% if view.latest %} · codebook <b class="num">v{{ view.latest.n }}</b>{% endif %} · <b class="num">{{ view.agreed }}</b> coded and agreed</p>
     <div class="strip">
       {% for r in view.rounds %}
         <div class="rnd rnd--{{ r.state }}">
           <h3>Round {{ r.k }} {% if r.state == 'done' %}<span class="ok">✓</span>{% elif r.state == 'here' %}<span class="pill pill--here">{{ r.step | capitalize }}</span>{% endif %}</h3>
           <dl>
-            <dt>Answers</dt><dd>{{ r.size }}</dd>
-            {% if r.k == 1 %}
+            <dt>{{ study.noun | capitalize }}s</dt><dd>{{ 'about ' if study.suggest and not r.deck }}{{ r.size }}</dd>
+            {% if 'meeting' in r %}
               <dt>Jotted</dt><dd>{% if r.read %}<span class="ok">✓</span> everyone{% else %}under way{% endif %}</dd>
               <dt>Codes</dt><dd>together, as v1 was written</dd>
               <dt>Alike</dt><dd>none: not coded blind</dd>
               <dt>Gave</dt><dd>{{ 'v' ~ r.meeting.version_n if r.meeting and r.meeting.status == 'closed' else 'v1 · not yet' }}</dd>
             {% elif not r.deck %}
               <dt>Dealt</dt><dd>not yet</dd>
-              <dt>Under</dt><dd>v{{ r.k - 1 }}</dd>
+              <dt>Under</dt><dd>v{{ r.under }}</dd>
             {% else %}
               <dt>Coded</dt><dd>{% if r.deck.status == 'closed' %}<span class="ok">✓</span> closed{% else %}under way{% endif %} · under v{{ r.deck.version_n }}</dd>
               {% if r.deck.status == 'closed' %}

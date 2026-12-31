@@ -103,8 +103,10 @@ def test_the_card_shows_question_choices_and_answer_and_never_the_pid(client, st
         assert "X901" not in text and "X902" not in text
 
 
-def test_no_other_kind_works_in_rounds():
-    assert [k for k, st in studies.STUDIES.items() if st.rounds] == ["survey"]
+def test_no_other_kind_has_the_round_one_meeting():
+    # Projects works in rounds too, but with suggested codes and no meeting.
+    assert [k for k, st in studies.STUDIES.items() if st.rounds] == ["projects", "survey"]
+    assert [k for k, st in studies.STUDIES.items() if st.rounds and not st.suggest] == ["survey"]
     assert all(st.final_overlap == 20 for st in studies.STUDIES.values())
 
 

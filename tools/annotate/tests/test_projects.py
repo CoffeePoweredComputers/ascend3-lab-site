@@ -1,12 +1,12 @@
 """A projects study: each card is a team's slides, the trail has no questions
-or open coding, the codebook is written straight from everyone's jots, and a
-later project is loaded to be coded without being read."""
+or open coding, and everything is read and jotted before any coding. How its
+codebook is suggested and its rounds run is in test_suggest.py."""
 
 import json
 
 import pytest
 from conftest import CODER1, CODER2, LEAD, OUTSIDER
-from helpers import batch_tokens, new_batch, roster_ids, tokens, track_id
+from helpers import roster_ids, tokens, track_id
 
 from annotate import db, import_projects, repo, seed, stages, studies
 
@@ -41,16 +41,6 @@ def read_all(client, track, headers, word="tracker") -> None:
         assert "error=" not in post(client, f"/t/{track}/triage/{token}", headers, jot=f"a {word}, {token[:4]}")
 
 
-def publish(client, track) -> None:
-    """One question, pick one, three codes."""
-    draft = f"/t/{track}/codebook/draft"
-    assert "error=" not in post(client, f"{draft}/new", CODER1)
-    assert "error=" not in post(client, f"{draft}/dimension", CODER1, key="type", name="What they built", mode="single", new="1")
-    for key, label in (("game", "Game"), ("tracker", "Tracker"), ("other", "Other")):
-        assert "error=" not in post(client, f"{draft}/code", CODER2, dimension="type", key=key, label=label, definition=f"It is a {label}.", new="1")
-    assert "error=" not in post(client, f"{draft}/publish", CODER2, note="From the jots.")
-
-
 def to_codebook(client, track) -> None:
     lock_team(client, track)
     for headers in (CODER1, CODER2):
@@ -82,22 +72,22 @@ def test_the_default_seed_still_makes_two_studies(client):
     assert client.get("/", headers=LEAD).text.count('class="card track"') == 2
 
 
-def test_the_trail_has_seven_stops_and_no_questions_or_open_coding(client, study):
+def test_the_trail_has_nine_stops_and_no_questions_or_open_coding(client, study):
     page = client.get(f"/t/{study}/stage/0", headers=LEAD).text
-    assert page.count('class="wp ') == 7
-    for title in ("Onboarding", "Read", "Codebook", "Calibration", "Production", "Counts", "Export"):
+    assert page.count('class="wp ') == 9
+    for title in ("Onboarding", "Read", "Codebook", "Round 1", "Round 2", "Round 3", "Round 4", "Counts", "Export"):
         assert f'<span class="wp__title">{title}</span>' in page
-    for title in ("Questions", "Open coding", "Themes", "Clean and read"):
+    for title in ("Questions", "Open coding", "Calibration", "Production", "Themes", "Clean and read"):
         assert f'<span class="wp__title">{title}</span>' not in page
-    # Numbered as they come on this trail, with no gap where the two stages would be.
+    # Numbered as they come on this trail, with no gap where the stages left out would be.
     lock_team(client, study)
-    assert "Stage 1 of 6 · Read" in client.get("/", headers=CODER1).text
+    assert "Stage 1 of 8 · Read" in client.get("/", headers=CODER1).text
     assert '<p class="eyebrow">Stage 1</p>' in client.get(f"/t/{study}/triage", headers=CODER1).text
 
 
 def test_the_stages_it_leaves_out_are_not_found_and_cannot_be_worked(client, study):
     lock_team(client, study)
-    for path in ("questions", "open", "codes", "guide/2", "guide/3"):
+    for path in ("questions", "open", "codes", "batches", "production", "meeting", "guide/2", "guide/3", "guide/5", "guide/6"):
         assert client.get(f"/t/{study}/{path}", headers=LEAD).status_code == 404, path
     # /stage/2 sends you on to the page, which is not found.
     assert client.get(f"/t/{study}/stage/2", headers=LEAD).headers["location"].endswith("/questions")
@@ -105,8 +95,11 @@ def test_the_stages_it_leaves_out_are_not_found_and_cannot_be_worked(client, stu
         ("memos", {"kind": "rq", "body": "A question?"}),
         ("open/generate", {}),
         ("batches", {"kind": "starter", "n_items": "2"}),
+        ("codebook/draft/new", {}),
         ("stage/2/done", {"done": "1"}),
         ("stage/3/done", {"done": "1"}),
+        ("stage/5/done", {"done": "1"}),
+        ("stage/6/done", {"done": "1"}),
     ):
         assert "error=" in post(client, f"/t/{study}/{path}", LEAD, **data), path
     with db.db() as conn:
@@ -114,19 +107,7 @@ def test_the_stages_it_leaves_out_are_not_found_and_cannot_be_worked(client, stu
         assert not conn.execute("SELECT 1 FROM memo WHERE track_id = ? AND kind = 'rq'", (study,)).fetchone()
         assert not conn.execute("SELECT 1 FROM batch WHERE track_id = ?", (study,)).fetchone()
         assert not conn.execute("SELECT 1 FROM job WHERE track_id = ?", (study,)).fetchone()
-
-
-def test_the_codebook_opens_straight_after_the_reading(client, study):
-    lock_team(client, study)
-    assert "error=" in post(client, f"/t/{study}/codebook/draft/new", CODER1)  # the reading is not finished
-    for headers in (CODER1, CODER2):
-        read_all(client, study, headers)
-    post(client, f"/t/{study}/stage/1/done", LEAD, done="1")
-    publish(client, study)
-    with db.db() as conn:
-        assert repo.stage_marks(conn, study) == {0, 1}  # nothing stands in for the stages left out
-        assert repo.latest_published(conn, study)["n"] == 1
-        assert not repo.questions_closed(conn, study)
+        assert not conn.execute("SELECT 1 FROM codebook_version WHERE track_id = ?", (study,)).fetchone()
 
 
 def test_a_card_cannot_be_passed_without_a_jot(client, study):
@@ -177,7 +158,7 @@ def test_the_reading_card_shows_one_slide_over_a_strip_of_them(client, study):
     # One key each: the slide keys, the jot, the flag, the card's own Back and Forward.
     for key in (",", ".", "+", "j", "x", "Enter"):
         assert page.count(f'data-key="{key}"') == 1, key
-    assert 'name="jot"' in page and "private until the lead ends the reading" in page
+    assert 'name="jot"' in page and "yours alone until its round is closed" in page
     assert "Class design" in page  # the concepts the project covered
 
 
@@ -220,21 +201,20 @@ def test_the_team_a_submission_came_from_is_on_no_page(client, study):
 # -------------------------------------------------------------- jots to codebook
 
 
-def test_jots_are_shared_once_the_lead_ends_the_reading(client, study):
-    lock_team(client, study)
-    read_all(client, study, CODER1, "tracker")
-    read_all(client, study, CODER2, "game")
-    # Still the reading: the page is behind the codebook's lock, and nobody's jots are on it.
-    before = client.get(f"/t/{study}/jots", headers=CODER2).text
-    assert "Locked." in before and "a tracker" not in before
+def test_jots_stay_their_authors_after_the_reading(client, study):
+    """Every round is coded blind, so nobody's jots are laid side by side:
+    a card's jots are shown together only when its round is reconciled."""
+    to_codebook(client, study)
+    assert client.get(f"/t/{study}/jots", headers=CODER2).status_code == 404
+    assert f'href="/t/{study}/jots"' not in client.get(f"/t/{study}/codebook", headers=CODER1).text
     with db.db() as conn:
-        with pytest.raises(repo.Refused):
+        with pytest.raises(repo.Refused, match="round is closed"):
             repo.team_jots(conn, study)
-    post(client, f"/t/{study}/stage/1/done", LEAD, done="1")
-    after = client.get(f"/t/{study}/jots", headers=CODER2).text
-    assert after.count("a tracker, ") == after.count("a game, ") == 8
-    assert "<th>coder1</th>" in after and "<th>coder2</th>" in after
-    assert f'href="/t/{study}/jots"' in client.get(f"/t/{study}/codebook", headers=CODER1).text
+        # The model's view of them is all of them: eight cards, two readers each
+        # (the lead read none), by number and never by name.
+        pooled = repo.pooled_jots(conn, study)
+    assert len(pooled) == 8 and all([who for who, _ in g["jots"]] == [1, 2] for g in pooled)
+    assert [g["n"] for g in pooled] == list(range(1, 9)) and {g["project"] for g in pooled} == {"Project_1", "Project_2"}
 
 
 def test_a_study_with_open_coding_has_no_jots_page(client):
@@ -346,59 +326,7 @@ def test_a_later_project_is_coded_but_not_read(client, study, tmp_path):
     # After the reading is finished a load is coding-only without being told.
     second = load(tmp_path / "b", seed.SUBMISSIONS + LATER)
     assert (second["items_new"], second["new_coding_only"], second["items_kept"]) == (1, 1, 9)
-    assert client.get(f"/t/{study}/jots", headers=CODER1).text.count("<tr>") == 1 + 8  # the heading row, then the cards read
-
-    publish(client, study)
-    post(client, f"/t/{study}/stage/4/done", LEAD, done="1")
-    # A calibration round draws only what was read: all eight, and there is no ninth.
-    assert "8 unused" in client.get(f"/t/{study}/batches", headers=LEAD).text
-    assert "error=" in post(client, f"/t/{study}/batches", LEAD, kind="calibration", n_items="9", coder=roster_ids(study, "coder1@example.edu", "coder2@example.edu"))
-    batch = new_batch(client, LEAD, study, "calibration", roster_ids(study, "coder1@example.edu", "coder2@example.edu"), 4)
     with db.db() as conn:
-        assert not conn.execute(
-            "SELECT 1 FROM assignment a JOIN item i ON i.id = a.item_id WHERE a.batch_id = ? AND i.coding_only = 1", (batch,)
-        ).fetchone()
-    for headers in (CODER1, CODER2):
-        for token in batch_tokens(batch):
-            # The coding card is the same card: the slides, and the codes beside them.
-            card = client.get(f"/b/{batch}/code/{token}", headers=headers).text
-            assert 'name="dim-type"' in card and ("data-pages" in card or "No slides handed in." in card)
-            post(client, f"/b/{batch}/code/{token}", headers, **{"dim-type": "tracker"})
-        post(client, f"/b/{batch}/submit", headers)
-    post(client, f"/b/{batch}/close", LEAD)
-    assert "error=" not in post(client, f"/t/{study}/stage/5/done", LEAD, done="1")
-
-    # The final pass takes everything kept, the later project with it.
-    assert "error=" not in post(client, f"/t/{study}/batches", LEAD, kind="production", overlap="0")
-    with db.db() as conn:
-        deck = repo.production(conn, study)
-        dealt = {r["token"]: (r["email"], r["coding_only"]) for r in conn.execute(
-            "SELECT i.token, i.coding_only, r.email FROM assignment a JOIN item i ON i.id = a.item_id JOIN roster r ON r.id = a.roster_id WHERE a.batch_id = ?",
-            (deck["id"],),
-        )}
-    assert len(dealt) == 10 and sum(only for _, only in dealt.values()) == 2
-    # Dealt once: nothing more can be loaded.
-    with pytest.raises(repo.Refused, match="dealt"):
-        load(tmp_path / "c", seed.SUBMISSIONS + LATER + [("Project 3", 3, 1, False)])
-    assert load(tmp_path / "d", seed.SUBMISSIONS + LATER)["items_kept"] == 10  # nothing new is not refused
-
-    for token, (email, only) in dealt.items():
-        post(client, f"/b/{deck['id']}/code/{token}", PEOPLE[email], **{"dim-type": "game" if only else "tracker"})
-    post(client, f"/b/{deck['id']}/close", LEAD, force="1")
-    closed = client.get(f"/t/{study}/production", headers=LEAD).text
-    assert "10 coded" in closed
-    assert "error=" not in post(client, f"/t/{study}/stage/6/done", LEAD, done="1")
-    assert "Next: Counts" in client.get(f"/t/{study}/production", headers=LEAD).text
-
-    # Counts, by project. No themes to write, and none can be.
-    counts = client.get(f"/t/{study}/themes", headers=CODER1).text
-    assert "<h1>Counts</h1>" in counts and "Add a theme" not in counts and "Topic map" not in counts
-    for heading in ("Project 1 <small>of 5</small>", "Project 2 <small>of 3</small>", "Project 3 <small>of 2</small>", "All <small>of 10</small>"):
-        assert heading in counts, heading
-    with db.db() as conn:
-        rows = {r["key"]: r for r in repo.code_counts(conn, study)["rows"]}
-    assert rows["tracker"]["by"] == {"Project_1": 5, "Project_2": 3} and rows["game"]["by"] == {"Project_3": 2}
-    assert rows["other"]["n"] == 0
-    assert client.post(f"/t/{study}/themes/save", headers=LEAD, data={"name": "A theme"}).status_code == 404
-    assert client.post(f"/t/{study}/themes/propose", headers=LEAD).status_code == 404
-    assert client.get(f"/t/{study}/themes/code/type/game", headers=CODER1).text.count("<h2>Item ") == 2
+        # Nobody jotted them, so the model is not given them; they wait for a round.
+        assert len(repo.pooled_jots(conn, study)) == 8
+        assert conn.execute("SELECT COUNT(*) FROM item WHERE track_id = ? AND coding_only = 1 AND round = 0", (study,)).fetchone()[0] == 2

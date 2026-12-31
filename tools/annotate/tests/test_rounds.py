@@ -459,3 +459,14 @@ def test_a_card_flagged_in_a_round_waits_for_the_lead_and_comes_back(client, stu
     with db.db() as conn:
         assert rounds.waiting_flags(conn, study, 2) == 0
         assert conn.execute("SELECT COUNT(*) FROM assignment a JOIN item i ON i.id = a.item_id WHERE a.batch_id = ? AND i.token = ?", (bid, token)).fetchone()[0] == 3
+
+
+def test_reconcile_shows_what_everyone_ticked_beside_the_split(client, study):
+    to_round(client, study, 2)
+    bid = code_round(client, study, 2, lambda e, n: ["deadlines", "teammates"] if e.startswith("coder2") and n == 0 else ["teammates"])
+    ok(post(client, f"/b/{bid}/close", LEAD))
+    with db.db() as conn:
+        (card,) = rounds.splits(conn, rounds.round_deck(conn, study, 2))
+    assert card["both"] == {"codes/teammates"}
+    page = client.get(f"/t/{study}/round/2/reconcile/{card['item']['token']}", headers=LEAD)
+    assert page.status_code == 200 and "ticked: Teammates" in page.text

@@ -5,7 +5,7 @@
   {{ parts.head() }}
   {{ parts.round_steps('revise' if draft else 'done') }}
   {% set next_round = 'Round ' ~ (k + 1) %}
-  <p class="said">{{ 'Draft v' ~ shown.n if draft else 'Published v' ~ shown.n }} · <b class="num">{{ coded }}</b> answers coded so far</p>
+  <p class="said">{{ 'Draft v' ~ shown.n if draft else 'Published v' ~ shown.n }} · <b class="num">{{ coded }}</b> {{ study.noun }}s coded so far</p>
 
   <div class="deck">
     <section class="card pad">
@@ -20,13 +20,13 @@
               {% if 'added' not in what and since.get((d.key, c.key), 1) > 1 %}<span class="draft__meta">since Round {{ since[(d.key, c.key)] }}</span>{% endif %}
               <p class="draft__def">{{ c.definition }}</p>
               {% if 'added' in what %}<p class="carry">Applies from {{ next_round }}</p>
-              {% elif what %}<p class="carry">Shows on the {{ carrying.get(c.key, 0) }} answer{{ '' if carrying.get(c.key, 0) == 1 else 's' }} already carrying this code</p>{% endif %}
+              {% elif what %}<p class="carry">Shows on the {{ carrying.get(c.key, 0) }} {{ study.noun }}{{ '' if carrying.get(c.key, 0) == 1 else 's' }} already carrying this code</p>{% endif %}
             </li>
           {% endfor %}
         </ul>
       {% endfor %}
       {% for g in gone %}
-        <p class="gone"><span class="pill pill--stop">{{ g.change | capitalize }}</span> {{ g.label }}{% if g.change == 'merged' %} into {{ g.into }}: its answers carry {{ g.into }}{% else %}: it comes off the {{ carrying.get(g.key, 0) }} answer{{ '' if carrying.get(g.key, 0) == 1 else 's' }} carrying it{% endif %}</p>
+        <p class="gone"><span class="pill pill--stop">{{ g.change | capitalize }}</span> {{ g.label }}{% if g.change == 'merged' %} into {{ g.into }}: its {{ study.noun }}s carry {{ g.into }}{% else %}: it comes off the {{ carrying.get(g.key, 0) }} {{ study.noun }}{{ '' if carrying.get(g.key, 0) == 1 else 's' }} carrying it{% endif %}</p>
       {% endfor %}
     </section>
 
@@ -50,44 +50,8 @@
           <button data-key="Enter">{{ 'Publish the final codebook' if last else 'Publish v' ~ shown.n }} <kbd>Enter</kbd></button>
         </form>
 
-        {% set codes = tree[0].codes if tree else [] %}
-        {% if not last %}
-          <details class="fold rp-fold">
-            <summary>Add a code</summary>
-            <form method="post" action="{{ root }}/t/{{ track.id }}/round/{{ k }}/revise/add" class="stack">
-              <label>Name <input name="label" maxlength="80" required></label>
-              <label>Definition <textarea name="definition" rows="2" required></textarea></label>
-              <button class="quiet">Add</button> <span class="said">Used from {{ next_round }} on; earlier answers are not revisited.</span>
-            </form>
-          </details>
-        {% endif %}
-        <details class="fold rp-fold">
-          <summary>Rename or reword</summary>
-          <p class="said">The same code: the new name and definition show on every answer already carrying it.</p>
-          {% for c in codes %}
-            <form method="post" action="{{ root }}/t/{{ track.id }}/round/{{ k }}/revise/edit" class="reword">
-              <input type="hidden" name="key" value="{{ c.key }}">
-              <label>Name <input name="label" maxlength="80" value="{{ c.label }}" required></label>
-              <label>Definition <textarea name="definition" rows="2" required>{{ c.definition }}</textarea></label>
-              <button class="quiet">Save {{ c.label }}</button>
-            </form>
-          {% endfor %}
-        </details>
-        <details class="fold rp-fold">
-          <summary>Merge</summary>
-          <form method="post" action="{{ root }}/t/{{ track.id }}/round/{{ k }}/revise/merge" class="stack">
-            <label>This code goes <select name="from">{% for c in codes %}<option value="{{ c.key }}">{{ c.label }}</option>{% endfor %}</select></label>
-            <label>into <select name="into">{% for c in codes %}<option value="{{ c.key }}" {% if loop.index == 2 %}selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></label>
-            <button class="quiet">Merge</button> <span class="said">Answers carrying it carry the other instead.</span>
-          </form>
-        </details>
-        <details class="fold rp-fold">
-          <summary>Drop</summary>
-          <form method="post" action="{{ root }}/t/{{ track.id }}/round/{{ k }}/revise/drop" class="stack">
-            <label>Code <select name="key">{% for c in codes %}<option value="{{ c.key }}">{{ c.label }}</option>{% endfor %}</select></label>
-            <button class="quiet danger">Drop</button> <span class="said">It comes off every answer carrying it.</span>
-          </form>
-        </details>
+        {{ parts.draft_forms(root ~ '/t/' ~ track.id ~ '/round/' ~ k ~ '/revise', tree[0].codes if tree else [],
+                             '' if last else 'Used from ' ~ next_round ~ ' on; earlier ' ~ study.noun ~ 's are not revisited.') }}
         {% if changed %}
           <form method="post" action="{{ root }}/t/{{ track.id }}/round/{{ k }}/revise/discard">
             <button class="quiet">Undo every change</button>

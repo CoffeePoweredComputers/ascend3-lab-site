@@ -17,8 +17,10 @@ Jot what you would need to sort the submissions into kinds later:
 
 You do not need every slide. The title slide and a demo or overview slide usually say what was built. Open **Repo** when the slides do not.
 
-Your jots are yours alone until the lead ends the reading. Then everyone's are shown side by side on the Codebook page.
+Your jots are yours alone. When the reading ends, the codes are suggested from everyone's jots by a model, which is given the jots by reader number and never the slides. The others see your jot on a card only after that card's round is closed.
 
 ## Lead
 
 Flagged cards are under **with the lead**. Keep or exclude each one. The Codebook cannot be opened while any are waiting.
+
+A project still to come can be loaded while the reading is open, or after it. Loaded after, its cards are not read first: they are coded in the rounds not yet dealt.

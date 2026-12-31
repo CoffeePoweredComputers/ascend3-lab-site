@@ -15,7 +15,7 @@ What did each team choose to build? Read for that and nothing else: the kind of 
 
 - Press Start to join. When everyone has, the lead locks the team; nobody joins after that.
 - Each waypoint on the left is a stage. The team moves together: the lead opens the next one.
-- Read and jot every card, write one codebook together from the jots, try it in one blind round, then code everything with it.
+- Read and jot every card. The codes are then suggested from everyone's jots, and the cards are coded in four rounds: each of you alone, then together on the ones you coded differently.
 - You gain elevation for each card, never for speed.
 
 ## Cards and keys

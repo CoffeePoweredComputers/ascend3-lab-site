@@ -1,21 +1,27 @@
-Turn the jots into one codebook two people would apply the same way. Wiki: [the codebook and team coding](/wiki/qualitative/codebook-and-team-coding).
+One question, "What they built", answered with one kind for each submission. The kinds are suggested from everyone's jots. Wiki: [the codebook and team coding](/wiki/qualitative/codebook-and-team-coding).
 
-## From jots to codes
+## Suggest
 
-1. Open **Everyone's jots**. Each card has one column per person.
-2. Meet, with one screen shared. Read down the jots and name the kinds of project that keep coming up.
-3. Start a draft. Add one question, for example "What they built", and a code for each kind.
-4. Write each definition so that someone who was not in the room could apply it.
-5. Publish with a note saying what the team decided.
+- The lead presses **Suggest the codes**, once. It takes a minute or two.
+- A model is given every card's jots, by reader number. It is never given the slides, and nothing it says about a card is kept as a code.
+- It proposes the kinds, each with a name and a definition. That is the draft of version 1.
 
-## Writing the codes
+## Look it over
 
-- Decide whether a submission gets one code (single choice) or any that apply. One code each is easier to agree on and to count.
-- Aim for six to twelve kinds. If two keep being confused, merge them or write "exclude when" for one.
-- Add an **Other** code. A later project may hold a kind the first ones did not.
-- Give each code an example: a card id from the jots.
+The lead reads the draft before publishing. Nobody has to write a code, but anything wrong can be changed:
 
-## Versions
+- **Rename or reword** a kind whose name or definition is off.
+- **Merge** two that say the same thing.
+- **Drop** one that fits nothing.
+- **Add** one that is missing.
 
-- A published version never changes. To change anything, start the next draft and publish it with a note.
-- Keep a code's key the same across versions. Use a new key if its meaning changes.
+## What a kind is
+
+- What the application is for: a game, a planner, a budget tracker. Not its features, its interface or how well it was made.
+- A short single name. No lists and no "and".
+- Every submission gets exactly one. There is no Other: if a kind is missing, add it.
+
+## Publish
+
+- **Publish codebook v1** opens round 1. A published version never changes.
+- From here the codebook is revised after each round, never in between.
